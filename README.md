@@ -12,6 +12,8 @@ Employees don't know the expense policy at the moment they spend. Violations
 are found late, by finance. This assistant records expenses in conversation
 and is designed to check each one against policy when it is recorded.
 
+Halden & Co, its policy and its employees are fictional.
+
 ## Architecture
 
 ```mermaid
