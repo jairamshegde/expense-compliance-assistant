@@ -1,2 +1,37 @@
 # expense-compliance-assistant
-Conversational assistant for travel and expense (T&amp;E) policy compliance: multi-agent LangGraph system with supervisor routing, human approval for destructive actions, and evaluated routing.
+
+Conversational assistant for travel and expense (T&E) policy compliance:
+a multi-agent LangGraph system with supervisor routing, human approval for
+destructive actions, and evaluated routing.
+
+> Status: in active development. Live demo, policy RAG and tracing are next.
+
+## Why
+
+Employees don't know the expense policy at the moment they spend. Violations
+are found late, by finance. This assistant records expenses in conversation
+and is designed to check each one against policy when it is recorded.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    START([User message]) --> supervisor{Supervisor<br/>plans which agents}
+    supervisor -->|plan| dispatch[Dispatch]
+    supervisor -->|greeting or out of scope| END([Reply])
+    dispatch --> expense[Expense agent<br/>tools + approval for deletes]
+    expense --> dispatch
+    dispatch -->|plan finished| END
+```
+
+## Key decisions
+
+See [docs/adr](docs/adr).
+
+## Run locally
+
+```bash
+conda env create -f environment.yml
+conda activate expense-compliance
+cp .env.example .env   # add your keys
+```

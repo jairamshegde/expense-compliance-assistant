@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Ai-Coding 
+.claude/
+
+# Project
+.env
+.DS_Store
+*.local.json
