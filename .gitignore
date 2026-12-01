@@ -224,7 +224,7 @@ __marimo__/
 
 # Ai-Coding 
 .claude/
-
+.superpowers/
 # Project
 .env
 .DS_Store
