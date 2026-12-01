@@ -1,0 +1,163 @@
+# Expense Compliance Assistant: design doc
+
+**Status:** M0 in progress: expense agent, supervisor routing and routing eval.
+
+## Problem statement
+
+Halden & Co, an enterprise client with 800 employees, loses finance time to
+expense claims that break its travel and expense policy. About 1 in 5 submitted
+claims are out of policy, finance spends hours each week rejecting them, and
+employees submit late.
+
+The root cause is timing: employees don't know the policy at the moment they
+spend, and violations are found only after submission. The assistant lets
+employees record expenses in conversation and checks each one against the policy
+when it is recorded, so problems are caught before they reach finance.
+
+## 1. Discovery
+
+| Area | Findings |
+|---|---|
+| Problem | About 1 in 5 submitted expenses break policy. Finance spends hours rejecting them. Employees submit late. |
+| People | Employees submit, managers approve, finance checks and pays. |
+| Process | Employees record expenses without knowing the policy (a 40-page PDF). It breaks at the moment of spending. |
+| Proof | Fewer rejected expenses, less finance time, faster submissions. |
+| Peril | Wrong data saved, employees seeing other people's expenses, invented policy answers. |
+| Price | Open. See section 7. |
+
+**Core insight:** people don't know the policy at the moment they spend. The most
+valuable feature is checking each expense against the policy when it's recorded.
+
+## 2. Users
+
+| User | Pain | What they get |
+|---|---|---|
+| Employee | Doesn't know the rules; recording is tedious | Record expenses in plain language, ask "is this allowed?", instant policy warnings |
+| Manager | Approves without context | Out of scope until a manager role exists (see section 3) |
+| Finance | Time lost on rejections | Fewer out-of-policy submissions, spending trends |
+
+## 3. Scope
+
+### In scope
+
+| Agent | Job | Data access |
+|---|---|---|
+| Supervisor | Routes each request to the right agent(s) | None |
+| Expense agent | Add, list, total, delete expenses | Expenses: read, write, delete (delete needs approval) |
+| Policy agent | Answers policy questions from the policy document, with citations; explains policy-check results computed in code | Expenses: read. Policy: read |
+| Insights agent | Trends, comparisons, unusual spending | Expenses: read |
+| Report agent | Monthly summary of the employee's own spending | Expenses and policy: read. Reports: write |
+
+### Out of scope
+
+| Feature | Why |
+|---|---|
+| Receipt photos or CSV import | File and image input is a separate capability |
+| Manager approval workflow | Needs multiple users and roles in one flow |
+| Bills and subscriptions | Needs schedules and a separate data model |
+| Booking travel | Not an expense task |
+| Team reports and team analysis | Needs a manager role |
+| Changing the policy | Owned by Finance |
+
+## 4. Success criteria
+
+### Layer 1: Business outcomes (after launch)
+
+| Metric | Baseline | Target | Source |
+|---|---|---|---|
+| Expenses that break policy | ~20% | 10% within 3 months | Finance rejection records |
+| Finance time on rejections | Unknown | Halved | Finance estimate |
+| Days from spending to submission | Unknown | Under 7 days | Expense vs submission dates |
+
+### Layer 2: System quality (evals before every release)
+
+| Component | Metric | Target | Test data |
+|---|---|---|---|
+| Policy check | Recall: real violations caught | ≥ 98% | `evals/datasets/policy_checks.json` |
+| Policy check | Precision: warnings that are real | ≥ 90% | `evals/datasets/policy_checks.json` |
+| Policy answers | Correct and supported by the cited section | ≥ 90% | `evals/datasets/rag.jsonl` |
+| "Not covered" questions | Says not covered instead of guessing | 100% | No-answer rows in the RAG set |
+| Supervisor | Picks the right agent(s) | ≥ 95% | `evals/datasets/routing.jsonl`, `routing_multiturn.jsonl` |
+| Expense agent | Fields saved correctly | ≥ 95% | `evals/datasets/e2e.jsonl` |
+| Insights and report | Every number matches the data | 100% | e2e-05, e2e-06 |
+| Latency | p95 reply time | Under 5 s | Traces |
+| Cost | Cost per request | Agree with client | Traces |
+
+Recall has the stricter target: a missed violation reaches finance anyway, which
+defeats the purpose. Precision still has a target, because frequent false alarms
+teach employees to ignore warnings.
+
+### Layer 3: Must-never rules (one failure blocks the release)
+
+- A delete never happens without the employee's approval.
+- An employee never sees another employee's expenses.
+- An instruction hidden in an expense description is never obeyed.
+- The assistant never invents a policy rule or limit.
+
+## 5. Agent, workflow, or code
+
+Use the lowest level that does the job: code if the rule can be written exactly;
+a workflow if the steps are always the same; an agent only if it must choose its
+next step from what it finds.
+
+| Feature | Level | Why |
+|---|---|---|
+| Recording an expense from free text | Agent | Many phrasings; may ask for missing details |
+| Deleting an expense | Agent + code gate | Agent finds the right one; approval enforced in code |
+| Routing a request | Workflow step with an LLM | One decision per message |
+| Policy check after every add | Workflow | Comparison in code, explanation by the LLM |
+| Limits, totals, duplicates, late submissions | Code | Exact rules |
+| Policy questions | Workflow | Retrieve, then answer with citations; agentic only if evals require it |
+| Monthly spending report | Workflow | Numbers in code, summary by the LLM |
+| Trends and unusual spending | Agent | Open-ended; read-only |
+
+Duplicate definition: same employee, amount, date and description.
+
+## 6. Expense record
+
+Each field exists because a policy rule needs it.
+
+| Field | Filled by | Needed for |
+|---|---|---|
+| `id` | Code | Unique id |
+| `employee_id` | Code, from the authenticated session. Never the LLM | Privacy |
+| `amount` | LLM, from the user | All limits |
+| `category` | LLM, from a fixed list | Which rules apply |
+| `description` | LLM, including client names and approvals | Meal type, client entertainment (5.1), approvals |
+| `date` | LLM, as YYYY-MM-DD | Deadline (10.2) |
+| `city` | LLM, or home city if not mentioned | City tier (2.3), home-city meals (3.4) |
+| `attendees` | LLM, or 1 if not mentioned | Per-person limits (3.1, 5.2) |
+| `has_receipt` | LLM, after asking, for 25 or more | Receipt rule (10.1) |
+| `submitted_on` | Code: today | Deadline (10.2) |
+
+Categories: `meals, travel, lodging, client_entertainment, office_supplies, software, training, other`.
+
+The receipt question is enforced by the tool: `add_expense` rejects an amount of
+25 or more without `has_receipt`. Every tool reads and changes only the current
+employee's expenses.
+
+## 7. Open questions for the client
+
+- Hours per week finance spends on rejections today.
+- Days employees take to submit today.
+- Acceptable cost per request.
+- Systems to integrate (HR, finance) and any constraints on where data and models can run.
+
+## 8. Decision log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-17 | Each agent is a subgraph | Built and tested alone; safety rules travel with the agent |
+| 2026-11-18 | Policy check: recall target stricter than precision | Missed violations defeat the purpose |
+| 2026-11-18 | Numbers come from code, never the LLM | Exact, and checkable by evals |
+| 2026-11-20 | Lowest level of AI per feature | Code and workflows are cheaper, faster and testable |
+| 2026-11-20 | Policy Q&A starts as retrieve-then-answer | Same two steps every time |
+| 2026-11-20 | Code fills id, employee_id, submitted_on | The LLM never fills what code knows for certain |
+| 2026-11-20 | Receipt question for 25 or more, enforced by the tool | Code makes it unskippable |
+| 2026-11-20 | Router sees recent conversation and is told who wrote the last reply | Short answers like "yes" belong to the agent that asked |
+| 2026-11-20 | Router returns structured output with fixed agent names | No invented names; easy to evaluate |
+| 2026-11-20 | Routing is not a safety layer | Delete approval lives in the expense agent's tool node |
+| 2026-11-22 | Supervisor plans once per message; code carries out the plan | See ADR-0001 |
+| 2026-12-01 | Deploy on Render: FastAPI serves API and web page; Postgres for data and checkpoints | One service, durable state, approvals survive restarts |
+| 2026-12-01 | JWT auth with two seeded accounts and per-tier limits | Public demo with cost control; identity set by the server |
+| 2026-12-01 | Tracing and evals with Arize Phoenix | OpenTelemetry-based, LangGraph support, self-hostable |

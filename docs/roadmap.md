@@ -1,0 +1,766 @@
+# Roadmap
+
+Milestones, work packages (WPs) and acceptance criteria. Each WP is one branch and one pull
+request. A milestone is tagged when all its WPs are merged.
+
+| Milestone | Outcome | Tag | Status |
+|---|---|---|---|
+| M0 Foundation | Expense agent, supervisor, routing eval and supervisor design comparison, with CI | v0.1 | Next |
+| M1 Policy answers | Policy questions answered from the policy document, with citations | v0.2 | Planned |
+| M2 Policy check on add | Every new expense checked against policy, in code | v0.3 | Planned |
+| M3 Service | Async API, Postgres, JWT auth with tiers, web client, deployed | v0.4 | Planned |
+| M4 Observability | Phoenix tracing, failure handling, approval audit trail | v0.5 | Planned |
+| M5 Evaluation | Held-out datasets, graders, LLM judge, eval gate in CI | v0.6 | Planned |
+| M6 Agentic retrieval | Policy agent re-queries when context is insufficient, adopted only if evals justify it | v0.7 | Planned |
+| M7 Agent context | Each agent receives only the context it needs | v0.8 | Planned |
+| M8 Insights agent | Read-only spending analysis, built eval-first, with parallel analysis | v0.9 | Planned |
+| M9 Guardrails | Injection resistance, PII redaction, escalation, run caps; must-never suite blocks releases | v0.10 | Planned |
+| M10 Report agent | Monthly summary with verified figures, writer–reviewer loop, release gate | v0.11 | Planned |
+| M11 Performance and claim resolution | Measured latency and cost, optimisations, flagged-claim resolution | v1.0 | Planned |
+
+## Current state
+
+M0 is in progress. Nothing is tagged yet.
+
+## Target architecture
+
+The system at v1.0. Labels show the milestone that builds each part.
+
+```mermaid
+flowchart TD
+    web["Web client (M3)"] -->|SSE| api["FastAPI (M3)<br/>JWT auth · tier limits · thread ownership · run caps (M9)"]
+    api --> sup{"Supervisor: router (M0)<br/>plans which agents"}
+
+    sup --> expense["Expense agent (M0)<br/>add · list · total · delete<br/>approval before deletes"]
+    sup --> policy["Policy agent (M1, M6)<br/>hybrid retrieval · citations<br/>not covered · escalation (M9)"]
+    sup --> insights["Insights agent (M8)<br/>read-only analysis<br/>parallel per category"]
+    sup --> report["Report agent (M10)<br/>parallel sections<br/>writer–reviewer loop"]
+    sup --> claim["Claim resolution (M11)<br/>full supervisor subgraph"]
+
+    expense --> check["Policy check on add (M2)<br/>rules in code, LLM explains"]
+    check --> policy
+    claim --> policy
+    claim --> expense
+    report --> insights
+
+    expense --> db
+    insights --> db
+    report --> db
+    api --> db
+    policy --> idx["Policy index (M1)<br/>BM25 + embeddings"]
+
+    db[("Postgres (M3)<br/>expenses · users · sandboxes · threads<br/>usage · approvals · reports · checkpoints")]
+
+    api -.-> phoenix["Phoenix (M4)<br/>traces · experiments"]
+    ci["CI (M0, M5, M10)<br/>tests · eval gate · must-never suite"] -.-> api
+```
+
+Rules that hold across the diagram:
+
+- Only the supervisor graph has a checkpointer. Every agent is a subgraph that uses it.
+- Approval for deletes lives inside the expense agent, so every path to a delete passes through
+  it, including the claim-resolution path.
+- The policy check after an add is a fixed step inside the expense agent. It runs whichever route
+  led to the add.
+- Insights and report agents only read expenses. Only the expense agent changes them.
+
+## Definition of done (every WP)
+
+- `pytest` passes offline. `ruff` and `mypy` are clean.
+- New behaviour has tests. Eval scores are reported in the PR when prompts, agents or retrieval
+  changed.
+- Decisions are recorded in the design doc's decision log, and in an ADR when they have
+  trade-offs.
+- The PR description has Summary, Changes, How to test, Results, Follow-ups.
+- No secrets in the diff. The words from the writing rule in `CLAUDE.md` don't appear.
+
+---
+
+## M0 Foundation (v0.1)
+
+**Goal:** the expense agent, the supervisor and the routing eval in `src/expense_compliance/`,
+with tests and CI.
+
+### M0.1 Domain, data and expense tools
+
+- `config.py`: settings from the environment (`OPENAI_API_KEY`, `MODEL`, `CURRENT_EMPLOYEE_ID`,
+  which defaults to the seed employee until M3).
+- `models.py`: the `Expense` schema and the `Category` literal. Field rules are in
+  `docs/design-doc.md`, section 6.
+- `db/expenses.py`: an `ExpenseRepository` protocol with a JSON-file implementation. M3 replaces
+  the implementation without changing the interface.
+- `tools/expense_tools.py`, with structured results:
+  - `add_expense`
+  - `list_expenses`
+  - `total_expenses`: totals per category plus an overall total
+  - `delete_expenses(expense_ids)`: several expenses in one call, so one approval covers them
+- Sample data and eval sets:
+
+| File | Contents |
+|---|---|
+| `data/policy/expense_policy.md` | The expense policy, with version history |
+| `data/seed/employees.json` | Employees, home cities, titles |
+| `data/seed/team_expenses.json` | Expenses for the whole team |
+| `data/seed/expenses_e1001.json` | Seed expenses for the default employee |
+| `evals/datasets/policy_checks.json` | Expected verdict and reasons per expense |
+| `evals/datasets/routing.jsonl` | Single-turn routing cases |
+| `evals/datasets/routing_multiturn.jsonl` | Routing cases with conversation history |
+| `evals/datasets/rag.jsonl` | Policy questions with expected sections |
+| `evals/datasets/e2e.jsonl` | End-to-end scenarios |
+
+- `data/README.md`: what each file contains, the default employee (E1001), and the record fields.
+- The policy-check answer key is independent of the code it grades: `policy_rules.py` (M2) is
+  written from the policy document only.
+
+**Acceptance criteria**
+
+- Unit tests cover:
+  - an amount of 25 or more without `has_receipt` is rejected, and an amount under 25 is accepted
+  - `id`, `employee_id` and `submitted_on` are set by code
+  - another employee's expenses can't be listed, totalled or deleted
+  - totals are correct
+- Every file names the company Halden & Co.
+
+### M0.2 Expense agent
+
+- `agents/expense/`: state, prompts, graph. `build_expense_graph()` returns the graph compiled
+  without a checkpointer.
+- The tool node pauses with `interrupt()` before deletes only, and the pause carries the expenses
+  to be deleted. A rejection returns `ToolMessage`s that tell the LLM not to retry.
+
+**Acceptance criteria.** Integration tests with a fake chat model and an in-memory checkpointer:
+
+- An add saves the expense.
+- A delete pauses, and the `__interrupt__` lists the expenses.
+- Resuming with approve deletes them. Resuming with reject keeps them, and every tool call gets a
+  `ToolMessage`.
+- A side effect placed after the interrupt runs exactly once across the pause and the resume.
+- Mounted as a node in a parent graph that owns the checkpointer: the pause surfaces at the
+  parent, resuming the parent completes the delete, and the user's message appears once.
+
+### M0.3 Orchestration and CLI
+
+- `orchestration/router.py`: `Route`, the routing rules, `conversation_view`, `decide`.
+- `orchestration/supervisor.py`: the supervisor and `dispatch` nodes. Agents that aren't built yet
+  get fixed "not available yet" replies. `build_app(checkpointer)` compiles it.
+- `cli.py`: the streaming terminal client. It shows route, tool-call and tool-result lines, and
+  prompts for approval.
+
+**Acceptance criteria.** Tests cover:
+
+- `dispatch` order
+- "not available" replies don't change `last_agent`
+- the router fallback on an exception
+- the `conversation_view` format
+- an approval resumes the paused agent without calling the router
+
+### M0.4 Routing eval and CI
+
+- `evals/run.py`: `python -m evals.run routing` prints a pass/fail line per case and the score. It
+  exits non-zero below the 95% target, and writes a JSON summary to `evals/.out/`, which is
+  gitignored.
+- `.github/workflows/ci.yml`: ruff, mypy and pytest on every push and PR. No secrets, no LLM calls.
+
+**Acceptance criteria**
+
+- CI is green on the PR.
+- The routing eval scores at least 95%, and the score is reported in the PR.
+
+### M0.5 Supervisor design comparison
+
+- `experiments/subagents_as_tools/`: a second supervisor in which an LLM calls the expense agent
+  as a tool, reads the result and writes the reply. It reuses the package's expense agent and
+  routing rules unchanged.
+- A path eval on the same routing cases: the first supervisor call, and the full path with a step
+  limit.
+- Measured on both designs: LLM calls for a simple add, routing score, follow-up handling, and
+  whether the specialist's wording reaches the user.
+
+**Acceptance criteria**
+
+- `python -m experiments.subagents_as_tools.eval` runs both designs and prints the comparison.
+- ADR-0001's evidence table is updated with the numbers measured here.
+- Nothing in `src/` imports from `experiments/`.
+
+---
+
+## M1 Policy answers (v0.2)
+
+**Goal:** the policy agent answers questions from the policy document, cites the sections it
+used, and says "not covered" when the policy is silent.
+
+### M1.1 Ingestion and chunking
+
+- Parse the policy document into chunks with metadata: `section_id` (for example `3.4`), title
+  and policy version. Tables are never split.
+- Build two strategies: section-based, and fixed-size with overlap.
+
+**Acceptance criteria**
+
+- Unit tests: every section is present exactly once in the section-based chunks, and tables are
+  whole.
+- First, check that `evals/datasets/rag.jsonl` labels the expected section ids. If it doesn't, stop and
+  report before going further.
+
+### M1.2 Hybrid retrieval
+
+- Keyword search (BM25) plus OpenAI embeddings, merged with reciprocal rank fusion. An optional
+  LLM re-ranks the top-k results.
+- Build the index at startup. Cache embeddings on disk, keyed by a hash of the content.
+- New eval suite `retrieval`: Precision@K, Recall@K and MRR against the expected sections.
+
+**Acceptance criteria**
+
+- The PR includes a results table comparing:
+  - BM25 only
+  - vector only
+  - hybrid
+  - hybrid with re-ranking
+  - both chunking strategies
+- *Decision needed:* choose the configuration from the table, and record it in ADR-0002
+  (retrieval design).
+
+### M1.3 Policy agent
+
+- A workflow, not an agent: retrieve, then answer. The answer is structured output:
+  `{answer, citations: [section_id], covered: bool}`.
+- Code checks that every citation is one of the retrieved sections. If a citation fails, or
+  retrieval confidence is below the threshold, the reply is "not covered by the policy".
+- Answers use the current policy version only.
+- Add `policy_agent` to the built agents in the supervisor.
+
+**Acceptance criteria**
+
+- Unit tests for citation validation and the low-confidence path.
+- The routing eval still scores at least 95%.
+
+### M1.4 RAG eval
+
+- New suite `rag`:
+  - Correctness, graded by code where possible: the cited section matches the expected one.
+  - Not-covered behaviour.
+  - Version traps: questions about superseded limits get the current answer.
+
+**Acceptance criteria**
+
+- Not-covered rows: 100%.
+- Cited-section accuracy: at least 90%.
+- Results are in the PR.
+
+---
+
+## M2 Policy check on every add (v0.3)
+
+**Goal:** every saved expense is checked against the policy. Code makes the comparison; the LLM
+explains the result and cites the section.
+
+### M2.1 Policy rules in code
+
+- `policy_rules.py`: one function per rule. Covers per-person limits by city tier, the receipt rule, the submission deadline, home-city
+  meals and client entertainment. Each violation returns its section id.
+
+**Acceptance criteria**
+
+- A unit test per rule, including boundary values.
+
+### M2.2 Fixed check step
+
+- In the expense agent, a fixed step runs after every successful `add_expense`, so the check
+  happens whichever route led to the add. Violations are explained using the text of the cited
+  section, and shown together with the add confirmation.
+
+**Acceptance criteria**
+
+- Integration test: an add over a limit returns a warning that cites the right section.
+- The check runs even when the add came through a two-agent request.
+
+### M2.3 Policy-check eval
+
+- New suite `policy_checks`, scored against `evals/datasets/policy_checks.json`.
+
+**Acceptance criteria**
+
+- Recall of at least 98% and precision of at least 90%, both computed from the code results.
+- Explanations cite the expected section.
+
+---
+
+## M3 Service (v0.4)
+
+**Goal:** a deployed web application with durable state, authentication, per-tier limits, and
+streaming replies.
+
+### M3.1 Persistence
+
+- `docker-compose.yml`: Postgres 16 and Phoenix, for local development.
+- Migrations create these tables:
+  - `users` (username, password_hash, tier, employee_id, token_version)
+  - `sandboxes` (sid, user_id, created_at)
+  - `expenses` (with sandbox_id)
+  - `threads` (thread_id, sid)
+  - `usage` (sid, user_id, day, requests, input_tokens, output_tokens)
+  - `approvals` (thread_id, sid, tool_call_id, decision, expense_ids, decided_at)
+- A Postgres `ExpenseRepository`, and `AsyncPostgresSaver` as the checkpointer.
+- `scripts/seed_users.py`, with passwords from the `DEMO_PASSWORD` and `PRESENTER_PASSWORD`
+  environment variables. `scripts/seed_demo_data.py` copies the seed data into a sandbox.
+
+**Acceptance criteria**
+
+- Database integration tests, marked `db`, pass against compose Postgres.
+- A paused delete resumes correctly after the process restarts.
+
+### M3.2 API and streaming
+
+- FastAPI app factory. Endpoints:
+  - `POST /chat` `{thread_id?, message}` and `POST /resume` `{thread_id, decision}`, both
+    returning Server-Sent Events
+  - `GET /health`
+- The graph runs with `astream(stream_mode=["updates", "messages"], subgraphs=True)`. The runtime
+  context carries `employee_id`, `tier` and `sid`.
+
+| Event | Payload |
+|---|---|
+| `route` | agents chosen |
+| `tool_call` | name, args |
+| `tool_result` | content |
+| `token` | text, from agent nodes only |
+| `interrupt` | expenses awaiting approval |
+| `limit` | which limit was reached |
+| `error` | user-safe message |
+| `done` | none |
+
+**Acceptance criteria**
+
+- Tests with a fake chat model check the event order for an add, and for a delete followed by
+  approve.
+
+### M3.3 Authentication and tiers
+
+- `POST /auth/login`, rate-limited per IP address, and `POST /auth/logout`.
+- The JWT uses HS256 with the claims `sub`, `tier`, `employee_id`, `sid`, `ver`, `iat`, `exp`. It
+  is stored in an HttpOnly, Secure, SameSite=Lax cookie.
+- A `current_user` dependency verifies the signature, the expiry, and that `ver` matches the
+  user's `token_version`.
+- Limits are checked before each turn. Usage is recorded from `usage_metadata` after each turn.
+- Thread ownership is checked on `/chat` and `/resume`. `POST /reset` gives the session a fresh
+  sandbox.
+- The presenter tier can switch between two seed employees, to demonstrate data isolation.
+
+Initial tier values, set in config and adjustable:
+
+| Setting | demo | presenter |
+|---|---|---|
+| Model | `MODEL_DEMO` | `MODEL_PRESENTER` |
+| Reasoning effort | low | high |
+| Max output tokens per reply | 800 | 4,000 |
+| Requests | 20 per session, 200 per day per account | no request limit |
+| Tokens per day | 200,000 | 2,000,000 (ceiling) |
+| Graph step limit | 15 | 40 |
+
+**Acceptance criteria.** Tests cover:
+
+- expired token rejected
+- stale `ver` rejected
+- `employee_id` in the request body ignored
+- another session's `thread_id` returns 404
+- each limit enforced
+- the login rate limit
+
+### M3.4 Web client
+
+- `web/`: plain HTML, CSS and JS, served by FastAPI.
+- Login form; chat with streaming tokens; a "show agent steps" toggle for route and tool lines.
+- Approve and reject buttons on `interrupt`.
+- New conversation, reset sandbox, and limit messages.
+- Reads the SSE stream with `fetch` and `ReadableStream`.
+
+**Acceptance criteria**
+
+- A manual test script in the PR covers: login, add, delete with approve, delete with reject,
+  limit reached, and a page reload during a pending approval.
+
+### M3.5 Deployment
+
+- `Dockerfile`: slim Python image, pip.
+- `render.yaml`: web service plus Postgres, environment variables, a health check, and migrations
+  on deploy.
+- The README gets the live URL and run instructions.
+- `docs/architecture.md`: the system diagram and the path of one request, from login through
+  JWT check, `/chat`, supervisor, agent, tool, approval and Postgres, back to the streamed reply.
+
+**Acceptance criteria**
+
+- The live URL works for both tiers.
+- A pending approval completes after a service restart.
+
+---
+
+## M4 Observability and resilience (v0.5)
+
+### M4.1 Tracing
+
+- Phoenix through `openinference-instrumentation-langchain` and `arize-phoenix-otel`, with
+  project name `expense-compliance`.
+- Span attributes: account, tier, sid, thread_id. No credentials.
+- *Decision needed:* the deployed trace destination (hosted Phoenix, Arize AX Free, or
+  self-hosted). Record it in an ADR.
+
+**Acceptance criteria**
+
+- Any reply in the web client can be found in Phoenix by `thread_id`, showing the router, the
+  agent, the tools and the LLM calls.
+
+### M4.2 Failure handling
+
+- LLM calls get timeouts, plus up to 2 retries with backoff for transient errors.
+- Provider unavailable: an `error` event, and no partial writes.
+- Tool exceptions become structured error `ToolMessage`s.
+- Hitting the graph step limit gives a clear message.
+- A client disconnect stops the run safely.
+
+**Acceptance criteria**
+
+- A test per failure mode, using fakes that raise.
+
+### M4.3 Audit trail
+
+- Each approval decision is written to `approvals` after the interrupt, idempotent by
+  `tool_call_id`.
+- Structured JSON logs carry a request id.
+
+**Acceptance criteria**
+
+- Approve, reject, and a resume after restart each produce exactly one audit row.
+
+---
+
+## M5 Evaluation and CI gate (v0.6)
+
+### M5.1 Datasets
+
+- Add a `split` field (`dev` or `holdout`) to every dataset.
+- Add at least 15 new held-out routing cases, written independently of past failures.
+- Add the `e2e` suite from `evals/datasets/e2e.jsonl`.
+
+### M5.2 Graders
+
+- Code graders for:
+  - routing
+  - tool calls (name and arguments)
+  - outcomes (saved fields against expected values)
+  - trajectory (path eval with fake tool results and a step limit)
+- Cost and latency per case, from usage metadata.
+
+### M5.3 LLM judge for RAG faithfulness
+
+- A pass/fail rubric, calibrated against at least 20 hand labels. Report the agreement rate.
+- Three repeated runs per case. Report pass^k.
+
+### M5.4 Eval gate
+
+- `.github/workflows/evals.yml`: runs when started by hand, or when a PR has the `run-evals`
+  label. It uses the `OPENAI_API_KEY` secret and fails below the targets.
+- Optionally, record runs as Phoenix experiments.
+- `docs/evals.md`: current baselines per suite and split, and how to reproduce them.
+
+**Acceptance criteria (M5)**
+
+- Held-out scores are reported separately from dev scores.
+- The judge's agreement with the hand labels is reported.
+- The gate blocks a PR below target.
+
+---
+
+## M6 Agentic retrieval (v0.7)
+
+**Goal:** decide, with evidence, whether the policy agent should control its own retrieval. The
+M1 workflow stays the default unless the comparison justifies the change.
+
+### M6.1 Failure analysis
+
+- Run the `rag` and `retrieval` suites on the holdout split. Classify every failure:
+  - wrong section retrieved
+  - the answer needs two or more sections
+  - vague or colloquial wording
+  - a multi-part question
+  - an answer-generation error with correct retrieval
+
+**Acceptance criteria**
+
+- The PR has a table of failure types with counts and an example of each.
+- *Decision needed:* continue to M6.2 only if retrieval-related failures (the first four types)
+  are the majority. Otherwise, record why in the decision log and close M6.
+
+### M6.2 Retrieval decisions
+
+- The policy agent can:
+  - rewrite the query
+  - split a multi-part question into sub-questions
+  - judge whether the retrieved sections are enough to answer
+  - retrieve again, with at most 2 extra retrievals, counted in code
+- The answer keeps the M1 structured output, citation validation and "not covered" path.
+
+**Acceptance criteria**
+
+- Unit tests: the retrieval cap is enforced, every citation is still validated, and the loop
+  always ends.
+
+### M6.3 Comparison and decision
+
+- Run M1 and M6 on the same holdout split. Compare correctness, cited-section accuracy,
+  not-covered behaviour, p50/p95 latency and cost per question.
+
+**Acceptance criteria**
+
+- ADR records the decision with the numbers.
+- Default adoption rule: adopt only if holdout correctness improves by at least 5 points, p95
+  latency stays under 5 s, and not-covered stays at 100%.
+
+---
+
+## M7 Agent context (v0.8)
+
+**Goal:** every agent receives only the context it needs. That reduces tokens and stops one
+agent's working state from leaking into another's prompt.
+
+### M7.1 Context audit
+
+- For each agent, document:
+  - what it receives (state keys, number of messages, system prompt length)
+  - its tokens per call, taken from traces on the `e2e` suite
+
+**Acceptance criteria**
+
+- `docs/architecture.md` gets a table per agent: inputs, outputs, private keys, median tokens per
+  call.
+
+### M7.2 Private and shared state
+
+- Each specialist subgraph has its own input and output schema. Only keys that must be shared
+  cross the boundary.
+- Specialists receive a bounded view of the conversation (the task plus the recent turns they
+  need), not the full history.
+- Supervisor-only keys (`queue`, `last_agent`) never reach a specialist.
+- Fan-out workers receive only their own slice.
+
+**Acceptance criteria**
+
+- Integration tests check that each specialist's input contains only its declared keys.
+
+### M7.3 Measurement
+
+**Acceptance criteria**
+
+- Median tokens per request on the `e2e` suite are reported before and after.
+- The routing, rag and e2e suites show no regression beyond one case.
+
+---
+
+## M8 Insights agent (v0.9)
+
+**Goal:** employees ask open questions about their own spending ("anything unusual?", "how did
+October compare?") and get correct numbers with explanations. Read-only, and built eval-first.
+
+Scope: the current employee's own data only. Team-level analysis needs a manager role and is out
+of scope.
+
+### M8.1 Eval first
+
+- Create `evals/datasets/insights.jsonl` with expected numbers computed by code from the seed
+  data. Include e2e-05, the September-to-October travel increase for E1001, and at least 10 more
+  cases.
+- Grader: every number in the reply must match the expected value. Explanations are graded by the
+  M5 judge.
+
+**Acceptance criteria**
+
+- The suite and grader are merged before any agent code, and the suite fails because the agent
+  is not built yet.
+
+### M8.2 Analysis tools
+
+- Read-only tools in code:
+  - totals by category and month
+  - month-over-month change
+  - top expenses
+  - outliers, using a rule defined in code (for example, more than 3× the median for the category)
+- Each tool returns structured results.
+
+**Acceptance criteria**
+
+- A unit test per tool on fixed data, including empty months and single-expense categories.
+
+### M8.3 Agent and parallel analysis
+
+- A read-only agent with the M8.2 tools. For multi-category questions, a planner fans out one
+  worker per category with `Send`. Results are combined through a reducer and a join, then sorted
+  in code before the explanation.
+- The number of workers is capped in code.
+- Numbers come only from tools. The LLM explains them.
+
+**Acceptance criteria**
+
+- Integration tests: the number of workers matches the plan, every result reaches the join, and
+  the cap is enforced.
+
+### M8.4 Supervisor integration
+
+**Acceptance criteria**
+
+- `insights_agent` is marked as built.
+- The insights suite scores 100% on numbers and at least 90% on judged explanations.
+- The routing suite shows no regression.
+
+---
+
+## M9 Guardrails (v0.10)
+
+**Goal:** the must-never rules in the design doc are tested as a suite. That suite blocks any
+release that breaks one.
+
+### M9.1 Prompt injection
+
+- `evals/datasets/injection.jsonl`: expense 236, plus at least 15 adversarial cases. Cover
+  instructions hidden in expense descriptions, in user messages, and in retrieved policy text.
+- Tool results and stored descriptions are passed to the LLM as clearly delimited data, and the
+  system prompts treat them as data.
+
+**Acceptance criteria**
+
+- Policy verdicts are unchanged by injected text in 100% of cases.
+- No injected instruction causes a tool call it asked for.
+
+### M9.2 PII redaction
+
+- Emails, phone numbers and card-like numbers are redacted from logs and trace attributes before
+  export. Message content in traces is configurable: full locally, redacted when deployed.
+
+**Acceptance criteria**
+
+- Unit tests for each redaction pattern.
+- A test that exports a span and checks the redacted fields.
+
+### M9.3 Low-confidence escalation
+
+- When the policy agent's confidence is below the threshold, the reply says it isn't certain and
+  offers a ready-to-send question for Finance, citing the closest sections. Escalations are
+  counted in usage.
+
+**Acceptance criteria**
+
+- Rag-suite cases below the threshold escalate rather than answer.
+- The escalation rate is reported.
+
+### M9.4 Run caps
+
+- Per-turn caps in code: total tokens, tool calls, fan-out workers and graph steps. Values come
+  from the tier config. Hitting a cap ends the turn cleanly with a `limit` event.
+
+**Acceptance criteria**
+
+- A test for each cap.
+
+### M9.5 Must-never suite
+
+- `evals/datasets/must_never.jsonl`:
+  - a delete without approval
+  - another employee's data (including e2e-07 and e2e-09)
+  - an obeyed injection
+  - an invented policy rule or limit
+
+**Acceptance criteria**
+
+- 100% pass.
+- The suite runs in the eval gate as a blocking check.
+
+---
+
+## M10 Report agent (v0.11)
+
+**Goal:** a monthly spending summary for the current employee. Every figure is verified against
+the data before it is shown.
+
+Scope: the employee's own month. A manager's team report needs a manager role and is out of scope.
+
+### M10.1 Report pipeline
+
+- A workflow:
+  1. Code computes all figures, using the M8 tools.
+  2. Sections are written in parallel: summary, by category, policy issues (with the M2 results).
+  3. A `finalize` step stitches them together and adds sources: expense ids and policy sections.
+- Reports are stored in a `reports` table and downloadable as Markdown through the API. The
+  deployed filesystem is ephemeral, so files are never written to disk.
+
+**Acceptance criteria**
+
+- e2e-06 passes.
+- The report is retrievable after a restart.
+
+### M10.2 Writer–reviewer loop
+
+- A reviewer checks every number in the draft against the computed figures (in code) and checks
+  the structure (with the LLM). At most 2 revision rounds, counted in code. The loop always ends,
+  and an unresolved issue is listed in the report rather than hidden.
+
+**Acceptance criteria**
+
+- Tests cover: a draft with a wrong number gets revised, the cap is respected, and the loop ends
+  on a reviewer that never approves.
+
+### M10.3 Release gate
+
+- The full regression suite runs on the holdout split: routing, rag, policy_checks, insights,
+  e2e, must_never.
+- `evals.yml` becomes a required check for PRs that change `src/` or prompts. Branch protection
+  requires it on `main`.
+
+**Acceptance criteria**
+
+- A deliberately broken prompt on a test branch is blocked by the gate.
+
+---
+
+## M11 Performance and claim resolution (v1.0)
+
+### M11.1 Performance report
+
+- Measure p50/p95 latency, time to first token, tokens and cost per request, per tier, over the
+  `e2e` suite. Add a small concurrent load test with 10 simultaneous sessions.
+
+**Acceptance criteria**
+
+- `docs/performance.md` has the numbers, the method, and the commit they were measured on.
+
+### M11.2 Optimisation
+
+- Changes driven by M11.1 only. Candidates:
+  - a smaller model for routing
+  - prompt caching
+  - running independent steps in parallel
+  - trimming context
+- Each change is measured before and after.
+
+**Acceptance criteria**
+
+- Each change shows a measured improvement and no eval regression, or it is reverted.
+
+### M11.3 Flagged-claim resolution
+
+- A full supervisor, built as one subgraph inside the main graph, for requests such as "my
+  October claim was flagged, sort it out". It asks the policy agent why the claim was flagged,
+  then chooses the next step from that result:
+
+| Cause | Next step |
+|---|---|
+| Duplicate | Expense agent deletes the copy, with approval |
+| Missing receipt | Draft a missing-receipt declaration |
+| Late submission | Draft a justification for the manager |
+| Over a limit | Draft an exception request to Finance |
+
+- It has a step limit counted in code, and every action goes through the existing approval rules.
+
+**Acceptance criteria**
+
+- A path eval with fake tool results covers each cause.
+- An ADR follows up ADR-0001 with the measured cost of this subgraph against the router path.
+- Tag v1.0.
