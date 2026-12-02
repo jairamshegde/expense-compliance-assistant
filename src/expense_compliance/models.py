@@ -18,10 +18,11 @@ Category = Literal[
 CATEGORIES: tuple[str, ...] = get_args(Category)
 
 
-class Expense(BaseModel):
+class ExpenseDraft(BaseModel):
+    """An expense before the repository assigns its id."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    id: int
     employee_id: str
     amount: float = Field(gt=0)
     category: Category
@@ -31,3 +32,19 @@ class Expense(BaseModel):
     attendees: int = Field(ge=1)
     has_receipt: bool
     submitted_on: dt.date
+
+
+class Expense(ExpenseDraft):
+    id: int
+
+
+class Employee(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    employee_id: str
+    name: str
+    email: str
+    department: str
+    title: str
+    home_city: str
+    manager_id: str | None
