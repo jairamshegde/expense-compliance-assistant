@@ -1,0 +1,196 @@
+import datetime as dt
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from expense_compliance.db.expenses import JsonExpenseRepository
+from expense_compliance.tools.expense_tools import (
+    EXPENSE_TOOLS,
+    ToolContext,
+    add_expense,
+    delete_expenses,
+    list_expenses,
+    total_expenses,
+)
+
+TODAY = dt.date(2026, 11, 20)
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> JsonExpenseRepository:
+    return JsonExpenseRepository(tmp_path / "expenses.json")
+
+
+def ctx(repo: JsonExpenseRepository, employee_id: str = "E1001") -> ToolContext:
+    return ToolContext(employee_id=employee_id, home_city="Chicago", repo=repo, today=TODAY)
+
+
+def add(context: ToolContext, **args: Any) -> dict[str, Any]:
+    call = {"amount": 18, "category": "meals", "description": "lunch"} | args
+    result: dict[str, Any] = add_expense.invoke(call | {"ctx": context})
+    return result
+
+
+# Receipt rule
+
+
+def test_25_or_more_without_receipt_answer_is_rejected(repo: JsonExpenseRepository) -> None:
+    result = add(ctx(repo), amount=25)
+
+    assert "error" in result
+    assert "receipt" in result["error"]
+    assert repo.for_employee("E1001") == []
+
+
+def test_under_25_without_receipt_answer_is_accepted(repo: JsonExpenseRepository) -> None:
+    result = add(ctx(repo), amount=24.99)
+
+    assert result["added"]["has_receipt"] is False
+
+
+def test_25_with_receipt_answer_is_accepted(repo: JsonExpenseRepository) -> None:
+    assert add(ctx(repo), amount=25, has_receipt=False)["added"]["amount"] == 25
+
+
+# Fields set by code
+
+
+def test_code_sets_id_employee_and_submitted_on(repo: JsonExpenseRepository) -> None:
+    add(ctx(repo), spent_on="2026-11-02")
+
+    [saved] = repo.for_employee("E1001")
+    assert saved.id == 1
+    assert saved.employee_id == "E1001"
+    assert saved.submitted_on == TODAY
+    assert saved.date == dt.date(2026, 11, 2)
+
+
+def test_defaults_to_today_and_home_city(repo: JsonExpenseRepository) -> None:
+    added = add(ctx(repo))["added"]
+
+    assert added["date"] == TODAY.isoformat()
+    assert added["city"] == "Chicago"
+
+
+@pytest.mark.parametrize("tool", EXPENSE_TOOLS, ids=lambda t: t.name)
+def test_model_cannot_supply_identity(tool: Any) -> None:
+    visible = tool.tool_call_schema.model_json_schema()["properties"]
+
+    assert not {"ctx", "id", "employee_id", "submitted_on"} & visible.keys()
+
+
+def test_forged_context_is_rejected(repo: JsonExpenseRepository) -> None:
+    with pytest.raises(ValidationError):
+        list_expenses.invoke({"ctx": {"employee_id": "E1002"}})
+
+
+# Another employee's data
+
+
+def test_other_employees_expenses_are_not_listed_or_totalled(
+    repo: JsonExpenseRepository,
+) -> None:
+    add(ctx(repo, "E1002"), amount=40, has_receipt=True)
+    mine = ctx(repo)
+
+    assert list_expenses.invoke({"ctx": mine}) == {"expenses": [], "count": 0}
+    assert total_expenses.invoke({"ctx": mine}) == {"by_category": {}, "total": 0, "count": 0}
+
+
+def test_other_employees_expenses_cannot_be_deleted(repo: JsonExpenseRepository) -> None:
+    theirs = add(ctx(repo, "E1002"))["added"]
+
+    result = delete_expenses.invoke({"expense_ids": [theirs["id"]], "ctx": ctx(repo)})
+
+    assert result == {"deleted": [], "not_found": [theirs["id"]]}
+    assert len(repo.for_employee("E1002")) == 1
+
+
+def test_results_do_not_include_employee_id(repo: JsonExpenseRepository) -> None:
+    add(ctx(repo))
+
+    [listed] = list_expenses.invoke({"ctx": ctx(repo)})["expenses"]
+
+    assert "employee_id" not in listed
+
+
+# Totals and filters
+
+
+def test_totals_per_category_and_overall(repo: JsonExpenseRepository) -> None:
+    context = ctx(repo)
+    add(context, amount=0.1)
+    add(context, amount=0.2)
+    add(context, amount=30, category="travel", has_receipt=True)
+
+    result = total_expenses.invoke({"ctx": context})
+
+    assert result == {"by_category": {"meals": 0.3, "travel": 30.0}, "total": 30.3, "count": 3}
+
+
+def test_date_range_is_inclusive(repo: JsonExpenseRepository) -> None:
+    context = ctx(repo)
+    for day in ("2026-10-31", "2026-11-01", "2026-11-30", "2026-12-01"):
+        add(context, spent_on=day)
+
+    result = total_expenses.invoke(
+        {"ctx": context, "start_date": "2026-11-01", "end_date": "2026-11-30"}
+    )
+
+    assert result["count"] == 2
+
+
+def test_list_filters_by_category(repo: JsonExpenseRepository) -> None:
+    context = ctx(repo)
+    add(context)
+    add(context, category="software")
+
+    result = list_expenses.invoke({"ctx": context, "category": "software"})
+
+    assert [e["category"] for e in result["expenses"]] == ["software"]
+
+
+def test_delete_returns_deleted_and_missing_ids(repo: JsonExpenseRepository) -> None:
+    context = ctx(repo)
+    first = add(context)["added"]
+    add(context)
+
+    result = delete_expenses.invoke({"expense_ids": [first["id"], 99], "ctx": context})
+
+    assert [e["id"] for e in result["deleted"]] == [first["id"]]
+    assert result["not_found"] == [99]
+    assert len(repo.for_employee("E1001")) == 1
+
+
+# Invalid input
+
+
+@pytest.mark.parametrize(
+    ("args", "field"),
+    [
+        ({"amount": 0}, "amount"),
+        ({"amount": -5}, "amount"),
+        ({"attendees": 0}, "attendees"),
+        ({"spent_on": "02/11/2026"}, "spent_on"),
+    ],
+)
+def test_invalid_values_return_an_error(
+    repo: JsonExpenseRepository, args: dict[str, Any], field: str
+) -> None:
+    result = add(ctx(repo), **args)
+
+    assert field in result["error"]
+    assert repo.for_employee("E1001") == []
+
+
+def test_bad_filter_date_returns_an_error(repo: JsonExpenseRepository) -> None:
+    result = list_expenses.invoke({"ctx": ctx(repo), "start_date": "last week"})
+
+    assert "start_date" in result["error"]
+
+
+def test_unknown_category_is_rejected_by_the_schema(repo: JsonExpenseRepository) -> None:
+    with pytest.raises(ValidationError):
+        add(ctx(repo), category="groceries")
