@@ -1,0 +1,110 @@
+[
+  {
+    "employee_id": "E1001",
+    "name": "Priya Sharma",
+    "email": "priya.sharma@halden.example",
+    "department": "Sales",
+    "title": "Account Executive",
+    "home_city": "Chicago",
+    "manager_id": "E1004"
+  },
+  {
+    "employee_id": "E1002",
+    "name": "Daniel Okafor",
+    "email": "daniel.okafor@halden.example",
+    "department": "Sales",
+    "title": "Account Executive",
+    "home_city": "New York",
+    "manager_id": "E1004"
+  },
+  {
+    "employee_id": "E1003",
+    "name": "Mei Lin",
+    "email": "mei.lin@halden.example",
+    "department": "Sales",
+    "title": "Sales Engineer",
+    "home_city": "San Francisco",
+    "manager_id": "E1004"
+  },
+  {
+    "employee_id": "E1004",
+    "name": "Laura Becker",
+    "email": "laura.becker@halden.example",
+    "department": "Sales",
+    "title": "Sales Manager",
+    "home_city": "Chicago",
+    "manager_id": "E1010"
+  },
+  {
+    "employee_id": "E1005",
+    "name": "Tom Reyes",
+    "email": "tom.reyes@halden.example",
+    "department": "Operations",
+    "title": "Operations Analyst",
+    "home_city": "Dallas",
+    "manager_id": "E1007"
+  },
+  {
+    "employee_id": "E1006",
+    "name": "Aisha Khan",
+    "email": "aisha.khan@halden.example",
+    "department": "Operations",
+    "title": "Logistics Coordinator",
+    "home_city": "Atlanta",
+    "manager_id": "E1007"
+  },
+  {
+    "employee_id": "E1007",
+    "name": "Marco Rossi",
+    "email": "marco.rossi@halden.example",
+    "department": "Operations",
+    "title": "Operations Manager",
+    "home_city": "Dallas",
+    "manager_id": "E1010"
+  },
+  {
+    "employee_id": "E1008",
+    "name": "Sofia Novak",
+    "email": "sofia.novak@halden.example",
+    "department": "Finance",
+    "title": "Accountant",
+    "home_city": "Chicago",
+    "manager_id": "E1009"
+  },
+  {
+    "employee_id": "E1009",
+    "name": "James Whitfield",
+    "email": "james.whitfield@halden.example",
+    "department": "Finance",
+    "title": "Finance Director",
+    "home_city": "Chicago",
+    "manager_id": "E1010"
+  },
+  {
+    "employee_id": "E1010",
+    "name": "Elena Park",
+    "email": "elena.park@halden.example",
+    "department": "Executive",
+    "title": "VP Commercial",
+    "home_city": "New York",
+    "manager_id": null
+  },
+  {
+    "employee_id": "E1011",
+    "name": "Ravi Iyer",
+    "email": "ravi.iyer@halden.example",
+    "department": "Engineering",
+    "title": "Data Engineer",
+    "home_city": "Austin",
+    "manager_id": "E1012"
+  },
+  {
+    "employee_id": "E1012",
+    "name": "Hannah Schultz",
+    "email": "hannah.schultz@halden.example",
+    "department": "Engineering",
+    "title": "Engineering Manager",
+    "home_city": "Austin",
+    "manager_id": "E1010"
+  }
+]
