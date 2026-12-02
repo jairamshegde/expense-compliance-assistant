@@ -83,8 +83,9 @@ with tests and CI.
 
 ### M0.1 Domain, data and expense tools
 
-- `config.py`: settings from the environment (`OPENAI_API_KEY`, `MODEL`, `CURRENT_EMPLOYEE_ID`,
-  which defaults to the seed employee until M3).
+- `config.py`: settings from the environment (`OPENAI_API_KEY`, `MODEL`, `CURRENT_EMPLOYEE_ID`).
+  `CURRENT_EMPLOYEE_ID` is required, with no default in code; `.env.example` sets the seed
+  employee. M3 removes it: identity then comes only from the JWT.
 - `models.py`: the `Expense` schema and the `Category` literal. Field rules are in
   `docs/design-doc.md`, section 6.
 - `db/expenses.py`: an `ExpenseRepository` protocol with a JSON-file implementation. M3 replaces
