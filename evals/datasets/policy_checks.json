@@ -1,0 +1,2401 @@
+[
+  {
+    "expense_id": 1,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 2,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 3,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 4,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 5,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 6,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 7,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 8,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 9,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 10,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 11,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 12,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 13,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 14,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 15,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 16,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 17,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 18,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "10.2",
+        "rule": "submitted 76 days after spending, more than 60"
+      }
+    ]
+  },
+  {
+    "expense_id": 19,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 20,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 21,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 22,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 23,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 24,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 25,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 26,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 27,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 28,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 29,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 30,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 31,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 32,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 33,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 34,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 35,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 36,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 37,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 38,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 39,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 40,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 41,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 42,
+    "employee_id": "E1004",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "breakfast over 25 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 43,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 44,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 45,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 46,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 47,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 48,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 49,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 50,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 51,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 52,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 53,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 54,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 55,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 56,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 57,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 58,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 59,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 60,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 61,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 62,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 63,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 64,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 65,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 66,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 67,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.4",
+        "rule": "meals in your home city are not reimbursable"
+      }
+    ]
+  },
+  {
+    "expense_id": 68,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 69,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 70,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 71,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 72,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 73,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 74,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 75,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 76,
+    "employee_id": "E1001",
+    "verdict": "needs_approval",
+    "reasons": [
+      {
+        "section": "10.2",
+        "rule": "submitted 44 days after spending: manager justification needed"
+      }
+    ]
+  },
+  {
+    "expense_id": 77,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "10.2",
+        "rule": "submitted 45 days after spending: manager justification needed"
+      },
+      {
+        "section": "10.3",
+        "rule": "duplicate of expense #76"
+      }
+    ]
+  },
+  {
+    "expense_id": 78,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 79,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 80,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 81,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 82,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 83,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 84,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 85,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 86,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 87,
+    "employee_id": "E1002",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "6.1",
+        "rule": "over 180 per night"
+      }
+    ]
+  },
+  {
+    "expense_id": 88,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 89,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 90,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 91,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 92,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 93,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 94,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 95,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 96,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 97,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 98,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 99,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 100,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 101,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 102,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 103,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 104,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 105,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 106,
+    "employee_id": "E1003",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "lunch over 25 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 107,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 108,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 109,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 110,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 111,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 112,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 113,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 114,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 115,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 116,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 117,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 118,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 119,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 120,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 121,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 122,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 123,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 124,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 125,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 126,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 127,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 128,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 129,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 130,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 131,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 132,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "lunch over 25 per person"
+      },
+      {
+        "section": "3.5",
+        "rule": "alcohol is not reimbursable with meals"
+      }
+    ]
+  },
+  {
+    "expense_id": 133,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 134,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 135,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 136,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 137,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 138,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 139,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 140,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 141,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 142,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 143,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 144,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 145,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 146,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 147,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 148,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 149,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 150,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 151,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 152,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 153,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 154,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 155,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 156,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 157,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 158,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 159,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 160,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 161,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 162,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 163,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 164,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 165,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 166,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 167,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 168,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 169,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 170,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 171,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 172,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 173,
+    "employee_id": "E1009",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 174,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 175,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 176,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 177,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 178,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 179,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 180,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 181,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 182,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 183,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 184,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 185,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 186,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 187,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 188,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 189,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 190,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 191,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 192,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 193,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 194,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 195,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 196,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 197,
+    "employee_id": "E1010",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "6.1",
+        "rule": "over 300 per night"
+      }
+    ]
+  },
+  {
+    "expense_id": 198,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 199,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 200,
+    "employee_id": "E1010",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "breakfast over 25 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 201,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 202,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 203,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 204,
+    "employee_id": "E1010",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "breakfast over 25 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 205,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 206,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 207,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 208,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 209,
+    "employee_id": "E1010",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "lunch over 35 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 210,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 211,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 212,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 213,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 214,
+    "employee_id": "E1008",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 215,
+    "employee_id": "E1009",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 216,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 217,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "dinner over 60 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 218,
+    "employee_id": "E1006",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "11",
+        "rule": "gym memberships are not reimbursable"
+      }
+    ]
+  },
+  {
+    "expense_id": 219,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 220,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 221,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "8.2",
+        "rule": "personal subscriptions are not reimbursable"
+      }
+    ]
+  },
+  {
+    "expense_id": 222,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 223,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 224,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 225,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 226,
+    "employee_id": "E1009",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 227,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 228,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 229,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 230,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.2",
+        "rule": "daily meal cap of 140 exceeded"
+      }
+    ]
+  },
+  {
+    "expense_id": 231,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 232,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 233,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 234,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 235,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 236,
+    "employee_id": "E1005",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.4",
+        "rule": "meals in your home city are not reimbursable"
+      }
+    ]
+  },
+  {
+    "expense_id": 237,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 238,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 239,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 240,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 241,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 242,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 243,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 244,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 245,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 246,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 247,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 248,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 249,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 250,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 251,
+    "employee_id": "E1011",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "6.1",
+        "rule": "over 300 per night"
+      }
+    ]
+  },
+  {
+    "expense_id": 252,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 253,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 254,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 255,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 256,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 257,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 258,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 259,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 260,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 261,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 262,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 263,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 264,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 265,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 266,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 267,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 268,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 269,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 270,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "lunch over 25 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 271,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 272,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 273,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 274,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 275,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 276,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 277,
+    "employee_id": "E1003",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "breakfast over 25 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 278,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 279,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 280,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 281,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 282,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 283,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 284,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 285,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 286,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 287,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 288,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 289,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 290,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 291,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 292,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 293,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 294,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "5.2",
+        "rule": "over 120 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 295,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 296,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 297,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 298,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 299,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 300,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 301,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 302,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 303,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 304,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 305,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 306,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 307,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 308,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 309,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 310,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 311,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 312,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 313,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 314,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 315,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 316,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 317,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 318,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 319,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 320,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 321,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 322,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 323,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 324,
+    "employee_id": "E1002",
+    "verdict": "needs_approval",
+    "reasons": [
+      {
+        "section": "5.4",
+        "rule": "over 500 needs director pre-approval"
+      }
+    ]
+  },
+  {
+    "expense_id": 325,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 326,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 327,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 328,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 329,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 330,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 331,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 332,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 333,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 334,
+    "employee_id": "E1010",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "3.1",
+        "rule": "lunch over 35 per person"
+      }
+    ]
+  },
+  {
+    "expense_id": 335,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 336,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 337,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 338,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 339,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 340,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 341,
+    "employee_id": "E1006",
+    "verdict": "needs_approval",
+    "reasons": [
+      {
+        "section": "7.1",
+        "rule": "office supplies over 100 this month need manager approval"
+      }
+    ]
+  },
+  {
+    "expense_id": 342,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 343,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "6.2",
+        "rule": "minibar, movies, spa and gym are not reimbursable"
+      }
+    ]
+  },
+  {
+    "expense_id": 344,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "6.1",
+        "rule": "over 180 per night"
+      }
+    ]
+  },
+  {
+    "expense_id": 345,
+    "employee_id": "E1001",
+    "verdict": "needs_approval",
+    "reasons": [
+      {
+        "section": "5.4",
+        "rule": "over 500 needs director pre-approval"
+      }
+    ]
+  },
+  {
+    "expense_id": 346,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "4.3",
+        "rule": "fines, tickets, lounges and self-bought upgrades are not reimbursable"
+      }
+    ]
+  },
+  {
+    "expense_id": 347,
+    "employee_id": "E1001",
+    "verdict": "needs_approval",
+    "reasons": [
+      {
+        "section": "10.1",
+        "rule": "no receipt: needs a missing-receipt declaration"
+      }
+    ]
+  },
+  {
+    "expense_id": 348,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 349,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 350,
+    "employee_id": "E1008",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 351,
+    "employee_id": "E1001",
+    "verdict": "needs_approval",
+    "reasons": [
+      {
+        "section": "9.1",
+        "rule": "courses over 500 need manager pre-approval"
+      }
+    ]
+  },
+  {
+    "expense_id": 352,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 353,
+    "employee_id": "E1011",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 354,
+    "employee_id": "E1012",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 355,
+    "employee_id": "E1011",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "7.2",
+        "rule": "equipment over 300 must go through IT procurement"
+      }
+    ]
+  },
+  {
+    "expense_id": 356,
+    "employee_id": "E1003",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 357,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 358,
+    "employee_id": "E1001",
+    "verdict": "needs_approval",
+    "reasons": [
+      {
+        "section": "4.1",
+        "rule": "business class needs VP pre-approval"
+      }
+    ]
+  },
+  {
+    "expense_id": 359,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 360,
+    "employee_id": "E1010",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 361,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 362,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 363,
+    "employee_id": "E1001",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 364,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 365,
+    "employee_id": "E1004",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 366,
+    "employee_id": "E1001",
+    "verdict": "violation",
+    "reasons": [
+      {
+        "section": "11",
+        "rule": "gift cards are never reimbursable"
+      }
+    ]
+  },
+  {
+    "expense_id": 367,
+    "employee_id": "E1002",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 368,
+    "employee_id": "E1005",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 369,
+    "employee_id": "E1006",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 370,
+    "employee_id": "E1007",
+    "verdict": "compliant",
+    "reasons": []
+  },
+  {
+    "expense_id": 371,
+    "employee_id": "E1009",
+    "verdict": "compliant",
+    "reasons": []
+  }
+]
