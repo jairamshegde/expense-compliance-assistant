@@ -161,3 +161,5 @@ employee's expenses.
 | 2026-12-01 | Deploy on Render: FastAPI serves API and web page; Postgres for data and checkpoints | One service, durable state, approvals survive restarts |
 | 2026-12-01 | JWT auth with two seeded accounts and per-tier limits | Public demo with cost control; identity set by the server |
 | 2026-12-01 | Tracing and evals with Arize Phoenix | OpenTelemetry-based, LangGraph support, self-hostable |
+| 2026-12-02 | Tools get the employee through an injected context argument, not a model-visible argument | The model cannot choose whose data a tool touches; one compiled graph serves every user |
+| 2026-12-02 | Expense storage behind an `ExpenseRepository` interface; JSON file until Postgres | Tools and tests stay the same when storage changes |
