@@ -12,8 +12,8 @@ Sample data for Halden & Co. Eval datasets live in `evals/datasets/`.
 ## Default employee
 
 Until login exists, the assistant acts for **E1001, Priya Sharma**, Account Executive in Sales,
-based in Chicago (a Tier 2 city). Her manager is E1004. Set `CURRENT_EMPLOYEE_ID` to use another
-employee.
+based in Chicago (a Tier 2 city). Her manager is E1004. `CURRENT_EMPLOYEE_ID` is required, and `.env.example`
+sets it to E1001.
 
 ## Expense record
 
