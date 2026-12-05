@@ -2,10 +2,18 @@
 
 import datetime as dt
 import json
+from functools import partial
 from typing import Any
 
-from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, SystemMessage, ToolCall, ToolMessage
+from langchain_core.language_models import BaseChatModel, LanguageModelInput
+from langchain_core.messages import (
+    AIMessage,
+    BaseMessage,
+    SystemMessage,
+    ToolCall,
+    ToolMessage,
+)
+from langchain_core.runnables import Runnable
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
@@ -30,33 +38,37 @@ ExpenseGraph = CompiledStateGraph[ExpenseState, AgentContext, ExpenseState, Expe
 
 def build_expense_graph(llm: BaseChatModel) -> ExpenseGraph:
     """Compiled without a checkpointer: the outermost graph owns it."""
-    model = llm.bind_tools(EXPENSE_TOOLS)
-
-    def assistant(state: ExpenseState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
-        prompt = SystemMessage(system_prompt(runtime.context.employee, dt.date.today()))
-        return {"messages": [model.invoke([prompt, *state["messages"]])]}
-
-    def tools(state: ExpenseState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
-        calls = _tool_calls(state)
-        risky = [c for c in calls if c["name"] in NEEDS_APPROVAL]
-        # The node re-runs from here on resume, so the pause comes before any side effect.
-        decision = _ask_approval(risky, runtime.context) if risky else None
-        employee = runtime.context.employee
-        ctx = ToolContext(
-            employee_id=employee.employee_id,
-            home_city=employee.home_city,
-            repo=runtime.context.repo,
-            today=dt.date.today(),
-        )
-        return {"messages": [_run(call, ctx, decision) for call in calls]}
-
     builder = StateGraph(ExpenseState, context_schema=AgentContext)
-    builder.add_node("assistant", assistant)
-    builder.add_node("tools", tools)
+    builder.add_node("assistant", partial(_assistant, llm.bind_tools(EXPENSE_TOOLS)))
+    builder.add_node("tools", _tools)
     builder.add_edge(START, "assistant")
     builder.add_conditional_edges("assistant", _next, ["tools", END])
     builder.add_edge("tools", "assistant")
     return builder.compile()
+
+
+def _assistant(
+    model: Runnable[LanguageModelInput, BaseMessage],
+    state: ExpenseState,
+    runtime: Runtime[AgentContext],
+) -> dict[str, Any]:
+    prompt = SystemMessage(system_prompt(runtime.context.employee, dt.date.today()))
+    return {"messages": [model.invoke([prompt, *state["messages"]])]}
+
+
+def _tools(state: ExpenseState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
+    calls = _tool_calls(state)
+    risky = [c for c in calls if c["name"] in NEEDS_APPROVAL]
+    # The node re-runs from here on resume, so the pause comes before any side effect.
+    decision = _ask_approval(risky, runtime.context) if risky else None
+    employee = runtime.context.employee
+    ctx = ToolContext(
+        employee_id=employee.employee_id,
+        home_city=employee.home_city,
+        repo=runtime.context.repo,
+        today=dt.date.today(),
+    )
+    return {"messages": [_run(call, ctx, decision) for call in calls]}
 
 
 def _tool_calls(state: ExpenseState) -> list[ToolCall]:
