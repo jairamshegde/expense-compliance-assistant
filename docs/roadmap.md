@@ -128,6 +128,9 @@ with tests and CI.
   without a checkpointer.
 - The tool node pauses with `interrupt()` before deletes only, and the pause carries the expenses
   to be deleted. A rejection returns `ToolMessage`s that tell the LLM not to retry.
+- The resume value is an `ApprovalDecision`: `{"decision": "approve" | "reject", "reason"?}`. The
+  rejection `ToolMessage` carries the user's reason. A value that doesn't parse is a reject.
+- The caller passes the runtime context (employee, repository) on every run, including resumes.
 
 **Acceptance criteria.** Integration tests with a fake chat model and an in-memory checkpointer:
 
@@ -138,6 +141,9 @@ with tests and CI.
 - A side effect placed after the interrupt runs exactly once across the pause and the resume.
 - Mounted as a node in a parent graph that owns the checkpointer: the pause surfaces at the
   parent, resuming the parent completes the delete, and the user's message appears once.
+- A reject passes its reason to the LLM. An unclear resume value keeps the expenses.
+- An identity sent by the model is replaced by the session's. A bad tool call returns an error
+  `ToolMessage` and the run continues.
 
 ### M0.3 Orchestration and CLI
 
@@ -145,7 +151,7 @@ with tests and CI.
 - `orchestration/supervisor.py`: the supervisor and `dispatch` nodes. Agents that aren't built yet
   get fixed "not available yet" replies. `build_app(checkpointer)` compiles it.
 - `cli.py`: the streaming terminal client. It shows route, tool-call and tool-result lines, and
-  prompts for approval.
+  prompts for approval, and for an optional reason after a reject.
 
 **Acceptance criteria.** Tests cover:
 
@@ -300,7 +306,7 @@ streaming replies.
   - `expenses` (with sandbox_id)
   - `threads` (thread_id, sid)
   - `usage` (sid, user_id, day, requests, input_tokens, output_tokens)
-  - `approvals` (thread_id, sid, tool_call_id, decision, expense_ids, decided_at)
+  - `approvals` (thread_id, sid, tool_call_id, decision, reason, expense_ids, decided_at)
 - A Postgres `ExpenseRepository`, and `AsyncPostgresSaver` as the checkpointer.
 - `scripts/seed_users.py`, with passwords from the `DEMO_PASSWORD` and `PRESENTER_PASSWORD`
   environment variables. `scripts/seed_demo_data.py` copies the seed data into a sandbox.
@@ -313,7 +319,7 @@ streaming replies.
 ### M3.2 API and streaming
 
 - FastAPI app factory. Endpoints:
-  - `POST /chat` `{thread_id?, message}` and `POST /resume` `{thread_id, decision}`, both
+  - `POST /chat` `{thread_id?, message}` and `POST /resume` `{thread_id, decision, reason?}`, both
     returning Server-Sent Events
   - `GET /health`
 - The graph runs with `astream(stream_mode=["updates", "messages"], subgraphs=True)`. The runtime
@@ -371,7 +377,7 @@ Initial tier values, set in config and adjustable:
 
 - `web/`: plain HTML, CSS and JS, served by FastAPI.
 - Login form; chat with streaming tokens; a "show agent steps" toggle for route and tool lines.
-- Approve and reject buttons on `interrupt`.
+- Approve and reject buttons on `interrupt`, with an optional reason for a reject.
 - New conversation, reset sandbox, and limit messages.
 - Reads the SSE stream with `fetch` and `ReadableStream`.
 
@@ -425,8 +431,8 @@ Initial tier values, set in config and adjustable:
 
 ### M4.3 Audit trail
 
-- Each approval decision is written to `approvals` after the interrupt, idempotent by
-  `tool_call_id`.
+- Each approval decision and its reason is written to `approvals` after the interrupt,
+  idempotent by `tool_call_id`.
 - Structured JSON logs carry a request id.
 
 **Acceptance criteria**

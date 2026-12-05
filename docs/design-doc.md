@@ -162,4 +162,5 @@ employee's expenses.
 | 2026-12-01 | JWT auth with two seeded accounts and per-tier limits | Public demo with cost control; identity set by the server |
 | 2026-12-01 | Tracing and evals with Arize Phoenix | OpenTelemetry-based, LangGraph support, self-hostable |
 | 2026-12-02 | Tools get the employee through an injected context argument, not a model-visible argument | The model cannot choose whose data a tool touches; one compiled graph serves every user |
+| 2026-12-05 | Approval resume value is `{decision, reason?}`; anything that doesn't parse is a reject | The reason lets the agent correct itself; an unclear answer never deletes |
 | 2026-12-02 | Expense storage behind an `ExpenseRepository` interface; JSON file until Postgres | Tools and tests stay the same when storage changes |
