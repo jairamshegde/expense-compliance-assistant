@@ -81,10 +81,10 @@ def add_expense(
             submitted_on=ctx.today,
         )
     except ValidationError as exc:
-        return _error(_describe(exc))
+        return _error(describe_validation_error(exc))
     except ValueError as exc:
         return _error(str(exc))
-    return {"added": _public(ctx.repo.add(draft))}
+    return {"added": public_record(ctx.repo.add(draft))}
 
 
 @tool
@@ -105,7 +105,7 @@ def list_expenses(
         return _error(str(exc))
     if category:
         found = [e for e in found if e.category == category]
-    return {"expenses": [_public(e) for e in found], "count": len(found)}
+    return {"expenses": [public_record(e) for e in found], "count": len(found)}
 
 
 @tool
@@ -138,7 +138,7 @@ def delete_expenses(expense_ids: list[int], ctx: Context) -> Result:
     deleted = ctx.repo.delete(ctx.employee_id, expense_ids)
     deleted_ids = {e.id for e in deleted}
     return {
-        "deleted": [_public(e) for e in deleted],
+        "deleted": [public_record(e) for e in deleted],
         "not_found": [i for i in expense_ids if i not in deleted_ids],
     }
 
@@ -150,11 +150,11 @@ def _error(message: str) -> Result:
     return {"error": message}
 
 
-def _public(expense: Expense) -> Result:
+def public_record(expense: Expense) -> Result:
     return expense.model_dump(mode="json", exclude={"employee_id"})
 
 
-def _describe(exc: ValidationError) -> str:
+def describe_validation_error(exc: ValidationError) -> str:
     return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
 
 
