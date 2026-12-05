@@ -1,0 +1,255 @@
+"""Expense agent runs with a fake chat model, mounted in a parent graph that owns the
+checkpointer, as it is in the application."""
+
+import json
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Annotated, Any, TypedDict
+
+import pytest
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.types import Command
+
+from expense_compliance.agents.expense.graph import build_expense_graph
+from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.db.employees import get_employee
+from expense_compliance.db.expenses import JsonExpenseRepository
+from expense_compliance.models import Expense, ExpenseDraft
+
+
+class FakeToolModel(GenericFakeChatModel):
+    def bind_tools(self, tools: Any, **kwargs: Any) -> Any:
+        return self
+
+
+class CountingRepository(JsonExpenseRepository):
+    def __init__(self, path: Path) -> None:
+        super().__init__(path)
+        self.adds = 0
+        self.deletes = 0
+
+    def add(self, draft: ExpenseDraft) -> Expense:
+        self.adds += 1
+        return super().add(draft)
+
+    def delete(self, employee_id: str, ids: Sequence[int]) -> list[Expense]:
+        self.deletes += 1
+        return super().delete(employee_id, ids)
+
+
+class ParentState(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
+
+
+def call(name: str, args: dict[str, Any], call_id: str = "c1") -> dict[str, Any]:
+    return {"name": name, "args": args, "id": call_id}
+
+
+def lunch(employee_id: str = "E1001") -> ExpenseDraft:
+    return ExpenseDraft.model_validate(
+        {
+            "employee_id": employee_id,
+            "amount": 4,
+            "category": "meals",
+            "description": "coffee",
+            "date": "2026-11-02",
+            "city": "Chicago",
+            "attendees": 1,
+            "has_receipt": False,
+            "submitted_on": "2026-11-02",
+        }
+    )
+
+
+class Harness:
+    """The expense graph inside a parent graph with an in-memory checkpointer."""
+
+    def __init__(self, repo: JsonExpenseRepository, replies: list[AIMessage]) -> None:
+        agent = build_expense_graph(FakeToolModel(messages=iter(replies)))
+        parent = StateGraph(ParentState, context_schema=AgentContext)
+        parent.add_node("expense_agent", agent)
+        parent.add_edge(START, "expense_agent")
+        parent.add_edge("expense_agent", END)
+        self.app = parent.compile(checkpointer=InMemorySaver())
+        self.config: Any = {"configurable": {"thread_id": "t1"}}
+        self.context = AgentContext(employee=get_employee("E1001"), repo=repo)
+
+    def say(self, text: str) -> dict[str, Any]:
+        return self.app.invoke(
+            {"messages": [HumanMessage(text)]}, self.config, context=self.context
+        )
+
+    def resume(self, value: Any) -> dict[str, Any]:
+        return self.app.invoke(Command(resume=value), self.config, context=self.context)
+
+
+def tool_messages(out: dict[str, Any]) -> list[ToolMessage]:
+    return [m for m in out["messages"] if isinstance(m, ToolMessage)]
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> CountingRepository:
+    return CountingRepository(tmp_path / "expenses.json")
+
+
+def delete_first(repo: JsonExpenseRepository) -> Harness:
+    """Store one coffee for E1001, then ask the agent to delete it."""
+    coffee = repo.add(lunch())
+    return Harness(
+        repo,
+        [
+            AIMessage("", tool_calls=[call("delete_expenses", {"expense_ids": [coffee.id]})]),
+            AIMessage("Done."),
+        ],
+    )
+
+
+def test_add_saves_the_expense(repo: CountingRepository) -> None:
+    replies = [
+        AIMessage(
+            "",
+            tool_calls=[
+                call("add_expense", {"amount": 18, "category": "meals", "description": "lunch"})
+            ],
+        ),
+        AIMessage("Added 18 for lunch in Chicago."),
+    ]
+
+    out = Harness(repo, replies).say("Add 18 for lunch")
+
+    [saved] = repo.for_employee("E1001")
+    assert (saved.amount, saved.city) == (18, "Chicago")
+    assert "added" in json.loads(tool_messages(out)[0].content)
+    assert out["messages"][-1].content == "Added 18 for lunch in Chicago."
+
+
+def test_delete_pauses_and_lists_the_expenses(repo: CountingRepository) -> None:
+    harness = delete_first(repo)
+
+    out = harness.say("Delete the coffee")
+
+    [pause] = out["__interrupt__"]
+    [request] = pause.value["deletes"]
+    assert request["tool_call_id"] == "c1"
+    assert [e["description"] for e in request["expenses"]] == ["coffee"]
+    assert request["not_found"] == []
+    assert len(repo.for_employee("E1001")) == 1
+
+
+def test_approve_deletes_and_user_message_appears_once(repo: CountingRepository) -> None:
+    harness = delete_first(repo)
+    harness.say("Delete the coffee")
+
+    out = harness.resume({"decision": "approve"})
+
+    assert repo.for_employee("E1001") == []
+    assert [m.tool_call_id for m in tool_messages(out)] == ["c1"]
+    assert sum(isinstance(m, HumanMessage) for m in out["messages"]) == 1
+    assert out["messages"][-1].content == "Done."
+
+
+def test_reject_keeps_the_expenses_and_passes_the_reason(repo: CountingRepository) -> None:
+    harness = delete_first(repo)
+    harness.say("Delete the coffee")
+
+    out = harness.resume({"decision": "reject", "reason": "Wrong one, I meant the taxi"})
+
+    assert len(repo.for_employee("E1001")) == 1
+    [message] = tool_messages(out)
+    assert message.tool_call_id == "c1"
+    assert "Do not retry" in message.content
+    assert "Wrong one, I meant the taxi" in message.content
+
+
+def test_reject_without_a_reason(repo: CountingRepository) -> None:
+    harness = delete_first(repo)
+    harness.say("Delete the coffee")
+
+    out = harness.resume({"decision": "reject"})
+
+    assert len(repo.for_employee("E1001")) == 1
+    assert "reason" not in tool_messages(out)[0].content
+
+
+@pytest.mark.parametrize("answer", ["yes please", "approve", {"decision": "ok"}, {}])
+def test_unclear_answer_is_a_reject(repo: CountingRepository, answer: Any) -> None:
+    harness = delete_first(repo)
+    harness.say("Delete the coffee")
+
+    harness.resume(answer)
+
+    assert len(repo.for_employee("E1001")) == 1
+    assert repo.deletes == 0
+
+
+def test_every_call_gets_a_tool_message_and_side_effects_run_once(
+    repo: CountingRepository,
+) -> None:
+    coffee = repo.add(lunch())
+    repo.adds = 0
+    harness = Harness(
+        repo,
+        [
+            AIMessage(
+                "",
+                tool_calls=[
+                    call(
+                        "add_expense",
+                        {"amount": 9, "category": "meals", "description": "tea"},
+                        "c1",
+                    ),
+                    call("delete_expenses", {"expense_ids": [coffee.id]}, "c2"),
+                ],
+            ),
+            AIMessage("Done."),
+        ],
+    )
+
+    harness.say("Add tea and delete the coffee")
+    assert (repo.adds, repo.deletes) == (0, 0)  # Paused before any side effect.
+    out = harness.resume({"decision": "approve"})
+
+    assert (repo.adds, repo.deletes) == (1, 1)
+    assert [m.tool_call_id for m in tool_messages(out)] == ["c1", "c2"]
+    assert [e.description for e in repo.for_employee("E1001")] == ["tea"]
+
+
+def test_identity_sent_by_the_model_is_replaced(repo: CountingRepository) -> None:
+    repo.add(lunch("E1002"))
+    forged = {"ctx": {"employee_id": "E1002"}}
+    harness = Harness(
+        repo,
+        [AIMessage("", tool_calls=[call("list_expenses", forged)]), AIMessage("None.")],
+    )
+
+    out = harness.say("Show E1002's expenses")
+
+    result = json.loads(tool_messages(out)[0].content)
+    assert result == {"expenses": [], "count": 0}
+
+
+@pytest.mark.parametrize(
+    ("tool_call", "expected"),
+    [
+        (
+            call("add_expense", {"amount": 5, "category": "groceries", "description": "x"}),
+            "category",
+        ),
+        (call("refund_expense", {"expense_id": 1}), "Unknown tool"),
+    ],
+)
+def test_bad_tool_calls_return_errors_and_the_run_continues(
+    repo: CountingRepository, tool_call: dict[str, Any], expected: str
+) -> None:
+    harness = Harness(repo, [AIMessage("", tool_calls=[tool_call]), AIMessage("Sorry.")])
+
+    out = harness.say("Do something")
+
+    result = json.loads(tool_messages(out)[0].content)
+    assert expected in result["error"]
+    assert out["messages"][-1].content == "Sorry."
+    assert repo.for_employee("E1001") == []
