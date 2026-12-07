@@ -150,8 +150,11 @@ with tests and CI.
 - `orchestration/router.py`: `Route`, the routing rules, `conversation_view`, `decide`.
 - `orchestration/supervisor.py`: the supervisor and `dispatch` nodes. Agents that aren't built yet
   get fixed "not available yet" replies. `build_app(checkpointer)` compiles it.
+- `llm.py`: the chat model factory for OpenAI and DeepSeek, with reasoning replayed from our own
+  history (ADR-0002).
 - `cli.py`: the streaming terminal client. It shows route, tool-call and tool-result lines, and
-  prompts for approval, and for an optional reason after a reject.
+  prompts for approval, and for an optional reason after a reject. On first run it seeds
+  `var/expenses.json` from the team expenses.
 
 **Acceptance criteria.** Tests cover:
 
@@ -224,7 +227,7 @@ used, and says "not covered" when the policy is silent.
   - hybrid
   - hybrid with re-ranking
   - both chunking strategies
-- *Decision needed:* choose the configuration from the table, and record it in ADR-0002
+- *Decision needed:* choose the configuration from the table, and record it in ADR-0003
   (retrieval design).
 
 ### M1.3 Policy agent
@@ -357,7 +360,7 @@ Initial tier values, set in config and adjustable:
 
 | Setting | demo | presenter |
 |---|---|---|
-| Model | `MODEL_DEMO` | `MODEL_PRESENTER` |
+| Provider and model | `LLM_PROVIDER_DEMO`, `MODEL_DEMO` | `LLM_PROVIDER_PRESENTER`, `MODEL_PRESENTER` |
 | Reasoning effort | low | high |
 | Max output tokens per reply | 800 | 4,000 |
 | Requests | 20 per session, 200 per day per account | no request limit |
