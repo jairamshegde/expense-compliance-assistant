@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Annotated, Any, TypedDict
 
 import pytest
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
@@ -19,11 +18,7 @@ from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.db.employees import get_employee
 from expense_compliance.db.expenses import JsonExpenseRepository
 from expense_compliance.models import Expense, ExpenseDraft
-
-
-class FakeToolModel(GenericFakeChatModel):
-    def bind_tools(self, tools: Any, **kwargs: Any) -> Any:
-        return self
+from tests.integration.fakes import FakeToolModel
 
 
 class CountingRepository(JsonExpenseRepository):
