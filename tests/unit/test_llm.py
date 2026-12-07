@@ -1,0 +1,82 @@
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_openai import ChatOpenAI
+
+from expense_compliance.config import Settings
+from expense_compliance.llm import ReasoningChatDeepSeek, make_chat_model
+
+OPENAI = Settings(
+    llm_provider="openai",
+    model="gpt-5-mini",
+    reasoning_effort="low",
+    openai_api_key="sk-test",
+    deepseek_api_key=None,
+    current_employee_id="E1001",
+    expenses_file=Path("var/expenses.json"),
+)
+DEEPSEEK = replace(
+    OPENAI, llm_provider="deepseek", model="deepseek-flash", deepseek_api_key="ds-test"
+)
+
+
+def test_openai_uses_stateless_responses_with_encrypted_reasoning() -> None:
+    model = make_chat_model(OPENAI)
+
+    assert isinstance(model, ChatOpenAI)
+    assert model.use_responses_api is True
+    assert model.store is False
+    assert model.include == ["reasoning.encrypted_content"]
+    assert model.reasoning == {"effort": "low"}
+
+
+def test_deepseek_thinks_for_agents_and_not_for_routing() -> None:
+    agent = make_chat_model(DEEPSEEK)
+    router = make_chat_model(DEEPSEEK, for_routing=True)
+
+    assert isinstance(agent, ReasoningChatDeepSeek)
+    assert agent.extra_body == {"thinking": {"type": "enabled"}}
+    assert agent.reasoning_effort == "low"
+    assert isinstance(router, ReasoningChatDeepSeek)
+    assert router.extra_body == {"thinking": {"type": "disabled"}}
+    assert router.reasoning_effort is None
+
+
+def test_deepseek_sends_earlier_reasoning_back() -> None:
+    model = make_chat_model(DEEPSEEK)
+    assert isinstance(model, ReasoningChatDeepSeek)
+    call = {"name": "list_expenses", "args": {}, "id": "c1"}
+    history = [
+        SystemMessage("rules"),
+        HumanMessage("show my expenses"),
+        AIMessage("", tool_calls=[call], additional_kwargs={"reasoning_content": "first"}),
+        ToolMessage("{}", tool_call_id="c1"),
+        AIMessage("None found.", additional_kwargs={"reasoning_content": "second"}),
+        HumanMessage("thanks"),
+    ]
+
+    payload = model._get_request_payload(history)
+
+    sent = [m.get("reasoning_content") for m in payload["messages"]]
+    assert sent == [None, None, "first", None, "second", None]
+
+
+@pytest.mark.parametrize(
+    ("settings", "message"),
+    [
+        (replace(OPENAI, model=None), "MODEL"),
+        (replace(OPENAI, openai_api_key=None), "OPENAI_API_KEY"),
+        (replace(DEEPSEEK, deepseek_api_key=None), "DEEPSEEK_API_KEY"),
+        (replace(OPENAI, llm_provider="mistral"), "LLM_PROVIDER"),
+    ],
+)
+def test_missing_or_unknown_settings_fail_clearly(settings: Settings, message: str) -> None:
+    with pytest.raises(RuntimeError, match=message):
+        make_chat_model(settings)
+
+
+def test_only_the_selected_providers_key_is_needed() -> None:
+    make_chat_model(replace(OPENAI, deepseek_api_key=None))
+    make_chat_model(replace(DEEPSEEK, openai_api_key=None))
