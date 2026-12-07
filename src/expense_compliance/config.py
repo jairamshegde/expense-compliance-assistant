@@ -12,8 +12,11 @@ DATA_DIR = ROOT / "data"
 
 @dataclass(frozen=True)
 class Settings:
-    openai_api_key: str | None
+    llm_provider: str
     model: str | None
+    reasoning_effort: str
+    openai_api_key: str | None
+    deepseek_api_key: str | None
     current_employee_id: str
     expenses_file: Path
 
@@ -25,8 +28,11 @@ def get_settings() -> Settings:
         # No fallback identity: a missing value must stop the run, not act as someone.
         raise RuntimeError("Set CURRENT_EMPLOYEE_ID in .env, for example E1001.")
     return Settings(
-        openai_api_key=os.getenv("OPENAI_API_KEY") or None,
+        llm_provider=os.getenv("LLM_PROVIDER") or "openai",
         model=os.getenv("MODEL") or None,
+        reasoning_effort=os.getenv("REASONING_EFFORT") or "medium",
+        openai_api_key=os.getenv("OPENAI_API_KEY") or None,
+        deepseek_api_key=os.getenv("DEEPSEEK_API_KEY") or None,
         current_employee_id=employee_id,
         expenses_file=Path(os.getenv("EXPENSES_FILE") or ROOT / "var" / "expenses.json"),
     )

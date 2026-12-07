@@ -8,7 +8,15 @@ from expense_compliance.config import ROOT, get_settings
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("expense_compliance.config.load_dotenv", lambda: None)
-    for name in ("OPENAI_API_KEY", "MODEL", "CURRENT_EMPLOYEE_ID", "EXPENSES_FILE"):
+    for name in (
+        "LLM_PROVIDER",
+        "MODEL",
+        "REASONING_EFFORT",
+        "OPENAI_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "CURRENT_EMPLOYEE_ID",
+        "EXPENSES_FILE",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -22,7 +30,10 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
     settings = get_settings()
 
+    assert settings.llm_provider == "openai"
+    assert settings.reasoning_effort == "medium"
     assert settings.openai_api_key is None
+    assert settings.deepseek_api_key is None
     assert settings.current_employee_id == "E1001"
     assert settings.expenses_file == ROOT / "var" / "expenses.json"
 

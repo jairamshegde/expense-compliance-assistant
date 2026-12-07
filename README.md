@@ -36,4 +36,5 @@ See [docs/adr](docs/adr).
 conda env create -f environment.yml
 conda activate expense-compliance
 cp .env.example .env   # add your keys
+python -m expense_compliance.cli
 ```

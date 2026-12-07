@@ -1,0 +1,152 @@
+"""The full app with a scripted router and a fake agent model."""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.runnables import RunnableLambda
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
+
+from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.db.employees import get_employee
+from expense_compliance.db.expenses import JsonExpenseRepository
+from expense_compliance.models import ExpenseDraft
+from expense_compliance.orchestration.supervisor import FALLBACK, NOT_AVAILABLE, build_app
+from tests.integration.fakes import FakeToolModel
+
+
+class ScriptedRouter:
+    """Returns planned routes in order and records what it was asked."""
+
+    def __init__(self, *routes: dict[str, Any] | Exception) -> None:
+        self.routes = list(routes)
+        self.prompts: list[Any] = []
+
+    def __call__(self, prompt: Any) -> dict[str, Any]:
+        self.prompts.append(prompt)
+        route = self.routes.pop(0)
+        if isinstance(route, Exception):
+            raise route
+        return route
+
+
+def plan(*agents: str, reply: str = "") -> dict[str, Any]:
+    return {"agents": list(agents), "reply": reply}
+
+
+class App:
+    def __init__(self, tmp_path: Path, router: ScriptedRouter, replies: list[AIMessage]) -> None:
+        self.repo = JsonExpenseRepository(tmp_path / "expenses.json")
+        self.app = build_app(
+            FakeToolModel(messages=iter(replies)), RunnableLambda(router), InMemorySaver()
+        )
+        self.config: Any = {"configurable": {"thread_id": "t1"}}
+        self.context = AgentContext(employee=get_employee("E1001"), repo=self.repo)
+
+    def say(self, text: str) -> dict[str, Any]:
+        return self.app.invoke(
+            {"messages": [HumanMessage(text)]}, self.config, context=self.context
+        )
+
+    def resume(self, value: Any) -> dict[str, Any]:
+        return self.app.invoke(Command(resume=value), self.config, context=self.context)
+
+
+def replies(out: dict[str, Any]) -> list[str]:
+    return [m.text for m in out["messages"] if isinstance(m, AIMessage) and m.text]
+
+
+def test_dispatch_visits_agents_in_plan_order(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("policy_agent", "expense_agent", "insights_agent"))
+    app = App(tmp_path, router, [AIMessage("Your total is 42.")])
+
+    out = app.say("Is a 70 dinner allowed? Also my total, and any trends?")
+
+    assert replies(out) == [
+        NOT_AVAILABLE["policy_agent"],
+        "Your total is 42.",
+        NOT_AVAILABLE["insights_agent"],
+    ]
+
+
+def test_not_available_replies_keep_last_agent(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("expense_agent", "report_agent"))
+    app = App(tmp_path, router, [AIMessage("Your total is 42.")])
+
+    out = app.say("My total, then a report")
+
+    assert out["last_agent"] == "expense_agent"
+
+
+def test_repeated_agents_run_once(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("expense_agent", "expense_agent"))
+    app = App(tmp_path, router, [AIMessage("Done.")])
+
+    out = app.say("Total, and the total again")
+
+    assert replies(out) == ["Done."]
+
+
+def test_router_failure_gives_the_fallback_reply(tmp_path: Path) -> None:
+    app = App(tmp_path, ScriptedRouter(ValueError("bad output")), [])
+
+    out = app.say("hello")
+
+    assert replies(out) == [FALLBACK]
+    assert out["last_agent"] == "supervisor"
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"), [("Hi! Want to log an expense?", None), ("", FALLBACK)]
+)
+def test_declined_messages_get_the_routers_reply(
+    tmp_path: Path, reply: str, expected: str | None
+) -> None:
+    app = App(tmp_path, ScriptedRouter(plan(reply=reply)), [])
+
+    out = app.say("hi")
+
+    assert replies(out) == [expected or reply]
+
+
+def test_router_sees_who_wrote_the_last_reply(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("expense_agent"), plan("expense_agent"))
+    app = App(tmp_path, router, [AIMessage("Did you have a receipt?"), AIMessage("Saved.")])
+
+    app.say("Add 95 for client dinner")
+    app.say("yes")
+
+    second_view = router.prompts[1][1].content
+    assert "written by: expense_agent" in second_view
+    assert "Assistant: Did you have a receipt?" in second_view
+
+
+def test_approval_resumes_the_agent_without_the_router(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("expense_agent"))
+    delete = {"name": "delete_expenses", "args": {"expense_ids": [1]}, "id": "c1"}
+    app = App(tmp_path, router, [AIMessage("", tool_calls=[delete]), AIMessage("Deleted.")])
+    app.repo.add(
+        ExpenseDraft.model_validate(
+            {
+                "employee_id": "E1001",
+                "amount": 4,
+                "category": "meals",
+                "description": "coffee",
+                "date": "2026-11-02",
+                "city": "Chicago",
+                "attendees": 1,
+                "has_receipt": False,
+                "submitted_on": "2026-11-02",
+            }
+        )
+    )
+
+    paused = app.say("Delete the coffee")
+    out = app.resume({"decision": "approve"})
+
+    assert "__interrupt__" in paused
+    assert app.repo.for_employee("E1001") == []
+    assert replies(out)[-1] == "Deleted."
+    assert len(router.prompts) == 1
