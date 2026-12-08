@@ -1,0 +1,106 @@
+"""Evals against the real LLM. These cost tokens and vary between runs.
+
+    python -m evals.run routing
+
+Prints a pass/fail line per case and the score, writes a JSON summary to evals/.out/, and
+exits non-zero when the score is below the target.
+"""
+
+import argparse
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
+
+from expense_compliance.config import get_settings
+from expense_compliance.llm import make_chat_model
+from expense_compliance.orchestration.router import Router, decide, make_router
+
+DATASETS = Path(__file__).parent / "datasets"
+OUT_DIR = Path(__file__).parent / ".out"
+TARGET = 0.95
+
+Case = dict[str, Any]
+
+
+def load(name: str) -> list[Case]:
+    lines = (DATASETS / name).read_text().splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def load_routing_cases() -> list[Case]:
+    return load("routing.jsonl") + load("routing_multiturn.jsonl")
+
+
+def check_case(router: Router, case: Case) -> dict[str, Any]:
+    history = case.get("history", [])
+    messages: list[AnyMessage] = [
+        HumanMessage(t["content"]) if t["role"] == "user" else AIMessage(t["content"])
+        for t in history
+    ]
+    messages.append(HumanMessage(case["message"]))
+    last_agent = history[-1].get("agent") if history else None
+    expected = [] if case["expected_agents"] == ["none"] else case["expected_agents"]
+    result: dict[str, Any] = {"id": case["id"], "message": case["message"], "expected": expected}
+    # Any router failure, such as a parse error, is a failed case, not a failed run.
+    try:
+        route = decide(router, messages, last_agent)
+    except Exception as exc:  # noqa: BLE001
+        return result | {"got": None, "reply": "", "passed": False, "error": repr(exc)}
+    got = list(dict.fromkeys(route.agents))
+    # A decline must say something to the user.
+    passed = got == expected and bool(got or route.reply.strip())
+    return result | {"got": got, "reply": route.reply, "passed": passed}
+
+
+def run_suite(router: Router, cases: list[Case], out_dir: Path, meta: dict[str, Any]) -> float:
+    results = []
+    for case in cases:
+        result = check_case(router, case)
+        results.append(result)
+        print(f"{'PASS' if result['passed'] else 'FAIL'} {case['id']}  {case['message']!r}")
+        if not result["passed"]:
+            got = result.get("error") or result["got"] or "no agent"
+            print(f"     expected {result['expected'] or 'no agent'}, got {got}")
+            if case.get("note"):
+                print(f"     ({case['note']})")
+
+    passed = sum(r["passed"] for r in results)
+    score = passed / len(results)
+    print(f"\n{passed}/{len(results)} = {score:.1%} (target {TARGET:.0%})")
+
+    stamp = datetime.now(UTC)
+    summary = {
+        "suite": "routing",
+        **meta,
+        "run_at": stamp.isoformat(),
+        "passed": passed,
+        "total": len(results),
+        "score": score,
+        "target": TARGET,
+        "cases": results,
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"routing-{stamp:%Y%m%dT%H%M%SZ}.json"
+    path.write_text(json.dumps(summary, indent=2))
+    print(f"Summary: {path}")
+    return score
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m evals.run")
+    parser.add_argument("suite", choices=["routing"])
+    parser.parse_args(argv)
+
+    settings = get_settings()
+    router = make_router(make_chat_model(settings, for_routing=True))
+    meta = {"provider": settings.llm_provider, "model": settings.model}
+    score = run_suite(router, load_routing_cases(), OUT_DIR, meta)
+    return 0 if score >= TARGET else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
