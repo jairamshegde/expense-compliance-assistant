@@ -15,7 +15,7 @@ line-length = 100
 src = ["src", "tests"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["expense_compliance"]
+known-first-party = ["expense_compliance", "evals"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
