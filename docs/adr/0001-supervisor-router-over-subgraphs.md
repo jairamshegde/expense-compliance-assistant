@@ -15,19 +15,28 @@ on the same expense agent, the same routing rules and the same 38 labelled cases
 
 ## Evidence
 
+Measured with `python -m experiments.subagents_as_tools.eval` on 2026-12-08
+(OpenAI `gpt-6-luna`, one run of each design):
+
 | | Router + subgraphs | Subagents as tools |
 | --- | --- | --- |
 | LLM calls for a simple add | 3 | 4 |
-| Routing eval | 38/38 after rule fixes | 34/38 first-call only, 37/38 full path (two runs) |
-| Follow-ups ("yes", "32") | Needed an explicit rule and conversation context | Worked without extra code |
+| Routing eval | 37/38 | 34/38 first call, 37/38 full path |
+| Follow-ups (13 multi-turn cases) | 12/13 | 11/13 first call, 12/13 full path |
+| Specialist's wording on a simple add | Reaches the user unchanged | Passed on unchanged in this run |
 | Next step depends on a result | Cannot: plans before any result | Handles it |
-| Specialist's exact wording | Reaches the user | Reworded by the supervisor; one run dropped an assumed city |
 | Guaranteed steps | Fixed edges | Only code inside a tool |
 
-Both scores were measured on the cases the rules were tuned on; a held-out set
-is required before treating them as baselines. The comparison code is in
-`experiments/subagents_as_tools/` (roadmap M0.5), which updates this table with
-its measured numbers.
+- The full path feeds fake specialist results and stops after 4 supervisor calls.
+- Both designs missed `mt-06` ("nah" after the expense agent's offer). The router
+  passed it in two other runs on the same day, so this is run-to-run variance.
+- The first call alone misses the second request in two-part messages (`route-15`,
+  `route-17`, `mt-09`). The full path finds it, so a first-call eval understates
+  this design.
+- In earlier hand runs, the tools supervisor reworded the specialist's reply and
+  once dropped an assumed city. One add is not enough to measure how often.
+- All scores come from the cases the routing rules were tuned on. A held-out set
+  is needed before treating them as baselines.
 
 ## Decision
 
