@@ -6,10 +6,11 @@ sent back with the conversation. See docs/adr/0002-model-providers-and-reasoning
 
 from typing import Any
 
+from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel, LanguageModelInput
 from langchain_core.messages import AIMessage
 from langchain_deepseek import ChatDeepSeek
-from langchain_openai import ChatOpenAI
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from pydantic import SecretStr
 
 from expense_compliance.config import Settings
@@ -65,6 +66,14 @@ def make_chat_model(settings: Settings, *, for_routing: bool = False) -> BaseCha
         )
     raise RuntimeError(
         f"Unknown LLM_PROVIDER {settings.llm_provider!r}. Use one of: {', '.join(PROVIDERS)}."
+    )
+
+
+def make_embeddings(settings: Settings) -> Embeddings:
+    """OpenAI embeddings, whichever provider serves chat."""
+    return OpenAIEmbeddings(
+        model=settings.embedding_model,
+        api_key=SecretStr(_require(settings.openai_api_key, "OPENAI_API_KEY")),
     )
 
 

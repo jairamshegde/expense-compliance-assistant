@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
-from langchain_openai import ChatOpenAI
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from expense_compliance.config import Settings
-from expense_compliance.llm import ReasoningChatDeepSeek, make_chat_model
+from expense_compliance.llm import ReasoningChatDeepSeek, make_chat_model, make_embeddings
 
 OPENAI = Settings(
     llm_provider="openai",
@@ -80,3 +80,15 @@ def test_missing_or_unknown_settings_fail_clearly(settings: Settings, message: s
 def test_only_the_selected_providers_key_is_needed() -> None:
     make_chat_model(replace(OPENAI, deepseek_api_key=None))
     make_chat_model(replace(DEEPSEEK, openai_api_key=None))
+
+
+def test_embeddings_use_openai_even_with_deepseek_chat() -> None:
+    embeddings = make_embeddings(replace(DEEPSEEK, openai_api_key="sk-test"))
+
+    assert isinstance(embeddings, OpenAIEmbeddings)
+    assert embeddings.model == "text-embedding-3-small"
+
+
+def test_embeddings_need_an_openai_key() -> None:
+    with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
+        make_embeddings(replace(DEEPSEEK, openai_api_key=None))

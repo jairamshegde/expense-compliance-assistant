@@ -20,6 +20,8 @@ class Settings:
     current_employee_id: str
     expenses_file: Path
     phoenix_endpoint: str | None = None  # Tracing is off when unset.
+    embedding_model: str = "text-embedding-3-small"
+    embeddings_cache: Path = ROOT / "var" / "embeddings.json"
 
 
 def get_settings() -> Settings:
@@ -37,4 +39,6 @@ def get_settings() -> Settings:
         current_employee_id=employee_id,
         expenses_file=Path(os.getenv("EXPENSES_FILE") or ROOT / "var" / "expenses.json"),
         phoenix_endpoint=os.getenv("PHOENIX_COLLECTOR_ENDPOINT") or None,
+        embedding_model=os.getenv("EMBEDDING_MODEL") or "text-embedding-3-small",
+        embeddings_cache=Path(os.getenv("EMBEDDINGS_CACHE") or ROOT / "var" / "embeddings.json"),
     )

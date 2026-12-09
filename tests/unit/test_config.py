@@ -17,6 +17,8 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "CURRENT_EMPLOYEE_ID",
         "EXPENSES_FILE",
         "PHOENIX_COLLECTOR_ENDPOINT",
+        "EMBEDDING_MODEL",
+        "EMBEDDINGS_CACHE",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -38,6 +40,8 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.current_employee_id == "E1001"
     assert settings.expenses_file == ROOT / "var" / "expenses.json"
     assert settings.phoenix_endpoint is None
+    assert settings.embedding_model == "text-embedding-3-small"
+    assert settings.embeddings_cache == ROOT / "var" / "embeddings.json"
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
