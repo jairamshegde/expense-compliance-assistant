@@ -1,6 +1,7 @@
 """Retrieval eval: which policy sections each configuration finds for the labelled questions.
 
-    python -m evals.run retrieval
+    python -m evals.run retrieval            no LLM calls except rewriting 12 follow-ups
+    python -m evals.run retrieval --rerank   also re-ranks with the Decisions API
 
 Configurations are chunking strategy x search method. Scores at K: precision (share of chunks
 that are relevant), recall (share of expected sections found) and MRR (1 / rank of the first
@@ -23,7 +24,7 @@ from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 
 from evals.run import OUT_DIR, load
 from expense_compliance.config import get_settings
-from expense_compliance.llm import make_chat_model, make_embeddings
+from expense_compliance.llm import make_chat_model, make_embeddings, make_openai_client
 from expense_compliance.observability import setup_tracing
 from expense_compliance.retrieval.chunking import (
     Chunk,
@@ -34,8 +35,9 @@ from expense_compliance.retrieval.chunking import (
     section_chunks,
 )
 from expense_compliance.retrieval.embeddings import CachedEmbeddings
+from expense_compliance.retrieval.rerank import DecisionsReranker
 from expense_compliance.retrieval.rewrite import standalone_question
-from expense_compliance.retrieval.search import Hit, Index, Reranker, make_reranker
+from expense_compliance.retrieval.search import Hit, Index, Reranker
 
 K = 5
 CHUNKINGS: dict[str, Callable[[Policy], list[Chunk]]] = {
@@ -43,9 +45,11 @@ CHUNKINGS: dict[str, Callable[[Policy], list[Chunk]]] = {
     "fixed-128/32": lambda p: fixed_size_chunks(p, 128, 32),
     "fixed-256/64": lambda p: fixed_size_chunks(p, 256, 64),
 }
-METHODS = [("bm25", False), ("vector", False), ("hybrid", False), ("hybrid", True)]
+METHODS = [("bm25", False), ("vector", False), ("hybrid", False)]
+RERANK_METHODS = [("vector", True), ("hybrid", True)]
 # USD per million tokens, list price; check current pricing before relying on it.
 EMBEDDING_PRICE = {"text-embedding-3-small": 0.02, "text-embedding-3-large": 0.13}
+DECISIONS_PRICE = 0.10  # Uncached input; output tokens are free.
 
 
 @dataclass(frozen=True)
@@ -168,11 +172,12 @@ def table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
-def run() -> int:
+def run(with_rerank: bool = False) -> int:
     settings = get_settings()
     setup_tracing(settings)
     small_llm = make_chat_model(settings, for_routing=True)
-    reranker = make_reranker(small_llm)
+    client = make_openai_client(settings) if with_rerank else None
+    methods = METHODS + (RERANK_METHODS if with_rerank else [])
     queries_embedder = TimedQueries(make_embeddings(settings))
     embedder = CachedEmbeddings(
         queries_embedder, settings.embedding_model, settings.embeddings_cache
@@ -184,9 +189,12 @@ def run() -> int:
     single = [q for q in queries if q.variant == "single"]
     answerable = [q for q in single if q.expected]
     multi = [q for q in queries if q.variant != "single" and q.expected]
+    for q in single + multi:  # Embed every query before any search is timed.
+        queries_embedder.embed_query(q.text)
 
     results: dict[tuple[str, str], list[dict[str, Any]]] = {}
     index_rows = []
+    rerank_rows = []
     for chunking, make_chunks in CHUNKINGS.items():
         chunks = make_chunks(policy)
         index = Index(chunks, embedder)
@@ -194,14 +202,27 @@ def run() -> int:
         price = EMBEDDING_PRICE.get(settings.embedding_model)
         cost = f"${index_tokens * price / 1e6:.6f}" if price else "unknown"
         index_rows.append([chunking, str(len(chunks)), str(index_tokens), cost])
-        for method, rerank in METHODS:
+        for method, rerank in methods:
             name = method_name(method, rerank)
             print(f"  {chunking} / {name}")
-            rows = evaluate(index, single + multi, method, reranker if rerank else None)
+            reranker = DecisionsReranker(client) if rerank else None
+            rows = evaluate(index, single + multi, method, reranker)
             results[(chunking, name)] = rows
+            if reranker:
+                per_query = reranker.input_tokens / reranker.calls
+                rerank_rows.append(
+                    [
+                        chunking,
+                        name,
+                        str(reranker.calls),
+                        f"{per_query:.0f}",
+                        f"{reranker.cached_tokens / reranker.input_tokens:.0%}",
+                        f"${per_query * 1000 * DECISIONS_PRICE / 1e6:.3f}",
+                    ]
+                )
 
     embed_ms = statistics.median(queries_embedder.seconds) * 1000
-    names = [method_name(m, r) for m, r in METHODS]
+    names = [method_name(m, r) for m, r in methods]
 
     def rows_for(
         chunking: str, name: str, variant: str, only_answerable: bool = True
@@ -284,13 +305,33 @@ def run() -> int:
             out.append(f"  {label}: {len(ids)}")
             out.extend(f"    {c}  {text[c]!r}" for c in ids)
 
-    covered = [r["top_score"] for r in rows_for("section", "vector", "single")]
-    missing = [
-        r["top_score"] for r in rows_for("section", "vector", "single", False) if not r["expected"]
-    ]
-    out.append("\nTop cosine score, section chunks, vector search")
-    out.append(f"  answerable: min {min(covered):.3f}, median {statistics.median(covered):.3f}")
-    out.append(f"  not covered: {', '.join(f'{s:.3f}' for s in missing)}")
+    if rerank_rows:
+        out.append("\nRe-ranking cost (Decisions API, list price for uncached input)\n")
+        out.append(
+            table(
+                [
+                    "Chunking",
+                    "Method",
+                    "Requests",
+                    "Input tokens/query",
+                    "Cached",
+                    "Per 1k queries",
+                ],
+                rerank_rows,
+            )
+        )
+
+    # Can a score threshold tell answerable questions from questions the policy doesn't cover?
+    signals = [("vector", "cosine similarity")]
+    if with_rerank:
+        signals.append(("vector+rerank", "relevance probability"))
+    for name, label in signals:
+        rows = rows_for("section", name, "single", only_answerable=False)
+        covered = [r["top_score"] for r in rows if r["expected"]]
+        missing = [r["top_score"] for r in rows if not r["expected"]]
+        out.append(f"\nTop {label}, section chunks, {name}")
+        out.append(f"  answerable: min {min(covered):.3f}, median {statistics.median(covered):.3f}")
+        out.append(f"  not covered: {', '.join(f'{s:.3f}' for s in missing)}")
 
     report = "\n".join(out)
     print(report)
