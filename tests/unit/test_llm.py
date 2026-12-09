@@ -4,9 +4,15 @@ from pathlib import Path
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from openai import OpenAI
 
 from expense_compliance.config import Settings
-from expense_compliance.llm import ReasoningChatDeepSeek, make_chat_model, make_embeddings
+from expense_compliance.llm import (
+    ReasoningChatDeepSeek,
+    make_chat_model,
+    make_embeddings,
+    make_openai_client,
+)
 
 OPENAI = Settings(
     llm_provider="openai",
@@ -92,3 +98,9 @@ def test_embeddings_use_openai_even_with_deepseek_chat() -> None:
 def test_embeddings_need_an_openai_key() -> None:
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         make_embeddings(replace(DEEPSEEK, openai_api_key=None))
+
+
+def test_openai_client_needs_an_openai_key() -> None:
+    assert isinstance(make_openai_client(DEEPSEEK), OpenAI)
+    with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
+        make_openai_client(replace(DEEPSEEK, openai_api_key=None))

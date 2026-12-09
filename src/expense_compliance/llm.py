@@ -11,6 +11,7 @@ from langchain_core.language_models import BaseChatModel, LanguageModelInput
 from langchain_core.messages import AIMessage
 from langchain_deepseek import ChatDeepSeek
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from openai import OpenAI
 from pydantic import SecretStr
 
 from expense_compliance.config import Settings
@@ -75,6 +76,11 @@ def make_embeddings(settings: Settings) -> Embeddings:
         model=settings.embedding_model,
         api_key=SecretStr(_require(settings.openai_api_key, "OPENAI_API_KEY")),
     )
+
+
+def make_openai_client(settings: Settings) -> OpenAI:
+    """Plain OpenAI client, for APIs LangChain doesn't wrap, such as Decisions."""
+    return OpenAI(api_key=_require(settings.openai_api_key, "OPENAI_API_KEY"))
 
 
 def _require(value: str | None, name: str) -> str:

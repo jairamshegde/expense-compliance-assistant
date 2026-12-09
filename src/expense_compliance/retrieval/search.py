@@ -1,20 +1,17 @@
 """Search over policy chunks: BM25, vectors, or both fused with reciprocal rank fusion, with
-optional LLM re-ranking. Every search records a `retrieve` span."""
+optional re-ranking by relevance scores. Every search records a `retrieve` span."""
 
 import json
 import logging
 import math
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 from langchain_core.embeddings import Embeddings
-from langchain_core.language_models import BaseChatModel, LanguageModelInput
-from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_core.runnables import Runnable
 from opentelemetry import trace
 from opentelemetry.trace import Span
-from pydantic import BaseModel, Field
 
 from expense_compliance.retrieval.bm25 import BM25
 from expense_compliance.retrieval.chunking import Chunk
@@ -24,27 +21,18 @@ tracer = trace.get_tracer(__name__)
 
 METHODS = ("bm25", "vector", "hybrid")
 RRF_K = 60  # The usual constant; it damps the weight of the very top ranks.
-RERANK_POOL = 10  # Candidates the re-ranker sees.
-
-Reranker = Runnable[LanguageModelInput, Any]
-
-RERANK_RULES = """You rank passages from Halden & Co's expense policy by how well they help
-answer an employee's question. Return the ids of the passages that help, most useful first.
-Leave out passages that don't help."""
+RERANK_POOL = 10  # Candidates the re-ranker scores.
 
 
 @dataclass(frozen=True)
 class Hit:
     chunk: Chunk
-    score: float  # BM25 score, cosine similarity, or fused RRF score, depending on the method.
+    # BM25 score, cosine similarity or fused RRF score by method; relevance after re-ranking.
+    score: float
 
 
-class Ranking(BaseModel):
-    passage_ids: list[int] = Field(description="Ids of the helpful passages, most useful first.")
-
-
-def make_reranker(llm: BaseChatModel) -> Reranker:
-    return llm.with_structured_output(Ranking)
+# Scores each candidate for the query: one score per hit, higher is more relevant.
+Reranker = Callable[[str, list[Hit]], list[float]]
 
 
 def rrf(rankings: list[list[int]], k: int = RRF_K) -> list[tuple[int, float]]:
@@ -57,21 +45,17 @@ def rrf(rankings: list[list[int]], k: int = RRF_K) -> list[tuple[int, float]]:
 
 
 def rerank(reranker: Reranker, query: str, hits: list[Hit], k: int) -> list[Hit]:
-    """The chosen passages first, then the rest in their original order. Any failure keeps the
-    original order."""
-    passages = "\n\n".join(f"[{i}] {h.chunk.text}" for i, h in enumerate(hits))
-    prompt = [
-        SystemMessage(RERANK_RULES),
-        HumanMessage(f"Question: {query}\n\nPassages:\n\n{passages}"),
-    ]
+    """The top k by relevance score; ties keep the search order. Any failure keeps the search
+    order, so re-ranking can improve retrieval but never break it."""
     try:
-        chosen = Ranking.model_validate(reranker.invoke(prompt)).passage_ids
+        scores = reranker(query, hits)
+        if len(scores) != len(hits):
+            raise ValueError(f"{len(scores)} scores for {len(hits)} passages")
     except Exception:
-        logger.exception("Re-ranking failed; keeping the retrieval order")
+        logger.exception("Re-ranking failed; keeping the search order")
         return hits[:k]
-    order = [i for i in dict.fromkeys(chosen) if 0 <= i < len(hits)]
-    order += [i for i in range(len(hits)) if i not in order]
-    return [hits[i] for i in order[:k]]
+    order = sorted(range(len(hits)), key=lambda i: -scores[i])  # sorted() is stable
+    return [Hit(hits[i].chunk, scores[i]) for i in order[:k]]
 
 
 def _unit(vector: list[float]) -> list[float]:
