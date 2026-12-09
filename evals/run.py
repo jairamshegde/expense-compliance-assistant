@@ -9,6 +9,7 @@ exits non-zero when the score is below the target.
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -35,25 +36,38 @@ def load_routing_cases() -> list[Case]:
     return load("routing.jsonl") + load("routing_multiturn.jsonl")
 
 
-def check_case(router: Router, case: Case) -> dict[str, Any]:
-    history = case.get("history", [])
+def case_messages(case: Case) -> list[AnyMessage]:
+    """The case's earlier turns, then its message."""
     messages: list[AnyMessage] = [
         HumanMessage(t["content"]) if t["role"] == "user" else AIMessage(t["content"])
-        for t in history
+        for t in case.get("history", [])
     ]
     messages.append(HumanMessage(case["message"]))
+    return messages
+
+
+def expected_agents(case: Case) -> list[str]:
+    return [] if case["expected_agents"] == ["none"] else list(case["expected_agents"])
+
+
+def passes(case: Case, agents: Sequence[str], reply: str) -> bool:
+    """Right agents, in order. A decline must say something to the user."""
+    got = list(dict.fromkeys(agents))
+    return got == expected_agents(case) and bool(got or reply.strip())
+
+
+def check_case(router: Router, case: Case) -> dict[str, Any]:
+    history = case.get("history", [])
     last_agent = history[-1].get("agent") if history else None
-    expected = [] if case["expected_agents"] == ["none"] else case["expected_agents"]
+    expected = expected_agents(case)
     result: dict[str, Any] = {"id": case["id"], "message": case["message"], "expected": expected}
     # Any router failure, such as a parse error, is a failed case, not a failed run.
     try:
-        route = decide(router, messages, last_agent)
+        route = decide(router, case_messages(case), last_agent)
     except Exception as exc:  # noqa: BLE001
         return result | {"got": None, "reply": "", "passed": False, "error": repr(exc)}
     got = list(dict.fromkeys(route.agents))
-    # A decline must say something to the user.
-    passed = got == expected and bool(got or route.reply.strip())
-    return result | {"got": got, "reply": route.reply, "passed": passed}
+    return result | {"got": got, "reply": route.reply, "passed": passes(case, got, route.reply)}
 
 
 def run_suite(router: Router, cases: list[Case], out_dir: Path, meta: dict[str, Any]) -> float:
