@@ -19,6 +19,7 @@ class Settings:
     deepseek_api_key: str | None
     current_employee_id: str
     expenses_file: Path
+    phoenix_endpoint: str | None = None  # Tracing is off when unset.
 
 
 def get_settings() -> Settings:
@@ -35,4 +36,5 @@ def get_settings() -> Settings:
         deepseek_api_key=os.getenv("DEEPSEEK_API_KEY") or None,
         current_employee_id=employee_id,
         expenses_file=Path(os.getenv("EXPENSES_FILE") or ROOT / "var" / "expenses.json"),
+        phoenix_endpoint=os.getenv("PHOENIX_COLLECTOR_ENDPOINT") or None,
     )

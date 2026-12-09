@@ -16,6 +16,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "DEEPSEEK_API_KEY",
         "CURRENT_EMPLOYEE_ID",
         "EXPENSES_FILE",
+        "PHOENIX_COLLECTOR_ENDPOINT",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -36,13 +37,17 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.deepseek_api_key is None
     assert settings.current_employee_id == "E1001"
     assert settings.expenses_file == ROOT / "var" / "expenses.json"
+    assert settings.phoenix_endpoint is None
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1002")
     monkeypatch.setenv("EXPENSES_FILE", str(tmp_path / "x.json"))
+    monkeypatch.setenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:6006/v1/traces")
 
     settings = get_settings()
+
+    assert settings.phoenix_endpoint == "http://localhost:6006/v1/traces"
 
     assert settings.current_employee_id == "E1002"
     assert settings.expenses_file == tmp_path / "x.json"
