@@ -171,3 +171,4 @@ employee's expenses.
 | 2026-12-09 | Follow-up policy questions are rewritten into standalone queries before retrieval | "and in Boston?" is not a usable search query |
 | 2026-12-09 | Cited text shown to users comes from the policy document, by section id | The model cannot invent cited text; users see whole sections, never mid-section chunks |
 | 2026-12-09 | Local tracing comes before retrieval (M1.2); deployed tracing stays in M4 | Retrieval and answer quality are debugged per query, from the first RAG WP |
+| 2026-12-09 | Local Phoenix runs without auth, bound to 127.0.0.1, telemetry off | No credentials to manage on a developer machine; the deployed collector uses an API key (M4.1) |
