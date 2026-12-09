@@ -75,7 +75,7 @@ valuable feature is checking each expense against the policy when it's recorded.
 |---|---|---|---|
 | Policy check | Recall: real violations caught | ≥ 98% | `evals/datasets/policy_checks.json` |
 | Policy check | Precision: warnings that are real | ≥ 90% | `evals/datasets/policy_checks.json` |
-| Policy answers | Correct and supported by the cited section | ≥ 90% | `evals/datasets/rag.jsonl` |
+| Policy answers | Correct and supported by the cited section | ≥ 90% | `evals/datasets/rag.jsonl`, `rag_multiturn.jsonl` |
 | "Not covered" questions | Says not covered instead of guessing | 100% | No-answer rows in the RAG set |
 | Supervisor | Picks the right agent(s) | ≥ 95% | `evals/datasets/routing.jsonl`, `routing_multiturn.jsonl` |
 | Expense agent | Fields saved correctly | ≥ 95% | `evals/datasets/e2e.jsonl` |
@@ -107,7 +107,7 @@ next step from what it finds.
 | Routing a request | Workflow step with an LLM | One decision per message |
 | Policy check after every add | Workflow | Comparison in code, explanation by the LLM |
 | Limits, totals, duplicates, late submissions | Code | Exact rules |
-| Policy questions | Workflow | Retrieve, then answer with citations; agentic only if evals require it |
+| Policy questions | Workflow | Select context (whole policy or retrieval, chosen by eval), then answer with citations; agentic only if evals require it |
 | Monthly spending report | Workflow | Numbers in code, summary by the LLM |
 | Trends and unusual spending | Agent | Open-ended; read-only |
 
@@ -166,3 +166,8 @@ employee's expenses.
 | 2026-12-07 | One chat model factory for OpenAI and DeepSeek; reasoning replayed from our own history | No provider holds conversation state. See ADR-0002 |
 | 2026-12-07 | The router runs with DeepSeek thinking off | Structured output forces a tool call; one classification needs no reasoning |
 | 2026-12-02 | Expense storage behind an `ExpenseRepository` interface; JSON file until Postgres | Tools and tests stay the same when storage changes |
+| 2026-12-09 | Chunk sizes are counted in `cl100k_base` tokens, not words | Embedding limits and costs are per token; the policy's tables make word counts unreliable |
+| 2026-12-09 | Whole-policy-in-the-prompt is the baseline that retrieval must beat | The policy is about 1,750 tokens; retrieval is adopted only if the RAG eval favours it |
+| 2026-12-09 | Follow-up policy questions are rewritten into standalone queries before retrieval | "and in Boston?" is not a usable search query |
+| 2026-12-09 | Cited text shown to users comes from the policy document, by section id | The model cannot invent cited text; users see whole sections, never mid-section chunks |
+| 2026-12-09 | Local tracing comes before retrieval (M1.2); deployed tracing stays in M4 | Retrieval and answer quality are debugged per query, from the first RAG WP |

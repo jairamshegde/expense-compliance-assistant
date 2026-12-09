@@ -5,8 +5,8 @@ request. A milestone is tagged when all its WPs are merged.
 
 | Milestone | Outcome | Tag | Status |
 |---|---|---|---|
-| M0 Foundation | Expense agent, supervisor, routing eval and supervisor design comparison, with CI | v0.1 | Next |
-| M1 Policy answers | Policy questions answered from the policy document, with citations | v0.2 | Planned |
+| M0 Foundation | Expense agent, supervisor, routing eval and supervisor design comparison, with CI | v0.1 | Done |
+| M1 Policy answers | Policy questions answered from the policy document, with citations | v0.2 | Next |
 | M2 Policy check on add | Every new expense checked against policy, in code | v0.3 | Planned |
 | M3 Service | Async API, Postgres, JWT auth with tiers, web client, deployed | v0.4 | Planned |
 | M4 Observability | Phoenix tracing, failure handling, approval audit trail | v0.5 | Planned |
@@ -20,7 +20,7 @@ request. A milestone is tagged when all its WPs are merged.
 
 ## Current state
 
-M0 is in progress. Nothing is tagged yet.
+M0 is complete. M1 is next.
 
 ## Target architecture
 
@@ -197,27 +197,50 @@ with tests and CI.
 ## M1 Policy answers (v0.2)
 
 **Goal:** the policy agent answers questions from the policy document, cites the sections it
-used, and says "not covered" when the policy is silent.
+used, and says "not covered" when the policy is silent. Retrieval is measured against a
+whole-policy-in-the-prompt baseline before it is adopted.
 
 ### M1.1 Ingestion and chunking
 
 - Parse the policy document into chunks with metadata: `section_id` (for example `3.4`), title
   and policy version. Tables are never split.
-- Build two strategies: section-based, and fixed-size with overlap.
+- Build two strategies: section-based, and fixed-size with overlap. Sizes are counted in tokens
+  with `tiktoken`'s `cl100k_base`, the embedding model's tokenizer. A fixed-size chunk is cut
+  only between blocks, so its size is a maximum, and it records every section id it covers.
+- The parser also returns a lookup from `section_id` to title, text and version. Citations are
+  shown from it (M1.4).
 
 **Acceptance criteria**
 
-- Unit tests: every section is present exactly once in the section-based chunks, and tables are
-  whole.
-- First, check that `evals/datasets/rag.jsonl` labels the expected section ids. If it doesn't, stop and
-  report before going further.
+- Unit tests: every section is present exactly once in the section-based chunks, tables are
+  whole, and fixed-size chunks stay within the token limit and overlap as configured.
+- The PR reports the chunk count and the token sizes (min, median, max) for each strategy.
+- First, check that `evals/datasets/rag.jsonl` labels the expected section ids. If it doesn't,
+  stop and report before going further.
 
-### M1.2 Hybrid retrieval
+### M1.2 Local tracing
+
+- Phoenix in `docker compose`. Tracing through `openinference-instrumentation-langchain` and
+  `arize-phoenix-otel`, project name `expense-compliance`.
+- Tracing is on only when the Phoenix endpoint is set. Tests and CI run with it off and need no
+  network.
+- Later WPs add their own spans; retrieval adds a `retrieve` span (M1.3).
+
+**Acceptance criteria**
+
+- A CLI turn appears in local Phoenix with the router, the agent, the tools and the LLM calls.
+- `pytest` passes with tracing off.
+
+### M1.3 Hybrid retrieval
 
 - Keyword search (BM25) plus OpenAI embeddings, merged with reciprocal rank fusion. An optional
   LLM re-ranks the top-k results.
+- Follow-up questions are rewritten into a standalone query from the conversation before
+  retrieval.
 - Build the index at startup. Cache embeddings on disk, keyed by a hash of the content.
-- New eval suite `retrieval`: Precision@K, Recall@K and MRR against the expected sections.
+- A `retrieve` span records the query, the rewritten query, and the chunk ids and scores.
+- New eval suite `retrieval`: Precision@K, Recall@K and MRR against the expected sections, on
+  `rag.jsonl` and `rag_multiturn.jsonl`.
 
 **Acceptance criteria**
 
@@ -227,35 +250,53 @@ used, and says "not covered" when the policy is silent.
   - hybrid
   - hybrid with re-ranking
   - both chunking strategies
+- Each configuration also reports query latency, and the embedding tokens and cost to build
+  the index.
+- Scores are broken down by question type, and the PR lists the cases that only BM25 or only
+  vector search finds, so the table shows where hybrid helps.
+- Multi-turn cases are scored on the raw follow-up, the rewritten query and the labelled
+  `standalone_question`, which shows what query rewriting adds.
 - *Decision needed:* choose the configuration from the table, and record it in ADR-0003
   (retrieval design).
 
-### M1.3 Policy agent
+### M1.4 Policy agent
 
-- A workflow, not an agent: retrieve, then answer. The answer is structured output:
+- A workflow, not an agent: select context, then answer. The answer is structured output:
   `{answer, citations: [section_id], covered: bool}`.
-- Code checks that every citation is one of the retrieved sections. If a citation fails, or
-  retrieval confidence is below the threshold, the reply is "not covered by the policy".
+- Context selection is one swappable step:
+  - `stuffing`: every section of the current policy, built first as the baseline. The policy
+    goes first in the system prompt so its prefix can be served from the prompt cache.
+  - `retrieval`: the M1.3 configuration, with query rewriting for follow-ups.
+- Code checks that every citation is one of the sections in the context. A section id covers
+  its subsections: `12` covers `12.1`. If a citation fails, or retrieval confidence is below the
+  threshold, the reply is "not covered by the policy".
+- Code fills each citation's title and text from the section lookup. The model supplies only
+  section ids, and the user is shown whole sections, never fixed-size chunks.
 - Answers use the current policy version only.
-- Add `policy_agent` to the built agents in the supervisor.
+- Add `policy_agent` to the built agents in the supervisor. The CLI prints the cited sections
+  under the answer.
 
 **Acceptance criteria**
 
-- Unit tests for citation validation and the low-confidence path.
+- Unit tests for citation validation (including parent ids), citation text from the document,
+  and the low-confidence path.
 - The routing eval still scores at least 95%.
 
-### M1.4 RAG eval
+### M1.5 RAG eval
 
-- New suite `rag`:
+- New suite `rag` on `rag.jsonl` and `rag_multiturn.jsonl`, run once per context strategy:
   - Correctness, graded by code where possible: the cited section matches the expected one.
   - Not-covered behaviour.
   - Version traps: questions about superseded limits get the current answer.
+  - Input tokens, cached tokens, cost and latency per turn.
 
 **Acceptance criteria**
 
 - Not-covered rows: 100%.
 - Cited-section accuracy: at least 90%.
-- Results are in the PR.
+- The PR has a comparison table of `stuffing` against `retrieval`.
+- *Decision needed:* which strategy the policy agent uses, and at what corpus size the answer
+  changes. Record it in ADR-0003.
 
 ---
 
@@ -334,6 +375,7 @@ streaming replies.
 | `tool_call` | name, args |
 | `tool_result` | content |
 | `token` | text, from agent nodes only |
+| `citations` | section id, title and text for each cited section |
 | `interrupt` | expenses awaiting approval |
 | `limit` | which limit was reached |
 | `error` | user-safe message |
@@ -381,13 +423,15 @@ Initial tier values, set in config and adjustable:
 - `web/`: plain HTML, CSS and JS, served by FastAPI.
 - Login form; chat with streaming tokens; a "show agent steps" toggle for route and tool lines.
 - Approve and reject buttons on `interrupt`, with an optional reason for a reject.
+- Citation chips under a policy answer, for example "§3.1 Meal limits". Hover shows a short
+  preview; a click opens the full section text, tables included.
 - New conversation, reset sandbox, and limit messages.
 - Reads the SSE stream with `fetch` and `ReadableStream`.
 
 **Acceptance criteria**
 
 - A manual test script in the PR covers: login, add, delete with approve, delete with reject,
-  limit reached, and a page reload during a pending approval.
+  limit reached, a page reload during a pending approval, and opening a citation.
 
 ### M3.5 Deployment
 
@@ -409,8 +453,7 @@ Initial tier values, set in config and adjustable:
 
 ### M4.1 Tracing
 
-- Phoenix through `openinference-instrumentation-langchain` and `arize-phoenix-otel`, with
-  project name `expense-compliance`.
+- Builds on local tracing (M1.2) for the deployed service.
 - Span attributes: account, tier, sid, thread_id. No credentials.
 - *Decision needed:* the deployed trace destination (hosted Phoenix, Arize AX Free, or
   self-hosted). Record it in an ADR.
