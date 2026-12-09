@@ -1,0 +1,317 @@
+"""Retrieval eval: which policy sections each configuration finds for the labelled questions.
+
+    python -m evals.run retrieval
+
+Configurations are chunking strategy x search method. Scores at K: precision (share of chunks
+that are relevant), recall (share of expected sections found) and MRR (1 / rank of the first
+relevant chunk). Not-covered questions have no expected sections and are scored separately.
+"""
+
+import json
+import statistics
+import time
+from collections import defaultdict
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from langchain_core.embeddings import Embeddings
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
+
+from evals.run import OUT_DIR, load
+from expense_compliance.config import get_settings
+from expense_compliance.llm import make_chat_model, make_embeddings
+from expense_compliance.observability import setup_tracing
+from expense_compliance.retrieval.chunking import (
+    Chunk,
+    Policy,
+    count_tokens,
+    fixed_size_chunks,
+    load_policy,
+    section_chunks,
+)
+from expense_compliance.retrieval.embeddings import CachedEmbeddings
+from expense_compliance.retrieval.rewrite import standalone_question
+from expense_compliance.retrieval.search import Hit, Index, Reranker, make_reranker
+
+K = 5
+CHUNKINGS: dict[str, Callable[[Policy], list[Chunk]]] = {
+    "section": section_chunks,
+    "fixed-128/32": lambda p: fixed_size_chunks(p, 128, 32),
+    "fixed-256/64": lambda p: fixed_size_chunks(p, 256, 64),
+}
+METHODS = [("bm25", False), ("vector", False), ("hybrid", False), ("hybrid", True)]
+# USD per million tokens, list price; check current pricing before relying on it.
+EMBEDDING_PRICE = {"text-embedding-3-small": 0.02, "text-embedding-3-large": 0.13}
+
+
+@dataclass(frozen=True)
+class Query:
+    case_id: str
+    type: str
+    variant: str  # single, raw, rewritten or standalone
+    text: str
+    original: str
+    expected: tuple[str, ...]
+
+
+def method_name(method: str, rerank: bool) -> str:
+    return f"{method}+rerank" if rerank else method
+
+
+def covers(chunk_id: str, expected: str) -> bool:
+    """A labelled section covers its subsections: 12 covers 12.1."""
+    return chunk_id == expected or chunk_id.startswith(expected + ".")
+
+
+def is_relevant(hit: Hit, expected: tuple[str, ...]) -> bool:
+    return any(covers(c, e) for c in hit.chunk.section_ids for e in expected)
+
+
+def score(hits: list[Hit], expected: tuple[str, ...]) -> dict[str, float]:
+    found = [e for e in expected if any(covers(c, e) for h in hits for c in h.chunk.section_ids)]
+    first = next((r for r, h in enumerate(hits, 1) if is_relevant(h, expected)), None)
+    return {
+        "precision": sum(is_relevant(h, expected) for h in hits) / len(hits),
+        "recall": len(found) / len(expected),
+        "rr": 1 / first if first else 0.0,
+    }
+
+
+class TimedQueries(Embeddings):
+    """Embeds each query once and records how long the call took."""
+
+    def __init__(self, inner: Embeddings) -> None:
+        self.inner = inner
+        self.vectors: dict[str, list[float]] = {}
+        self.seconds: list[float] = []
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return self.inner.embed_documents(texts)
+
+    def embed_query(self, text: str) -> list[float]:
+        if text not in self.vectors:
+            start = time.perf_counter()
+            self.vectors[text] = self.inner.embed_query(text)
+            self.seconds.append(time.perf_counter() - start)
+        return self.vectors[text]
+
+
+def history_messages(turns: list[dict[str, str]]) -> list[AnyMessage]:
+    return [
+        HumanMessage(t["content"]) if t["role"] == "user" else AIMessage(t["content"])
+        for t in turns
+    ]
+
+
+def load_queries(rewrite: Callable[[list[AnyMessage], str], str]) -> list[Query]:
+    queries = [
+        Query(
+            c["id"], c["type"], "single", c["question"], c["question"], tuple(c["source_sections"])
+        )
+        for c in load("rag.jsonl")
+    ]
+    for c in load("rag_multiturn.jsonl"):
+        expected = tuple(c["source_sections"])
+        rewritten = rewrite(history_messages(c["history"]), c["question"])
+        for variant, text in (
+            ("raw", c["question"]),
+            ("rewritten", rewritten),
+            ("standalone", c["standalone_question"]),
+        ):
+            queries.append(Query(c["id"], c["type"], variant, text, c["question"], expected))
+    return queries
+
+
+@cache
+def tokens(text: str) -> int:
+    return count_tokens(text)
+
+
+def evaluate(
+    index: Index, queries: list[Query], method: str, reranker: Reranker | None
+) -> list[dict[str, Any]]:
+    rows = []
+    for q in queries:
+        start = time.perf_counter()
+        hits = index.search(
+            q.text,
+            method=method,
+            k=K,
+            reranker=reranker,
+            original_question=q.original if q.text != q.original else None,
+        )
+        seconds = time.perf_counter() - start
+        row: dict[str, Any] = {
+            **asdict(q),
+            "found": [",".join(h.chunk.section_ids) for h in hits],
+            "top_score": hits[0].score,
+            "context_tokens": sum(tokens(h.chunk.text) for h in hits),
+            "search_ms": seconds * 1000,
+        }
+        if q.expected:
+            row |= score(hits, q.expected)
+        rows.append(row)
+    return rows
+
+
+def mean(values: list[float]) -> float:
+    return sum(values) / len(values) if values else 0.0
+
+
+def table(header: list[str], rows: list[list[str]]) -> str:
+    lines = ["| " + " | ".join(header) + " |", "|" + " --- |" * len(header)]
+    lines += ["| " + " | ".join(r) + " |" for r in rows]
+    return "\n".join(lines)
+
+
+def run() -> int:
+    settings = get_settings()
+    setup_tracing(settings)
+    small_llm = make_chat_model(settings, for_routing=True)
+    reranker = make_reranker(small_llm)
+    queries_embedder = TimedQueries(make_embeddings(settings))
+    embedder = CachedEmbeddings(
+        queries_embedder, settings.embedding_model, settings.embeddings_cache
+    )
+    policy = load_policy()
+
+    print("Rewriting multi-turn follow-ups...")
+    queries = load_queries(lambda history, q: standalone_question(small_llm, history, q))
+    single = [q for q in queries if q.variant == "single"]
+    answerable = [q for q in single if q.expected]
+    multi = [q for q in queries if q.variant != "single" and q.expected]
+
+    results: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    index_rows = []
+    for chunking, make_chunks in CHUNKINGS.items():
+        chunks = make_chunks(policy)
+        index = Index(chunks, embedder)
+        index_tokens = sum(tokens(c.text) for c in chunks)
+        price = EMBEDDING_PRICE.get(settings.embedding_model)
+        cost = f"${index_tokens * price / 1e6:.6f}" if price else "unknown"
+        index_rows.append([chunking, str(len(chunks)), str(index_tokens), cost])
+        for method, rerank in METHODS:
+            name = method_name(method, rerank)
+            print(f"  {chunking} / {name}")
+            rows = evaluate(index, single + multi, method, reranker if rerank else None)
+            results[(chunking, name)] = rows
+
+    embed_ms = statistics.median(queries_embedder.seconds) * 1000
+    names = [method_name(m, r) for m, r in METHODS]
+
+    def rows_for(
+        chunking: str, name: str, variant: str, only_answerable: bool = True
+    ) -> list[dict[str, Any]]:
+        return [
+            r
+            for r in results[(chunking, name)]
+            if r["variant"] == variant and (r["expected"] or not only_answerable)
+        ]
+
+    summary = (
+        f"\n{settings.embedding_model}, K={K}, {len(answerable)} single-turn questions with "
+        f"expected sections, {len(multi) // 3} multi-turn follow-ups\n"
+    )
+    out = [summary]
+    out.append("Index build\n")
+    out.append(table(["Chunking", "Chunks", "Embedding tokens", "Cost"], index_rows))
+
+    main_rows = []
+    for chunking, name in results:
+        rows = rows_for(chunking, name, "single")
+        latency = statistics.median(r["search_ms"] for r in rows)
+        if name != "bm25":
+            latency += embed_ms
+        main_rows.append(
+            [
+                chunking,
+                name,
+                f"{mean([r['precision'] for r in rows]):.2f}",
+                f"{mean([r['recall'] for r in rows]):.2f}",
+                f"{mean([r['rr'] for r in rows]):.2f}",
+                f"{statistics.median(r['context_tokens'] for r in rows):g}",
+                f"{latency:.0f}",
+            ]
+        )
+    out.append(
+        f"\nSingle-turn retrieval (query embedding median {embed_ms:.0f} ms, included "
+        "in latency for vector methods)\n"
+    )
+    out.append(
+        table(
+            ["Chunking", "Method", f"P@{K}", f"R@{K}", "MRR", f"Context tokens@{K}", "Latency ms"],
+            main_rows,
+        )
+    )
+
+    multi_rows = []
+    for chunking, name in results:
+        recalls = [
+            f"{mean([r['recall'] for r in rows_for(chunking, name, v)]):.2f}"
+            for v in ("raw", "rewritten", "standalone")
+        ]
+        multi_rows.append([chunking, name, *recalls])
+    out.append(f"\nMulti-turn follow-ups, R@{K} by query\n")
+    out.append(
+        table(["Chunking", "Method", "Raw follow-up", "Rewritten", "Labelled rewrite"], multi_rows)
+    )
+
+    for chunking in CHUNKINGS:
+        by_type: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+        for name in names:
+            for r in rows_for(chunking, name, "single"):
+                by_type[r["type"]][name].append(r["recall"])
+        type_rows = [
+            [t, str(len(by_type[t][names[0]])), *(f"{mean(by_type[t][n]):.2f}" for n in names)]
+            for t in sorted(by_type)
+        ]
+        out.append(f"\n{chunking}: R@{K} by question type\n")
+        out.append(table(["Type", "Cases", *names], type_rows))
+
+        hit = {
+            n: {r["case_id"]: r["recall"] == 1 for r in rows_for(chunking, n, "single")}
+            for n in ("bm25", "vector")
+        }
+        text = {q.case_id: q.text for q in single}
+        only_bm25 = [c for c in hit["bm25"] if hit["bm25"][c] and not hit["vector"][c]]
+        only_vector = [c for c in hit["vector"] if hit["vector"][c] and not hit["bm25"][c]]
+        out.append(f"\n{chunking}: all expected sections found by only one method")
+        for label, ids in (("BM25 only", only_bm25), ("vector only", only_vector)):
+            out.append(f"  {label}: {len(ids)}")
+            out.extend(f"    {c}  {text[c]!r}" for c in ids)
+
+    covered = [r["top_score"] for r in rows_for("section", "vector", "single")]
+    missing = [
+        r["top_score"] for r in rows_for("section", "vector", "single", False) if not r["expected"]
+    ]
+    out.append("\nTop cosine score, section chunks, vector search")
+    out.append(f"  answerable: min {min(covered):.3f}, median {statistics.median(covered):.3f}")
+    out.append(f"  not covered: {', '.join(f'{s:.3f}' for s in missing)}")
+
+    report = "\n".join(out)
+    print(report)
+    stamp = datetime.now(UTC)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = Path(OUT_DIR) / f"retrieval-{stamp:%Y%m%dT%H%M%SZ}.json"
+    path.write_text(
+        json.dumps(
+            {
+                "suite": "retrieval",
+                "run_at": stamp.isoformat(),
+                "k": K,
+                "embedding_model": settings.embedding_model,
+                "provider": settings.llm_provider,
+                "model": settings.model,
+                "query_embedding_ms": embed_ms,
+                "report": report,
+                "results": {f"{c}/{n}": rows for (c, n), rows in results.items()},
+            },
+            indent=2,
+        )
+    )
+    print(f"\nSummary: {path}")
+    return 0

@@ -106,8 +106,12 @@ def run_suite(router: Router, cases: list[Case], out_dir: Path, meta: dict[str, 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.run")
-    parser.add_argument("suite", choices=["routing"])
-    parser.parse_args(argv)
+    parser.add_argument("suite", choices=["routing", "retrieval"])
+    args = parser.parse_args(argv)
+    if args.suite == "retrieval":
+        from evals.retrieval import run  # Imports evals.run, so it loads here, not at the top.
+
+        return run()
 
     settings = get_settings()
     router = make_router(make_chat_model(settings, for_routing=True))
