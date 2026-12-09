@@ -196,11 +196,13 @@ def test_decisions_reranker_asks_one_predicate_per_passage() -> None:
 
     assert scores == [0.0, 0.7, 0.0]  # refused or missing answers score 0
     assert decisions.request["model"] == "gpt-6-luna"
-    assert "What is the tip limit?" in decisions.request["input"]
+    shared_input = decisions.request["input"]
+    assert "What is the tip limit?" in shared_input
+    assert "[2] text 2" in shared_input  # passages are evidence in the input
     questions = decisions.request["questions"]
     assert [q["name"] for q in questions] == ["p0", "p1", "p2"]
     assert {q["type"] for q in questions} == {"predicate"}
-    assert "text 2" in questions[2]["instructions"]
+    assert "Passage [2]" in questions[2]["instructions"]
     assert (reranker.input_tokens, reranker.cached_tokens, reranker.calls) == (120, 20, 1)
 
 

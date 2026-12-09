@@ -1,9 +1,10 @@
 """Relevance scores for retrieved passages from OpenAI's Decisions API.
 
-One request per query: the question is the shared input, and each candidate passage is a
-predicate question whose answer is the probability that the passage helps answer it. Passages
-are scored independently, like a cross-encoder, and the probabilities feed the "not covered"
-threshold later.
+One request per query. The shared input holds the question and the numbered candidate
+passages; each predicate asks whether one passage helps answer it, and its answer is a
+probability. A predicate is a statement about the input, so the passages must be in the input:
+with only the question there, every passage scores about 0.5. The probabilities feed the
+"not covered" threshold later.
 """
 
 from typing import Any
@@ -23,19 +24,20 @@ class DecisionsReranker:
         self.cached_tokens = 0
 
     def __call__(self, query: str, hits: list[Hit]) -> list[float]:
+        passages = "\n\n".join(f"[{i}] {hit.chunk.text}" for i, hit in enumerate(hits))
         questions = [
             {
                 "type": "predicate",
                 "name": f"p{i}",
-                "instructions": "This passage from Halden & Co's expense policy contains "
-                f"information needed to answer the employee's question.\n\nPassage:\n"
-                f"{hit.chunk.text}",
+                "instructions": f"Passage [{i}] contains information needed to answer the "
+                "employee's question.",
             }
-            for i, hit in enumerate(hits)
+            for i in range(len(hits))
         ]
         decision = self.client.decisions.create(
             model=DECISIONS_MODEL,
-            input=f"Employee's question: {query}",
+            input=f"Employee's question: {query}\n\nPassages from Halden & Co's expense "
+            f"policy:\n\n{passages}",
             questions=questions,
         )
         self.calls += 1
