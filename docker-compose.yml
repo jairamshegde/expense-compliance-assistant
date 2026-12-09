@@ -1,0 +1,15 @@
+# Local services. Phoenix UI and trace collector: http://localhost:6006
+services:
+  phoenix:
+    image: arizephoenix/phoenix:version-22.1.0
+    ports:
+      - "127.0.0.1:6006:6006" # UI and OTLP over HTTP, this machine only
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_ENABLE_AUTH: "false" # Local only; the deployed collector needs an API key (M4.1).
+      PHOENIX_TELEMETRY_ENABLED: "false"
+    volumes:
+      - phoenix-data:/mnt/data
+
+volumes:
+  phoenix-data:

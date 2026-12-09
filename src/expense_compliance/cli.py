@@ -13,12 +13,14 @@ from typing import Any, cast
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
+from openinference.instrumentation import using_session
 
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.config import DATA_DIR, get_settings
 from expense_compliance.db.employees import get_employee
 from expense_compliance.db.expenses import JsonExpenseRepository
 from expense_compliance.llm import make_chat_model
+from expense_compliance.observability import setup_tracing
 from expense_compliance.orchestration.router import make_router
 from expense_compliance.orchestration.supervisor import App, build_app
 
@@ -116,10 +118,12 @@ def stream_run(app: App, run_input: Any, config: Any, context: AgentContext) -> 
 
 
 def chat_turn(app: App, text: str, config: Any, context: AgentContext) -> None:
-    paused = stream_run(app, {"messages": [HumanMessage(text)]}, config, context)
-    while paused:
-        show_approval_request(paused)
-        paused = stream_run(app, Command(resume=ask_decision()), config, context)
+    # Groups a conversation's traces in Phoenix. Does nothing when tracing is off.
+    with using_session(config["configurable"]["thread_id"]):
+        paused = stream_run(app, {"messages": [HumanMessage(text)]}, config, context)
+        while paused:
+            show_approval_request(paused)
+            paused = stream_run(app, Command(resume=ask_decision()), config, context)
 
 
 def new_conversation() -> Any:
@@ -132,6 +136,7 @@ def main() -> None:
         employee = get_employee(settings.current_employee_id)
         agent_llm = make_chat_model(settings)
         router = make_router(make_chat_model(settings, for_routing=True))
+        tracing = setup_tracing(settings)
     except (RuntimeError, LookupError) as exc:
         sys.exit(f"Setup error: {exc}")
 
@@ -143,6 +148,8 @@ def main() -> None:
 
     print(f"Halden & Co expense assistant, for {employee.name} ({employee.employee_id}).")
     print("Type 'new' for a fresh conversation, 'quit' to exit.")
+    if tracing:
+        print(f"   Tracing to {settings.phoenix_endpoint}")
     while True:
         try:
             text = input("\nyou: ").strip()

@@ -38,3 +38,14 @@ conda activate expense-compliance
 cp .env.example .env   # add your keys
 python -m expense_compliance.cli
 ```
+
+### Tracing
+
+```bash
+docker compose up -d   # Phoenix at http://localhost:6006
+# in .env: PHOENIX_COLLECTOR_ENDPOINT=http://localhost:6006/v1/traces
+python -m expense_compliance.cli
+```
+
+Each conversation appears in Phoenix's `expense-compliance` project as one session, with the
+router, agents, tools and LLM calls of every turn.
