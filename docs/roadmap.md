@@ -426,7 +426,8 @@ Initial tier values, set in config and adjustable:
 
 ### M3.4 Web client
 
-- `web/`: plain HTML, CSS and JS, served by FastAPI.
+- `web/`: React, TypeScript and Vite, with prompt-kit chat components. `vite build` writes static
+  files that FastAPI serves, so there is still one service and one origin.
 - Login form; chat with streaming tokens; a "show agent steps" toggle for route and tool lines.
 - Approve and reject buttons on `interrupt`, with an optional reason for a reject.
 - Citation chips under a policy answer, for example "§3.1 Meal limits". Hover shows a short
@@ -441,7 +442,7 @@ Initial tier values, set in config and adjustable:
 
 ### M3.5 Deployment
 
-- `Dockerfile`: slim Python image, pip.
+- `Dockerfile`: a Node stage builds `web/`; the slim Python image (pip) copies in the static files.
 - `render.yaml`: web service plus Postgres, environment variables, a health check, and migrations
   on deploy.
 - The README gets the live URL and run instructions.

@@ -175,3 +175,4 @@ employee's expenses.
 | 2026-12-10 | Policy retrieval: section chunks with LLM-written context, vector search, Decisions API re-ranking | Best measured Recall@5 (0.97) and MRR (0.97); see ADR-0003 |
 | 2026-12-10 | Chunk context, search method and re-ranking are settings, rechecked by the eval when documents change | Context cost grows with chunks × document size; BM25 helps with exact codes and names |
 | 2026-12-10 | Re-rank with Decisions API predicates instead of a reasoning LLM | Same quality with about 1.5 s less latency, plus a relevance probability per passage |
+| 2026-12-10 | Web client: React + Vite + prompt-kit, built to static files served by FastAPI | Ready-made chat, streaming and source components; still one service and one origin, so no CORS |
