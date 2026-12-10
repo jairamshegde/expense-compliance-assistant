@@ -27,24 +27,20 @@ from expense_compliance.config import get_settings
 from expense_compliance.llm import make_chat_model, make_embeddings, make_openai_client
 from expense_compliance.observability import setup_tracing
 from expense_compliance.retrieval.chunking import (
+    POLICY_FILE,
     Chunk,
-    Policy,
     count_tokens,
     fixed_size_chunks,
     load_policy,
     section_chunks,
 )
+from expense_compliance.retrieval.context import ContextWriter, heading_context, with_context
 from expense_compliance.retrieval.embeddings import CachedEmbeddings
 from expense_compliance.retrieval.rerank import DecisionsReranker
 from expense_compliance.retrieval.rewrite import standalone_question
 from expense_compliance.retrieval.search import Hit, Index, Reranker
 
 K = 5
-CHUNKINGS: dict[str, Callable[[Policy], list[Chunk]]] = {
-    "section": section_chunks,
-    "fixed-128/32": lambda p: fixed_size_chunks(p, 128, 32),
-    "fixed-256/64": lambda p: fixed_size_chunks(p, 256, 64),
-}
 METHODS = [("bm25", False), ("vector", False), ("hybrid", False)]
 RERANK_METHODS = [("vector", True), ("hybrid", True)]
 # USD per million tokens, list price; check current pricing before relying on it.
@@ -183,6 +179,20 @@ def run(with_rerank: bool = False) -> int:
         queries_embedder, settings.embedding_model, settings.embeddings_cache
     )
     policy = load_policy()
+    writer = ContextWriter(
+        small_llm, settings.model or "", POLICY_FILE.read_text(), settings.context_cache
+    )
+    section = section_chunks(policy)
+    fixed_128 = fixed_size_chunks(policy, 128, 32)
+    print("Writing chunk contexts (cached after the first run)...")
+    chunkings: dict[str, list[Chunk]] = {
+        "section": section,
+        "section+heading": with_context(section, lambda c: heading_context(policy, c)),
+        "section+context": with_context(section, writer),
+        "fixed-128/32": fixed_128,
+        "fixed-128/32+context": with_context(fixed_128, writer),
+        "fixed-256/64": fixed_size_chunks(policy, 256, 64),
+    }
 
     print("Rewriting multi-turn follow-ups...")
     queries = load_queries(lambda history, q: standalone_question(small_llm, history, q))
@@ -195,10 +205,9 @@ def run(with_rerank: bool = False) -> int:
     results: dict[tuple[str, str], list[dict[str, Any]]] = {}
     index_rows = []
     rerank_rows = []
-    for chunking, make_chunks in CHUNKINGS.items():
-        chunks = make_chunks(policy)
+    for chunking, chunks in chunkings.items():
         index = Index(chunks, embedder)
-        index_tokens = sum(tokens(c.text) for c in chunks)
+        index_tokens = sum(tokens(c.search_text) for c in chunks)
         price = EMBEDDING_PRICE.get(settings.embedding_model)
         cost = f"${index_tokens * price / 1e6:.6f}" if price else "unknown"
         index_rows.append([chunking, str(len(chunks)), str(index_tokens), cost])
@@ -240,6 +249,12 @@ def run(with_rerank: bool = False) -> int:
     out = [summary]
     out.append("Index build\n")
     out.append(table(["Chunking", "Chunks", "Embedding tokens", "Cost"], index_rows))
+    if writer.calls:
+        out.append(
+            f"\nChunk contexts written this run: {writer.calls} LLM calls, "
+            f"{writer.input_tokens} input tokens, "
+            f"{writer.cached_tokens / max(writer.input_tokens, 1):.0%} from the prompt cache"
+        )
 
     main_rows = []
     for chunking, name in results:
@@ -281,7 +296,7 @@ def run(with_rerank: bool = False) -> int:
         table(["Chunking", "Method", "Raw follow-up", "Rewritten", "Labelled rewrite"], multi_rows)
     )
 
-    for chunking in CHUNKINGS:
+    for chunking in chunkings:
         by_type: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
         for name in names:
             for r in rows_for(chunking, name, "single"):
