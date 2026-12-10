@@ -233,8 +233,10 @@ whole-policy-in-the-prompt baseline before it is adopted.
 
 ### M1.3 Hybrid retrieval
 
-- Keyword search (BM25) plus OpenAI embeddings, merged with reciprocal rank fusion. An optional
-  LLM re-ranks the top-k results.
+- Keyword search (BM25) plus OpenAI embeddings, merged with reciprocal rank fusion. The top 10
+  can be re-ranked with relevance probabilities from OpenAI's Decisions API.
+- Chunks can carry search-only context: the section heading path, or a context an LLM writes
+  per chunk with the whole document (contextual retrieval).
 - Follow-up questions are rewritten into a standalone query from the conversation before
   retrieval.
 - Build the index at startup. Cache embeddings on disk, keyed by a hash of the content.
@@ -257,7 +259,8 @@ whole-policy-in-the-prompt baseline before it is adopted.
 - Multi-turn cases are scored on the raw follow-up, the rewritten query and the labelled
   `standalone_question`, which shows what query rewriting adds.
 - *Decision needed:* choose the configuration from the table, and record it in ADR-0003
-  (retrieval design).
+  (retrieval design). Decided: section chunks with LLM context, vector search, Decisions
+  re-ranking; each choice is a setting.
 
 ### M1.4 Policy agent
 
@@ -267,6 +270,9 @@ whole-policy-in-the-prompt baseline before it is adopted.
   - `stuffing`: every section of the current policy, built first as the baseline. The policy
     goes first in the system prompt so its prefix can be served from the prompt cache.
   - `retrieval`: the M1.3 configuration, with query rewriting for follow-ups.
+- Add labelled not-covered questions to `rag.jsonl` before choosing a threshold on the re-rank
+  relevance probability (ADR-0003). The threshold supports the model's `covered` judgement and
+  doesn't replace it.
 - Code checks that every citation is one of the sections in the context. A section id covers
   its subsections: `12` covers `12.1`. If a citation fails, or retrieval confidence is below the
   threshold, the reply is "not covered by the policy".

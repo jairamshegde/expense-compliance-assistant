@@ -172,3 +172,6 @@ employee's expenses.
 | 2026-12-09 | Cited text shown to users comes from the policy document, by section id | The model cannot invent cited text; users see whole sections, never mid-section chunks |
 | 2026-12-09 | Local tracing comes before retrieval (M1.2); deployed tracing stays in M4 | Retrieval and answer quality are debugged per query, from the first RAG WP |
 | 2026-12-09 | Local Phoenix runs without auth, bound to 127.0.0.1, telemetry off | No credentials to manage on a developer machine; the deployed collector uses an API key (M4.1) |
+| 2026-12-10 | Policy retrieval: section chunks with LLM-written context, vector search, Decisions API re-ranking | Best measured Recall@5 (0.97) and MRR (0.97); see ADR-0003 |
+| 2026-12-10 | Chunk context, search method and re-ranking are settings, rechecked by the eval when documents change | Context cost grows with chunks × document size; BM25 helps with exact codes and names |
+| 2026-12-10 | Re-rank with Decisions API predicates instead of a reasoning LLM | Same quality with about 1.5 s less latency, plus a relevance probability per passage |

@@ -51,9 +51,14 @@ class Policy:
 
 @dataclass(frozen=True)
 class Chunk:
-    text: str
+    text: str  # What answers quote and citations show.
     section_ids: tuple[str, ...]
     version: str
+    context: str = ""  # Added for search only; see retrieval/context.py.
+
+    @property
+    def search_text(self) -> str:
+        return f"{self.context}\n\n{self.text}" if self.context else self.text
 
 
 @cache

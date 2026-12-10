@@ -9,6 +9,12 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
 
+# Retrieval choices, measured in the retrieval eval. See docs/adr/0003-retrieval-design.md.
+CHUNK_CONTEXTS = ("llm", "heading", "none")
+RETRIEVAL_METHODS = ("vector", "hybrid", "bm25")
+_TRUE = {"true", "1", "yes", "on"}
+_FALSE = {"false", "0", "no", "off"}
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -20,6 +26,12 @@ class Settings:
     current_employee_id: str
     expenses_file: Path
     phoenix_endpoint: str | None = None  # Tracing is off when unset.
+    embedding_model: str = "text-embedding-3-small"
+    embeddings_cache: Path = ROOT / "var" / "embeddings.json"
+    context_cache: Path = ROOT / "var" / "chunk_contexts.json"
+    chunk_context: str = "llm"
+    retrieval_method: str = "vector"
+    rerank: bool = True
 
 
 def get_settings() -> Settings:
@@ -28,6 +40,8 @@ def get_settings() -> Settings:
     if not employee_id:
         # No fallback identity: a missing value must stop the run, not act as someone.
         raise RuntimeError("Set CURRENT_EMPLOYEE_ID in .env, for example E1001.")
+    chunk_context = _choice("CHUNK_CONTEXT", "llm", CHUNK_CONTEXTS)
+    retrieval_method = _choice("RETRIEVAL_METHOD", "vector", RETRIEVAL_METHODS)
     return Settings(
         llm_provider=os.getenv("LLM_PROVIDER") or "openai",
         model=os.getenv("MODEL") or None,
@@ -37,4 +51,28 @@ def get_settings() -> Settings:
         current_employee_id=employee_id,
         expenses_file=Path(os.getenv("EXPENSES_FILE") or ROOT / "var" / "expenses.json"),
         phoenix_endpoint=os.getenv("PHOENIX_COLLECTOR_ENDPOINT") or None,
+        embedding_model=os.getenv("EMBEDDING_MODEL") or "text-embedding-3-small",
+        embeddings_cache=Path(os.getenv("EMBEDDINGS_CACHE") or ROOT / "var" / "embeddings.json"),
+        chunk_context=chunk_context,
+        retrieval_method=retrieval_method,
+        rerank=_flag("RERANK", default=True),
+        context_cache=Path(
+            os.getenv("CHUNK_CONTEXT_CACHE") or ROOT / "var" / "chunk_contexts.json"
+        ),
     )
+
+
+def _choice(name: str, default: str, allowed: tuple[str, ...]) -> str:
+    value = (os.getenv(name) or default).lower()
+    if value not in allowed:
+        raise RuntimeError(f"{name} must be one of: {', '.join(allowed)}. Got {value!r}.")
+    return value
+
+
+def _flag(name: str, default: bool) -> bool:
+    value = (os.getenv(name) or "").lower()
+    if not value:
+        return default
+    if value in _TRUE | _FALSE:
+        return value in _TRUE
+    raise RuntimeError(f"{name} must be true or false. Got {value!r}.")
