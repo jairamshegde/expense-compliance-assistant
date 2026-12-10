@@ -79,7 +79,8 @@ class ContextWriter:
             self.calls += 1
             usage = getattr(reply, "usage_metadata", None) or {}
             self.input_tokens += usage.get("input_tokens", 0)
-            self.cached_tokens += usage.get("input_token_details", {}).get("cache_read", 0)
+            details = usage.get("input_token_details") or {}
+            self.cached_tokens += details.get("cache_read") or 0  # May be None.
             self.cache[key] = reply.text.strip()
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps(self.cache, indent=1))

@@ -108,11 +108,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.run")
     parser.add_argument("suite", choices=["routing", "retrieval"])
     parser.add_argument("--rerank", action="store_true", help="retrieval: also re-rank")
+    parser.add_argument("--chunkings", help="retrieval: comma-separated chunkings to run")
     args = parser.parse_args(argv)
     if args.suite == "retrieval":
         from evals.retrieval import run  # Imports evals.run, so it loads here, not at the top.
 
-        return run(with_rerank=args.rerank)
+        only = args.chunkings.split(",") if args.chunkings else None
+        return run(with_rerank=args.rerank, only=only)
 
     settings = get_settings()
     router = make_router(make_chat_model(settings, for_routing=True))

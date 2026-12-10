@@ -2,6 +2,7 @@
 
     python -m evals.run retrieval            no LLM calls except rewriting 12 follow-ups
     python -m evals.run retrieval --rerank   also re-ranks with the Decisions API
+    python -m evals.run retrieval --chunkings section,section+context   only these chunkings
 
 Configurations are chunking strategy x search method. Scores at K: precision (share of chunks
 that are relevant), recall (share of expected sections found) and MRR (1 / rank of the first
@@ -168,7 +169,7 @@ def table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
-def run(with_rerank: bool = False) -> int:
+def run(with_rerank: bool = False, only: list[str] | None = None) -> int:
     settings = get_settings()
     setup_tracing(settings)
     small_llm = make_chat_model(settings, for_routing=True)
@@ -205,6 +206,11 @@ def run(with_rerank: bool = False) -> int:
     results: dict[tuple[str, str], list[dict[str, Any]]] = {}
     index_rows = []
     rerank_rows = []
+    if only:
+        unknown = sorted(set(only) - set(chunkings))
+        if unknown:
+            raise SystemExit(f"Unknown chunkings {unknown}. Use: {', '.join(chunkings)}.")
+        chunkings = {name: c for name, c in chunkings.items() if name in only}
     for chunking, chunks in chunkings.items():
         index = Index(chunks, embedder)
         index_tokens = sum(tokens(c.search_text) for c in chunks)
@@ -340,11 +346,13 @@ def run(with_rerank: bool = False) -> int:
     signals = [("vector", "cosine similarity")]
     if with_rerank:
         signals.append(("vector+rerank", "relevance probability"))
-    for name, label in signals:
-        rows = rows_for("section", name, "single", only_answerable=False)
+    for (chunking, name), label in (
+        ((c, n), label) for c in chunkings if c.startswith("section") for n, label in signals
+    ):
+        rows = rows_for(chunking, name, "single", only_answerable=False)
         covered = [r["top_score"] for r in rows if r["expected"]]
         missing = [r["top_score"] for r in rows if not r["expected"]]
-        out.append(f"\nTop {label}, section chunks, {name}")
+        out.append(f"\nTop {label}, {chunking}, {name}")
         out.append(f"  answerable: min {min(covered):.3f}, median {statistics.median(covered):.3f}")
         out.append(f"  not covered: {', '.join(f'{s:.3f}' for s in missing)}")
 
