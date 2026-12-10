@@ -19,6 +19,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "PHOENIX_COLLECTOR_ENDPOINT",
         "EMBEDDING_MODEL",
         "EMBEDDINGS_CACHE",
+        "CHUNK_CONTEXT_CACHE",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -42,6 +43,7 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.phoenix_endpoint is None
     assert settings.embedding_model == "text-embedding-3-small"
     assert settings.embeddings_cache == ROOT / "var" / "embeddings.json"
+    assert settings.context_cache == ROOT / "var" / "chunk_contexts.json"
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

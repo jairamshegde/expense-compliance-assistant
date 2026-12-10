@@ -24,7 +24,7 @@ class DecisionsReranker:
         self.cached_tokens = 0
 
     def __call__(self, query: str, hits: list[Hit]) -> list[float]:
-        passages = "\n\n".join(f"[{i}] {hit.chunk.text}" for i, hit in enumerate(hits))
+        passages = "\n\n".join(f"[{i}] {hit.chunk.search_text}" for i, hit in enumerate(hits))
         questions = [
             {
                 "type": "predicate",

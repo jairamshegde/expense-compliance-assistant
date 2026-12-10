@@ -22,6 +22,7 @@ class Settings:
     phoenix_endpoint: str | None = None  # Tracing is off when unset.
     embedding_model: str = "text-embedding-3-small"
     embeddings_cache: Path = ROOT / "var" / "embeddings.json"
+    context_cache: Path = ROOT / "var" / "chunk_contexts.json"
 
 
 def get_settings() -> Settings:
@@ -41,4 +42,7 @@ def get_settings() -> Settings:
         phoenix_endpoint=os.getenv("PHOENIX_COLLECTOR_ENDPOINT") or None,
         embedding_model=os.getenv("EMBEDDING_MODEL") or "text-embedding-3-small",
         embeddings_cache=Path(os.getenv("EMBEDDINGS_CACHE") or ROOT / "var" / "embeddings.json"),
+        context_cache=Path(
+            os.getenv("CHUNK_CONTEXT_CACHE") or ROOT / "var" / "chunk_contexts.json"
+        ),
     )

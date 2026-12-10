@@ -67,8 +67,9 @@ class Index:
     def __init__(self, chunks: list[Chunk], embeddings: Embeddings) -> None:
         self.chunks = chunks
         self.embeddings = embeddings
-        self.bm25 = BM25([c.text for c in chunks])
-        self.vectors = [_unit(v) for v in embeddings.embed_documents([c.text for c in chunks])]
+        texts = [c.search_text for c in chunks]
+        self.bm25 = BM25(texts)
+        self.vectors = [_unit(v) for v in embeddings.embed_documents(texts)]
 
     def _bm25(self, query: str) -> list[tuple[int, float]]:
         scores = self.bm25.scores(query)
@@ -121,4 +122,4 @@ def _record(span: Span, query: str, meta: dict[str, Any], hits: list[Hit]) -> No
         prefix = f"retrieval.documents.{i}.document"
         span.set_attribute(f"{prefix}.id", ",".join(hit.chunk.section_ids))
         span.set_attribute(f"{prefix}.score", hit.score)
-        span.set_attribute(f"{prefix}.content", hit.chunk.text)
+        span.set_attribute(f"{prefix}.content", hit.chunk.search_text)
