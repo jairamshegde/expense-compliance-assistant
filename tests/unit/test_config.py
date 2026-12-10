@@ -20,6 +20,9 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "EMBEDDING_MODEL",
         "EMBEDDINGS_CACHE",
         "CHUNK_CONTEXT_CACHE",
+        "CHUNK_CONTEXT",
+        "RETRIEVAL_METHOD",
+        "RERANK",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -44,6 +47,9 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.embedding_model == "text-embedding-3-small"
     assert settings.embeddings_cache == ROOT / "var" / "embeddings.json"
     assert settings.context_cache == ROOT / "var" / "chunk_contexts.json"
+    assert settings.chunk_context == "llm"
+    assert settings.retrieval_method == "vector"
+    assert settings.rerank is True
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -57,3 +63,30 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
 
     assert settings.current_employee_id == "E1002"
     assert settings.expenses_file == tmp_path / "x.json"
+
+
+def test_retrieval_choices_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    monkeypatch.setenv("CHUNK_CONTEXT", "heading")
+    monkeypatch.setenv("RETRIEVAL_METHOD", "hybrid")
+    monkeypatch.setenv("RERANK", "false")
+
+    settings = get_settings()
+
+    assert settings.chunk_context == "heading"
+    assert settings.retrieval_method == "hybrid"
+    assert settings.rerank is False
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [("CHUNK_CONTEXT", "summary"), ("RETRIEVAL_METHOD", "faiss"), ("RERANK", "maybe")],
+)
+def test_unknown_retrieval_choices_fail(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(RuntimeError, match=name):
+        get_settings()
