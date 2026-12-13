@@ -26,7 +26,13 @@ from langgraph.runtime import Runtime
 from expense_compliance.agents.expense.graph import ExpenseGraph, build_expense_graph
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.orchestration.router import ROUTING_RULES
-from expense_compliance.orchestration.supervisor import NOT_AVAILABLE
+
+# The specialists that weren't built when this design was compared (ADR-0001).
+NOT_AVAILABLE = {
+    "policy_agent": "Policy questions aren't available yet.",
+    "insights_agent": "Spending trends and comparisons aren't available yet.",
+    "report_agent": "Writing reports isn't available yet.",
+}
 
 SUPERVISOR_RULES = (
     ROUTING_RULES
