@@ -1,6 +1,9 @@
 """Evals against the real LLM. These cost tokens and vary between runs.
 
     python -m evals.run routing
+    python -m evals.run retrieval    see evals/retrieval.py
+    python -m evals.run rag          see evals/rag.py
+    python -m evals.run judge        see evals/judge.py
 
 Prints a pass/fail line per case and the score, writes a JSON summary to evals/.out/, and
 exits non-zero when the score is below the target.
@@ -17,7 +20,7 @@ from typing import Any
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 
 from expense_compliance.config import get_settings
-from expense_compliance.llm import make_chat_model
+from expense_compliance.llm import make_chat_model, make_openai_client
 from expense_compliance.orchestration.router import Router, decide, make_router
 
 DATASETS = Path(__file__).parent / "datasets"
@@ -106,10 +109,34 @@ def run_suite(router: Router, cases: list[Case], out_dir: Path, meta: dict[str, 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.run")
-    parser.add_argument("suite", choices=["routing", "retrieval"])
+    parser.add_argument("suite", choices=["routing", "retrieval", "rag", "judge"])
     parser.add_argument("--rerank", action="store_true", help="retrieval: also re-rank")
     parser.add_argument("--chunkings", help="retrieval: comma-separated chunkings to run")
+    parser.add_argument(
+        "--strategies", default="stuffing,retrieval", help="rag: comma-separated strategies"
+    )
+    parser.add_argument("--no-judge", action="store_true", help="rag: code-graded checks only")
+    parser.add_argument(
+        "--prices", help="rag: USD per million tokens for input,cached,output, for cost"
+    )
     args = parser.parse_args(argv)
+    if args.suite == "rag":
+        from evals.rag import STRATEGIES
+        from evals.rag import run as run_rag
+
+        strategies = args.strategies.split(",")
+        unknown = set(strategies) - set(STRATEGIES)
+        if unknown:
+            parser.error(f"unknown strategies {sorted(unknown)}; use {', '.join(STRATEGIES)}")
+        prices = tuple(float(p) for p in args.prices.split(",")) if args.prices else None
+        if prices is not None and len(prices) != 3:
+            parser.error("--prices needs three numbers: input,cached,output")
+        return run_rag(strategies, with_judge=not args.no_judge, prices=prices)
+    if args.suite == "judge":
+        from evals.judge import DecisionsJudge, check_agreement
+
+        check_agreement(DecisionsJudge(make_openai_client(get_settings())))
+        return 0
     if args.suite == "retrieval":
         from evals.retrieval import run  # Imports evals.run, so it loads here, not at the top.
 
