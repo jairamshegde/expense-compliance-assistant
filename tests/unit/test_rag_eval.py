@@ -12,6 +12,7 @@ from evals.rag import (
     grade,
     judge_rows,
     load_cases,
+    select,
     summarize,
     with_cache_key,
 )
@@ -189,3 +190,12 @@ def test_one_missed_negative_fails_the_gate() -> None:
     rows = [row(True), row(False, negative=True)]
 
     assert summarize(rows, prices=None)["meets_gates"] is False
+
+
+def test_select_cases_by_id_prefix() -> None:
+    cases = load_cases()
+
+    picked = select(cases, ["rmt-", "rag-08"])
+
+    assert {c.case_id for c in picked} == {f"rmt-{i:02d}" for i in range(1, 17)} | {"rag-08"}
+    assert select(cases, None) == cases

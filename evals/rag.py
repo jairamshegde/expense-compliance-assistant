@@ -3,6 +3,7 @@
     python -m evals.run rag                                  stuffing and retrieval
     python -m evals.run rag --strategies stuffing,stuffing+cache_key
     python -m evals.run rag --prices 0.25,0.025,2.0          USD per million: input, cached, output
+    python -m evals.run rag --cases rmt-,rag-08              only case ids with these prefixes
 
 Gates, graded by code (roadmap M1.5):
 - Citations: an answerable question is answered and cites at least one expected section
@@ -176,7 +177,7 @@ def summarize(rows: list[dict[str, Any]], prices: tuple[float, ...] | None) -> d
     cached = sum(r["cached_tokens"] for r in rows)
     output_tokens = sum(r["output_tokens"] for r in rows)
     summary: dict[str, Any] = {
-        "citations": sum(r["passed"] for r in answerable) / len(answerable),
+        "citations": sum(r["passed"] for r in answerable) / len(answerable) if answerable else 1.0,
         "not_covered": sum(r["passed"] for r in negatives) / len(negatives) if negatives else 1.0,
         "refused": sum(not r["covered"] for r in answerable),
         "input_tokens": input_tokens / turns,
@@ -275,10 +276,23 @@ def report(results: dict[str, list[dict[str, Any]]], summaries: dict[str, dict[s
     return "\n".join(out)
 
 
-def run(strategies: list[str], with_judge: bool, prices: tuple[float, ...] | None) -> int:
+def select(cases: list[RagCase], prefixes: Sequence[str] | None) -> list[RagCase]:
+    if not prefixes:
+        return cases
+    return [c for c in cases if c.case_id.startswith(tuple(prefixes))]
+
+
+def run(
+    strategies: list[str],
+    with_judge: bool,
+    prices: tuple[float, ...] | None,
+    case_prefixes: Sequence[str] | None = None,
+) -> int:
     settings = get_settings()
     setup_tracing(settings)
-    cases = load_cases()
+    cases = select(load_cases(), case_prefixes)
+    if not cases:
+        raise SystemExit("No cases match --cases.")
     judge = DecisionsJudge(make_openai_client(settings)) if with_judge else None
     results: dict[str, list[dict[str, Any]]] = {}
     for strategy in strategies:
