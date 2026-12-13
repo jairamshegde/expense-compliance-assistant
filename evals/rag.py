@@ -53,6 +53,9 @@ class RagCase:
     messages: list[AnyMessage]
     reference: str
     expected: tuple[str, ...]  # Empty when the policy doesn't answer the question.
+    # What the judge is told was asked. For a follow-up, the labelled standalone question:
+    # "what's my dinner limit there?" alone can't show that "90 or 60" misses Tokyo.
+    judge_question: str
 
 
 def load_cases() -> list[RagCase]:
@@ -63,6 +66,7 @@ def load_cases() -> list[RagCase]:
             [HumanMessage(c["question"])],
             c["reference_answer"],
             tuple(c["source_sections"]),
+            c["question"],
         )
         for c in load("rag.jsonl")
     ]
@@ -70,7 +74,12 @@ def load_cases() -> list[RagCase]:
         messages = [*history_messages(c["history"]), HumanMessage(c["question"])]
         cases.append(
             RagCase(
-                c["id"], c["type"], messages, c["reference_answer"], tuple(c["source_sections"])
+                c["id"],
+                c["type"],
+                messages,
+                c["reference_answer"],
+                tuple(c["source_sections"]),
+                c["standalone_question"],
             )
         )
     return cases
@@ -167,7 +176,7 @@ def judge_rows(judge: DecisionsJudge, cases: list[RagCase], rows: list[dict[str,
             continue
         case = by_id[row["case_id"]]
         policy = policy_text([*row["cited"], *case.expected])
-        row["judge"] = judge(row["question"], case.reference, row["answer"], policy)
+        row["judge"] = judge(case.judge_question, case.reference, row["answer"], policy)
 
 
 def summarize(rows: list[dict[str, Any]], prices: tuple[float, ...] | None) -> dict[str, Any]:

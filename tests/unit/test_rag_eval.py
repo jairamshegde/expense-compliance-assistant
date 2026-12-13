@@ -24,7 +24,9 @@ from tests.unit.test_llm import OPENAI
 
 
 def case(*expected: str) -> RagCase:
-    return RagCase("c1", "lookup", [HumanMessage("Dinner in Chicago?")], "60.", expected)
+    return RagCase(
+        "c1", "lookup", [HumanMessage("Dinner in Chicago?")], "60.", expected, "Dinner in Chicago?"
+    )
 
 
 def reply(*cited: str, covered: bool = True) -> PolicyReply:
@@ -119,8 +121,8 @@ def test_policy_text_joins_known_sections_once_in_order() -> None:
 
 
 def test_judge_skips_negatives_and_scores_refusals_as_wrong() -> None:
-    cases = [case("3.1"), RagCase("c2", "no_answer", [HumanMessage("Phone?")], "No.", ())]
-    cases.append(RagCase("c3", "lookup", [HumanMessage("Hotel?")], "300.", ("6.1",)))
+    cases = [case("3.1"), RagCase("c2", "no_answer", [HumanMessage("Phone?")], "No.", (), "")]
+    cases.append(RagCase("c3", "lookup", [HumanMessage("Hotel?")], "300.", ("6.1",), "Hotel?"))
     rows = [
         {
             "case_id": "c1",
@@ -218,3 +220,20 @@ def test_select_cases_by_id_prefix() -> None:
 
     assert {c.case_id for c in picked} == {f"rmt-{i:02d}" for i in range(1, 17)} | {"rag-08"}
     assert select(cases, None) == cases
+
+
+def test_the_judge_is_told_a_follow_ups_standalone_question() -> None:
+    rmt13 = next(c for c in load_cases() if c.case_id == "rmt-13")
+    row = {
+        "case_id": "rmt-13",
+        "negative": False,
+        "covered": True,
+        "question": rmt13.messages[-1].text,
+        "answer": "90 in a Tier 1 city or 60 in a Tier 2 city.",
+        "cited": ["3.1"],
+    }
+    client = FakeDecisions(0.1)
+
+    judge_rows(DecisionsJudge(client), [rmt13], [row])
+
+    assert "What's the dinner limit in Tokyo?" in client.requests[0]["input"]
