@@ -213,3 +213,14 @@ def test_retrieval_searches_for_the_latest_user_message() -> None:
     context = step(messages)
 
     assert "6.1" in context.section_ids
+
+
+def test_a_city_from_the_first_of_five_turns_reaches_the_answer_model() -> None:
+    from evals.rag import load_cases
+
+    rmt13 = next(c for c in load_cases() if c.case_id == "rmt-13")
+    model = FakeAnswerModel("90.", ["3.1"])
+
+    agent(model, fixed_context("3.1"))(rmt13.messages)
+
+    assert "Tokyo" in model.prompts[0][1].content
