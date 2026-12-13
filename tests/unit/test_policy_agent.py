@@ -189,3 +189,27 @@ def test_rejected_citations_are_recorded_on_the_span(monkeypatch: pytest.MonkeyP
     assert meta["outcome"] == "invalid_citations"
     assert meta["invalid"] == ["6.1"]
     assert span.attributes["output.value"] == NOT_COVERED
+
+
+def test_the_question_is_the_latest_user_message_after_another_agent_replied() -> None:
+    model = FakeAnswerModel("Wine is only allowed at client entertainment.", ["3.5"])
+    messages = [
+        HumanMessage("Add 30 for lunch and tell me if wine is allowed with dinner"),
+        AIMessage("Recorded 30 for lunch in Chicago."),
+    ]
+
+    agent(model, fixed_context("3.5"))(messages)
+
+    user = model.prompts[0][1].content
+    assert user.endswith("Question: Add 30 for lunch and tell me if wine is allowed with dinner")
+    assert "Recorded 30" not in user
+
+
+def test_retrieval_searches_for_the_latest_user_message() -> None:
+    index = Index(section_chunks(POLICY), DeterministicFakeEmbedding(size=8))
+    step = Retrieval(index, RunnableLambda(lambda p: AIMessage("")), method="bm25", reranker=None)
+    messages = [HumanMessage("hotel nightly cap"), AIMessage("Recorded 30 for lunch.")]
+
+    context = step(messages)
+
+    assert "6.1" in context.section_ids

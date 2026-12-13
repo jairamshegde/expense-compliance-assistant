@@ -94,8 +94,8 @@ class Retrieval:
         self.k = k
 
     def __call__(self, messages: Sequence[AnyMessage]) -> PolicyContext:
-        question = messages[-1].text
-        query = standalone_question(self.rewriter, messages[:-1], question)
+        history, question = split_question(messages)
+        query = standalone_question(self.rewriter, history, question)
         hits = self.index.search(
             query,
             self.method,
@@ -107,6 +107,15 @@ class Retrieval:
         text = "\n\n".join(h.chunk.text for h in hits)
         relevance = hits[0].score if hits and self.reranker else None
         return PolicyContext(text, section_ids, relevance)
+
+
+def split_question(messages: Sequence[AnyMessage]) -> tuple[Sequence[AnyMessage], str]:
+    """The conversation before the latest user message, and that message. Another agent may
+    have replied after it in the same turn, as in "add 30 for lunch, and is wine allowed?"."""
+    for i in range(len(messages) - 1, -1, -1):
+        if isinstance(messages[i], HumanMessage):
+            return messages[:i], messages[i].text
+    raise ValueError("The policy agent needs a user message.")
 
 
 def invalid_citations(cited: Sequence[str], context_ids: Sequence[str]) -> list[str]:
@@ -140,7 +149,7 @@ class PolicyAgent:
     def __call__(self, messages: Sequence[AnyMessage]) -> PolicyReply:
         with tracer.start_as_current_span("policy_answer") as span:
             span.set_attribute("openinference.span.kind", "CHAIN")
-            span.set_attribute("input.value", messages[-1].text)
+            span.set_attribute("input.value", split_question(messages)[1])
             reply, meta = self._answer(messages)
             span.set_attribute("output.value", reply.text)
             span.set_attribute("metadata", json.dumps(meta))
@@ -159,8 +168,9 @@ class PolicyAgent:
             return _not_covered(), {**meta, "outcome": "low_relevance"}
 
         system = f"{context.text}\n\n{RULES.format(version=self.policy.version)}"
-        earlier = transcript(messages[:-1]) or "(nothing yet)"
-        user = f"Conversation so far:\n{earlier}\n\nQuestion: {messages[-1].text}"
+        history, question = split_question(messages)
+        earlier = transcript(history) or "(nothing yet)"
+        user = f"Conversation so far:\n{earlier}\n\nQuestion: {question}"
         result = PolicyAnswer.model_validate(
             self.model.invoke([SystemMessage(system), HumanMessage(user)])
         )
