@@ -11,7 +11,7 @@ request. A milestone is tagged when all its WPs are merged.
 | M3 Service | Async API, Postgres, JWT auth with tiers, web client, deployed | v0.4 | Planned |
 | M4 Observability | Phoenix tracing, failure handling, approval audit trail | v0.5 | Planned |
 | M5 Evaluation | Held-out datasets, graders, LLM judge, eval gate in CI | v0.6 | Planned |
-| M6 Agentic retrieval | Policy agent re-queries when context is insufficient, adopted only if evals justify it | v0.7 | Planned |
+| M6 Agentic retrieval | Policy agent re-queries when context is insufficient, adopted only if evals justify it | v0.7 | On hold |
 | M7 Agent context | Each agent receives only the context it needs | v0.8 | Planned |
 | M8 Insights agent | Read-only spending analysis, built eval-first, with parallel analysis | v0.9 | Planned |
 | M9 Guardrails | Injection resistance, PII redaction, escalation, run caps; must-never suite blocks releases | v0.10 | Planned |
@@ -560,6 +560,11 @@ Initial tier values, set in config and adjustable:
 **Goal:** decide, with evidence, whether the policy agent should control its own retrieval. The
 M1 workflow stays the default unless the comparison justifies the change.
 
+**Precondition:** the policy agent uses retrieval. M1.5 chose the whole policy in the prompt, so
+the agent doesn't search and M6 is on hold. It starts when the corpus outgrows that choice: a
+second document, or a policy past the cost crossover in ADR-0003 (about 16k tokens with a warm
+prompt cache). Re-run the RAG eval first; M6 starts only if it then chooses retrieval.
+
 ### M6.1 Failure analysis
 
 - Run the `rag` and `retrieval` suites on the holdout split. Classify every failure:
@@ -726,13 +731,15 @@ release that breaks one.
 
 ### M9.3 Low-confidence escalation
 
-- When the policy agent's confidence is below the threshold, the reply says it isn't certain and
-  offers a ready-to-send question for Finance, citing the closest sections. Escalations are
-  counted in usage.
+- When the policy agent can't support an answer, the reply offers a ready-to-send question for
+  Finance instead of only saying "not covered". The signals are the ones the M1 workflow
+  produces with the whole policy in context: the model's `covered: false`, and citations that
+  fail validation. A re-rank relevance threshold (ADR-0003) is added only if retrieval is
+  adopted. Escalations are counted in usage.
 
 **Acceptance criteria**
 
-- Rag-suite cases below the threshold escalate rather than answer.
+- Rag-suite not-covered cases escalate rather than answer, and answerable cases don't.
 - The escalation rate is reported.
 
 ### M9.4 Run caps

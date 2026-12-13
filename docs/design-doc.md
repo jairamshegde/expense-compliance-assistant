@@ -181,3 +181,5 @@ employee's expenses.
 | 2026-12-13 | An answer with an unsupported citation becomes "not covered"; the rejected id goes on the trace | Users never see an answer the cited text doesn't back; no retry until the eval shows failures happen |
 | 2026-12-13 | The policy agent uses stuffing; retrieval stays behind `POLICY_CONTEXT` | RAG eval: citations 0.98 against 0.85, faster and cheaper with a 96% cached prefix; see ADR-0003 |
 | 2026-12-13 | Answer correctness is judged by one Decisions API predicate, checked against hand labels first | Yes/no probability, no free text to parse; code still owns the pass/fail gates |
+| 2026-12-13 | M6 agentic retrieval is on hold until the corpus outgrows the whole-policy prompt | The policy agent doesn't search; a second document or the ADR-0003 cost crossover restarts it |
+| 2026-12-13 | Escalation to Finance (M9.3) uses `covered: false` and rejected citations | Signals the whole-policy workflow produces; a relevance threshold only exists with retrieval |
