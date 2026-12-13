@@ -169,9 +169,11 @@ stays wired and measured, behind the setting.
 
 **Found by this eval:**
 
-- **History window.** Stuffing missed rmt-13 and rmt-14: the city was named in the first of 5
-  earlier turns, and the answer and rewrite steps see only the last 6 lines (3 turns). The model
-  never received that turn.
+- **History window, fixed.** Stuffing missed rmt-13 and rmt-14: the city was named in the first
+  of 5 earlier turns, and the answer and rewrite steps saw only the last 3 turns, so the model
+  never received that turn. With the last 10 turns, a re-run of the 16 follow-ups on stuffing
+  answered "In Tokyo (Tier 1), up to 90" and "up to 60" for Chicago, where it had answered
+  "90 or 60, depending on the city". Code-graded results were unchanged (12 of 13).
 - **Judge leniency and strictness.** The judge agreed with 15 of 16 hand labels
   (`python -m evals.run judge`). It missed an answer that omitted a required pre-approval. On
   real answers it also marked correct answers with true extra detail as wrong, because the

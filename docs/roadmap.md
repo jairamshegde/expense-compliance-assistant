@@ -319,8 +319,8 @@ Decided (ADR-0003): stuffing. Citations 0.98 against 0.85, not covered 1.00 for 
 against 2.1 s median latency, $0.20 against $0.57 per 1k turns. Retrieval missed the city tier
 table that most city questions depend on. Before M1 closes:
 
-- Answer and rewrite steps see more than the last 3 turns; the RAG eval found answers that lost
-  a city named 5 turns earlier.
+- Done: answer and rewrite steps see the last 10 turns, not 3; the RAG eval had found answers
+  that lost a city named 5 turns earlier.
 - The judge gets the cited section text, and the judge check gains correct answers with true
   extra detail, which the current predicate marks wrong.
 
