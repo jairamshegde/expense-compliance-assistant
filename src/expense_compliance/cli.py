@@ -16,6 +16,7 @@ from langgraph.types import Command
 from openinference.instrumentation import using_session
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.agents.policy.factory import build_policy_agent
 from expense_compliance.config import DATA_DIR, get_settings
 from expense_compliance.db.employees import get_employee
 from expense_compliance.db.expenses import JsonExpenseRepository
@@ -43,6 +44,10 @@ def describe(expense: dict[str, Any]) -> str:
         f"#{expense['id']}: {expense['amount']:.2f} for {expense['description']} "
         f"({expense['category']}) on {expense['date']}"
     )
+
+
+def describe_citation(citation: dict[str, str]) -> str:
+    return f"§{citation['section_id']} {citation['title']}"
 
 
 def ask_decision(ask: Callable[[str], str] = input) -> dict[str, Any]:
@@ -104,6 +109,11 @@ def stream_run(app: App, run_input: Any, config: Any, context: AgentContext) -> 
             elif node == "dispatch":
                 for message in update.get("messages", []):
                     print(f"assistant: {message.text}")
+            elif node == "policy_agent":
+                for message in update["messages"]:
+                    print(f"assistant: {message.text}")
+                for citation in update["citations"]:
+                    print(f"   cited: {describe_citation(citation)}")
             elif node == "assistant":
                 last = update["messages"][-1]
                 if isinstance(last, AIMessage):
@@ -135,21 +145,25 @@ def main() -> None:
         settings = get_settings()
         employee = get_employee(settings.current_employee_id)
         agent_llm = make_chat_model(settings)
-        router = make_router(make_chat_model(settings, for_routing=True))
+        # Structured output: DeepSeek runs with thinking off for the router and policy answers.
+        structured_llm = make_chat_model(settings, for_routing=True)
+        router = make_router(structured_llm)
         tracing = setup_tracing(settings)
+        policy = build_policy_agent(settings, structured_llm)
     except (RuntimeError, LookupError) as exc:
         sys.exit(f"Setup error: {exc}")
 
     if seed_if_missing(settings.expenses_file):
         print(f"   Created {settings.expenses_file} from the seed data.")
     context = AgentContext(employee=employee, repo=JsonExpenseRepository(settings.expenses_file))
-    app = build_app(agent_llm, router, InMemorySaver())
+    app = build_app(agent_llm, router, InMemorySaver(), policy)
     config = new_conversation()
 
     print(f"Halden & Co expense assistant, for {employee.name} ({employee.employee_id}).")
     print("Type 'new' for a fresh conversation, 'quit' to exit.")
     if tracing:
         print(f"   Tracing to {settings.phoenix_endpoint}")
+    print(f"   Policy answers from: {settings.policy_context}")
     while True:
         try:
             text = input("\nyou: ").strip()
