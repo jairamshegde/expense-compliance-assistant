@@ -179,3 +179,5 @@ employee's expenses.
 | 2026-12-13 | The policy agent is a workflow: select context, then one structured answer call | The steps never vary, so code owns the flow: one LLM call per question, every step testable with fakes |
 | 2026-12-13 | Stuffing is the default policy context until the RAG eval decides | The policy is about 1,750 tokens; no retrieval misses and no embedding or re-rank calls per question |
 | 2026-12-13 | An answer with an unsupported citation becomes "not covered"; the rejected id goes on the trace | Users never see an answer the cited text doesn't back; no retry until the eval shows failures happen |
+| 2026-12-13 | The policy agent uses stuffing; retrieval stays behind `POLICY_CONTEXT` | RAG eval: citations 0.98 against 0.85, faster and cheaper with a 96% cached prefix; see ADR-0003 |
+| 2026-12-13 | Answer correctness is judged by one Decisions API predicate, checked against hand labels first | Yes/no probability, no free text to parse; code still owns the pass/fail gates |

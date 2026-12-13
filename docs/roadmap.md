@@ -6,7 +6,7 @@ request. A milestone is tagged when all its WPs are merged.
 | Milestone | Outcome | Tag | Status |
 |---|---|---|---|
 | M0 Foundation | Expense agent, supervisor, routing eval and supervisor design comparison, with CI | v0.1 | Done |
-| M1 Policy answers | Policy questions answered from the policy document, with citations | v0.2 | Next |
+| M1 Policy answers | Policy questions answered from the policy document, with citations | v0.2 | Done |
 | M2 Policy check on add | Every new expense checked against policy, in code | v0.3 | Planned |
 | M3 Service | Async API, Postgres, JWT auth with tiers, web client, deployed | v0.4 | Planned |
 | M4 Observability | Phoenix tracing, failure handling, approval audit trail | v0.5 | Planned |
@@ -314,6 +314,16 @@ whole-policy-in-the-prompt baseline before it is adopted.
   changes. Record it in ADR-0003.
 - *Decision needed, if retrieval wins:* the `POLICY_MIN_RELEVANCE` value, read from full answers
   on the not-covered and answerable rows.
+
+Decided (ADR-0003): stuffing. Citations 0.98 against 0.85, not covered 1.00 for both, 1.5 s
+against 2.1 s median latency, $0.20 against $0.57 per 1k turns. Retrieval missed the city tier
+table that most city questions depend on. Before M1 closes:
+
+- Done: answer and rewrite steps see the last 10 turns, not 3; the RAG eval had found answers
+  that lost a city named 5 turns earlier.
+- Done: the judge gets the cited and expected section text and, for follow-ups, the standalone
+  question. The judge check gained correct answers with true extra detail and an invented
+  limit; agreement 20 of 21.
 
 ---
 

@@ -1,6 +1,6 @@
 # ADR-0003: Retrieval design for policy answers
 
-Status: Accepted · Date: 2026-12-10
+Status: Accepted · Date: 2026-12-10 · Context strategy added 2026-12-13
 
 ## Context
 
@@ -13,7 +13,8 @@ reports Recall@5 (share of the expected sections in the top 5), MRR (1 / rank of
 relevant result), the tokens returned, latency and cost. Every number below is from one run per
 configuration, saved in `evals/.out/`.
 
-Whether retrieval beats sending the whole policy in the prompt is decided separately, in M1.5.
+Whether retrieval beats sending the whole policy in the prompt was decided in M1.5; see
+[Stuffing against retrieval](#stuffing-against-retrieval). It doesn't.
 
 ## Evidence
 
@@ -109,15 +110,15 @@ Reasons:
   tokens. Doubling the document roughly quadruples the cost. Today it is 60 calls and 111k input
   tokens, paid once per policy version and cached on disk. For larger documents, rerun the eval
   and compare `llm` with `heading` before paying for it.
-- **Prompt caching did not happen.** The document comes first in every context prompt, but
-  OpenAI reported 0% cached tokens. Passing a `prompt_cache_key` is the documented way to route
-  requests to a cached prefix; it is untested here.
+- **Prompt caching needed the document in its own message.** With document and chunk in one
+  message, OpenAI served 0 of 3 context calls from cache. With the document as a separate first
+  message, 3 of 3 calls read 1,740 of about 1,850 input tokens from cache. `prompt_cache_key`
+  made no difference. This is observed behaviour on a few calls, not a documented rule.
 - **Query rewriting is now the weak point.** The LLM rewrite (0.78) is far below the labelled
   rewrite (1.00), so the rewrite prompt needs work before more retrieval tuning.
-- **The "not covered" threshold is not set yet.** With 12 not-covered questions the re-rank
-  probability leaves a gap from 0.24 to 0.67. A threshold only applies to retrieval, so it is
-  chosen in M1.5 if retrieval wins, from full answers rather than retrieval scores alone. It
-  supports the model's own `covered` judgement and doesn't replace it.
+- **The "not covered" threshold is not set.** With 12 not-covered questions the re-rank
+  probability leaves a gap from 0.24 to 0.67. A threshold only applies to retrieval, and
+  stuffing won, so `POLICY_MIN_RELEVANCE` stays unset until retrieval is chosen.
 - **Each query costs one embedding call and one Decisions request,** about 600 ms in total. A
   failed re-rank falls back to the search order.
 - **A second document needs a `source` field on chunks,** so citations name the document and
@@ -126,6 +127,62 @@ Reasons:
   weight might keep its exact-term finds without the losses.
 - **The vectors live in memory, cached as JSON in `var/`.** At 43 chunks a vector database adds
   nothing. pgvector is the next step if the corpus grows, since M3 brings Postgres.
+
+## Stuffing against retrieval
+
+The RAG eval (`python -m evals.run rag`, M1.5) runs the policy agent end to end with each context
+strategy on 62 cases: 47 answerable (single-turn, follow-ups and 4 conversations with 5 earlier
+turns) and 15 the policy doesn't cover. Code grades the gates; a Decisions API judge scores
+correctness against the reference answer. One run per strategy, 2026-12-13.
+
+| | Stuffing | Retrieval (the configuration above) |
+| --- | --- | --- |
+| Citations, answerable (gate 90%) | **0.98** | 0.85 |
+| Not covered (gate 100%) | 1.00 | 1.00 |
+| Judged correct (revised judge, see below) | 0.96 | 0.83 |
+| Answerable questions refused | 1 | 7 |
+| Input tokens per turn | 2,004, 96% cached | 522, plus 2,576 for re-ranking |
+| Latency p50 / p95 | 1.5 s / 3.4 s | 2.1 s / 4.0 s |
+| Cost per 1k turns | $0.20 | $0.31 answers + $0.26 re-ranking |
+
+Costs use list prices of 0.20 input, 0.02 cached input and 1.20 output per million tokens, and
+0.10 per million for Decisions input.
+
+**Why retrieval lost.** Six of its seven refusals were city questions ("client dinner in London",
+"and in Boston?"). The answer needs two sections: the limit, which retrieval found, and the city
+tier table in section 2.3, which it usually didn't. Without the tier table the model can't tell
+London's tier, so it correctly said "not covered". Recall@5 of 0.97 hid this: it rewards finding
+any expected section, while an answer needs all of them, including a definitions section that
+looks nothing like the question.
+
+**Decision:** the policy agent uses stuffing (`POLICY_CONTEXT=stuffing`, the default). Retrieval
+stays wired and measured, behind the setting.
+
+**When the answer changes.** Stuffing's input grows with the document; retrieval's doesn't.
+
+- With the cache warm (96% cached here), stuffing's answer cost matches retrieval's total cost
+  at about 16k tokens of policy.
+- With a cold cache, as with sparse traffic, since cached prefixes expire after minutes of
+  inactivity, the cost crossover is about 2k tokens, today's size.
+- On quality, stuffing won at this size. If a larger corpus forces retrieval, include definition
+  sections such as 2.3 with every retrieval, and re-run this eval.
+
+**Found by this eval:**
+
+- **History window, fixed.** Stuffing missed rmt-13 and rmt-14: the city was named in the first
+  of 5 earlier turns, and the answer and rewrite steps saw only the last 3 turns, so the model
+  never received that turn. With the last 10 turns, a re-run of the 16 follow-ups on stuffing
+  answered "In Tokyo (Tier 1), up to 90" and "up to 60" for Chicago, where it had answered
+  "90 or 60, depending on the city". Code-graded results were unchanged (12 of 13).
+- **The judge, revised once.** The first predicate ("adds no condition the reference lacks")
+  agreed with 15 of 16 hand labels, but on real answers it marked correct answers with true
+  extra detail as wrong (stuffing 0.85, retrieval 0.74). The revised judge also sees the cited
+  and expected policy sections, and for a follow-up the labelled standalone question; extra
+  conditions must be supported by the policy. It agrees with 20 of 21 labels, including an
+  invented tip cap it rejects (0.01), and re-scored the saved answers without new answer calls.
+  Known limits, left as they are rather than tuned on the same check set: it passes an answer
+  that omits a required pre-approval (jc-14), and it caught only 1 of 3 answers that list both
+  tiers instead of naming the city's. The gates are graded by code and are unaffected.
 
 ## Mistakes the eval caught
 

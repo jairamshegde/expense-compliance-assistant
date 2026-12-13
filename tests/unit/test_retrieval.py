@@ -266,3 +266,29 @@ def test_search_records_a_retriever_span(monkeypatch: pytest.MonkeyPatch) -> Non
     assert json.loads(str(attrs["metadata"]))["original_question"] == "and in Boston?"
     assert attrs["retrieval.documents.0.document.id"] == found[0].chunk.section_ids[0]
     assert "retrieval.documents.2.document.id" not in attrs
+
+
+def test_transcript_keeps_a_city_named_five_turns_earlier() -> None:
+    from expense_compliance.retrieval.rewrite import transcript
+
+    history: list[Any] = [HumanMessage("I'm flying to Tokyo next month."), AIMessage("Noted.")]
+    for i in range(4):
+        history += [HumanMessage(f"Question {i}?"), AIMessage(f"Answer {i}.")]
+
+    text = transcript(history)
+
+    assert text.startswith("User: I'm flying to Tokyo next month.")
+    assert text.endswith("Assistant: Answer 3.")
+
+
+def test_transcript_keeps_the_last_ten_turns() -> None:
+    from expense_compliance.retrieval.rewrite import transcript
+
+    history: list[Any] = []
+    for i in range(12):
+        history += [HumanMessage(f"Question {i}?"), AIMessage(f"Answer {i}.")]
+
+    lines = transcript(history).splitlines()
+
+    assert len(lines) == 20
+    assert lines[0] == "User: Question 2?"

@@ -49,8 +49,10 @@ def test_the_index_searches_the_context() -> None:
 class FakeLLM:
     def __init__(self) -> None:
         self.prompts: list[str] = []
+        self.messages: list[Any] = []
 
     def __call__(self, messages: Any) -> AIMessage:
+        self.messages.append(messages)
         self.prompts.append(messages[-1].text)
         return AIMessage(
             f" context {len(self.prompts)} ",
@@ -63,13 +65,17 @@ class FakeLLM:
         )
 
 
-def test_context_writer_puts_the_document_before_the_chunk(tmp_path: Path) -> None:
+def test_context_writer_sends_the_document_as_its_own_first_message(tmp_path: Path) -> None:
+    # The prompt cache only reused a prefix that ended at a message boundary, so the document
+    # is a message of its own and the chunk follows in a second one.
     llm = FakeLLM()
     writer = ContextWriter(RunnableLambda(llm), "m", "THE DOCUMENT", tmp_path / "c.json")
 
     assert writer(CHUNKS["6.3"]) == "context 1"
-    prompt = llm.prompts[0]
-    assert prompt.index("THE DOCUMENT") < prompt.index(CHUNKS["6.3"].text)
+    document, chunk = llm.messages[0]
+    assert "THE DOCUMENT" in document.text
+    assert CHUNKS["6.3"].text not in document.text
+    assert CHUNKS["6.3"].text in chunk.text
     assert (writer.calls, writer.input_tokens, writer.cached_tokens) == (1, 100, 60)
 
 

@@ -6,7 +6,8 @@ from langchain_core.language_models import LanguageModelInput
 from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import Runnable
 
-HISTORY_LINES = 6
+# The last 10 turns. With 3, the RAG eval lost a city named 5 turns earlier (ADR-0003).
+HISTORY_LINES = 20
 
 REWRITE_RULES = """Rewrite the user's latest message as one standalone question about
 Halden & Co's expense policy. Use the conversation to fill in what the message leaves out,
