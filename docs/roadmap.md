@@ -20,7 +20,7 @@ request. A milestone is tagged when all its WPs are merged.
 
 ## Current state
 
-M0 is complete. M1 is next.
+M0 and M1 are complete (tags v0.1 and v0.2). M2 is next.
 
 ## Target architecture
 
@@ -32,7 +32,7 @@ flowchart TD
     api --> sup{"Supervisor: router (M0)<br/>plans which agents"}
 
     sup --> expense["Expense agent (M0)<br/>add · list · total · delete<br/>approval before deletes"]
-    sup --> policy["Policy agent (M1, M6)<br/>hybrid retrieval · citations<br/>not covered · escalation (M9)"]
+    sup --> policy["Policy agent (M1, M6)<br/>whole policy in context · citations<br/>not covered · escalation (M9)"]
     sup --> insights["Insights agent (M8)<br/>read-only analysis<br/>parallel per category"]
     sup --> report["Report agent (M10)<br/>parallel sections<br/>writer–reviewer loop"]
     sup --> claim["Claim resolution (M11)<br/>full supervisor subgraph"]
@@ -534,7 +534,10 @@ Initial tier values, set in config and adjustable:
 
 ### M5.3 LLM judge for RAG faithfulness
 
-- A pass/fail rubric, calibrated against at least 20 hand labels. Report the agreement rate.
+- Builds on the M1.5 judge (`evals/judge.py`): one Decisions API predicate per answer, given
+  the relevant policy sections, 20 of 21 agreement with hand labels. Extend the labels to the
+  holdout split and address its known limits (omitted conditions, answers that list every tier).
+- Report the agreement rate.
 - Three repeated runs per case. Report pass^k.
 
 ### M5.4 Eval gate

@@ -2,10 +2,10 @@
 
 Conversational assistant for travel and expense (T&E) policy compliance:
 a multi-agent LangGraph system with supervisor routing, human approval for
-destructive actions, policy answers with checked citations, and evaluated routing and
-retrieval.
+destructive actions, policy answers with checked citations, and evaluated routing,
+retrieval and answers.
 
-> Status: in active development. The RAG eval (stuffing against retrieval) and a live demo are next.
+> Status: in active development. Policy checks on every new expense and a live demo are next.
 
 ## Why
 
@@ -52,3 +52,16 @@ python -m expense_compliance.cli
 
 Each conversation appears in Phoenix's `expense-compliance` project as one session, with the
 router, agents, tools and LLM calls of every turn.
+
+### Tests and evals
+
+```bash
+pytest                          # offline, with fake models
+python -m evals.run routing     # supervisor routing, real LLM
+python -m evals.run retrieval   # policy search configurations
+python -m evals.run rag         # policy answers: whole policy against retrieval
+python -m evals.run judge       # answer judge against hand labels
+```
+
+Evals call paid APIs and vary between runs. Results are written to `evals/.out/`; the decisions
+they support are in [docs/adr](docs/adr).

@@ -107,7 +107,7 @@ next step from what it finds.
 | Routing a request | Workflow step with an LLM | One decision per message |
 | Policy check after every add | Workflow | Comparison in code, explanation by the LLM |
 | Limits, totals, duplicates, late submissions | Code | Exact rules |
-| Policy questions | Workflow | Select context (whole policy or retrieval, chosen by eval), then answer with citations; agentic only if evals require it |
+| Policy questions | Workflow | Whole policy in the prompt (chosen over retrieval by the RAG eval, ADR-0003), then answer with citations; agentic only if evals require it |
 | Monthly spending report | Workflow | Numbers in code, summary by the LLM |
 | Trends and unusual spending | Agent | Open-ended; read-only |
 
