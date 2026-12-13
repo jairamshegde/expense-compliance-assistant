@@ -12,6 +12,8 @@ DATA_DIR = ROOT / "data"
 # Retrieval choices, measured in the retrieval eval. See docs/adr/0003-retrieval-design.md.
 CHUNK_CONTEXTS = ("llm", "heading", "none")
 RETRIEVAL_METHODS = ("vector", "hybrid", "bm25")
+# How the policy agent selects context. Stuffing is the baseline that retrieval must beat (M1.5).
+POLICY_CONTEXTS = ("stuffing", "retrieval")
 _TRUE = {"true", "1", "yes", "on"}
 _FALSE = {"false", "0", "no", "off"}
 
@@ -32,6 +34,8 @@ class Settings:
     chunk_context: str = "llm"
     retrieval_method: str = "vector"
     rerank: bool = True
+    policy_context: str = "stuffing"
+    policy_min_relevance: float | None = None  # Re-rank probability; no check when unset.
 
 
 def get_settings() -> Settings:
@@ -56,6 +60,8 @@ def get_settings() -> Settings:
         chunk_context=chunk_context,
         retrieval_method=retrieval_method,
         rerank=_flag("RERANK", default=True),
+        policy_context=_choice("POLICY_CONTEXT", "stuffing", POLICY_CONTEXTS),
+        policy_min_relevance=_probability("POLICY_MIN_RELEVANCE"),
         context_cache=Path(
             os.getenv("CHUNK_CONTEXT_CACHE") or ROOT / "var" / "chunk_contexts.json"
         ),
@@ -76,3 +82,16 @@ def _flag(name: str, default: bool) -> bool:
     if value in _TRUE | _FALSE:
         return value in _TRUE
     raise RuntimeError(f"{name} must be true or false. Got {value!r}.")
+
+
+def _probability(name: str) -> float | None:
+    value = os.getenv(name)
+    if not value:
+        return None
+    try:
+        number = float(value)
+    except ValueError:
+        number = -1.0
+    if not 0 <= number <= 1:
+        raise RuntimeError(f"{name} must be a number from 0 to 1. Got {value!r}.")
+    return number
