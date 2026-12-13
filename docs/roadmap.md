@@ -270,17 +270,24 @@ whole-policy-in-the-prompt baseline before it is adopted.
   - `stuffing`: every section of the current policy, built first as the baseline. The policy
     goes first in the system prompt so its prefix can be served from the prompt cache.
   - `retrieval`: the M1.3 configuration, with query rewriting for follow-ups.
-- Add labelled not-covered questions to `rag.jsonl` before choosing a threshold on the re-rank
-  relevance probability (ADR-0003). The threshold supports the model's `covered` judgement and
-  doesn't replace it.
+  - `POLICY_CONTEXT` picks one; `stuffing` is the default until M1.5 decides.
+- The question is the latest user message, even when another agent replied after it in the
+  same turn ("add 30 for lunch, and is wine allowed?").
+- `rag.jsonl` has 12 labelled not-covered questions for choosing a threshold on the re-rank
+  relevance probability (ADR-0003). `POLICY_MIN_RELEVANCE` stays unset until the retrieval eval
+  has been run on them. The threshold supports the model's `covered` judgement and doesn't
+  replace it.
 - Code checks that every citation is one of the sections in the context. A section id covers
   its subsections: `12` covers `12.1`. If a citation fails, or retrieval confidence is below the
-  threshold, the reply is "not covered by the policy".
+  threshold, the reply is "not covered by the policy". A citation must also name a section that
+  exists. Rejected ids are recorded on the `policy_answer` span, so they show in Phoenix.
 - Code fills each citation's title and text from the section lookup. The model supplies only
   section ids, and the user is shown whole sections, never fixed-size chunks.
 - Answers use the current policy version only.
 - Add `policy_agent` to the built agents in the supervisor. The CLI prints the cited sections
   under the answer.
+- Questions about an expense already recorded ("is the 72 dinner I added okay?") are answered
+  from what the user says. Looking the expense up comes with the policy check in M2.
 
 **Acceptance criteria**
 
@@ -294,6 +301,8 @@ whole-policy-in-the-prompt baseline before it is adopted.
   - Correctness, graded by code where possible: the cited section matches the expected one.
   - Not-covered behaviour.
   - Version traps: questions about superseded limits get the current answer.
+  - Follow-ups: `rag_multiturn.jsonl` runs through both strategies, so later turns are checked
+    against their citations rather than assumed to stay grounded as the conversation grows.
   - Input tokens, cached tokens, cost and latency per turn.
 
 **Acceptance criteria**

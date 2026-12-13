@@ -176,3 +176,6 @@ employee's expenses.
 | 2026-12-10 | Chunk context, search method and re-ranking are settings, rechecked by the eval when documents change | Context cost grows with chunks × document size; BM25 helps with exact codes and names |
 | 2026-12-10 | Re-rank with Decisions API predicates instead of a reasoning LLM | Same quality with about 1.5 s less latency, plus a relevance probability per passage |
 | 2026-12-10 | Web client: React + Vite + prompt-kit, built to static files served by FastAPI | Ready-made chat, streaming and source components; still one service and one origin, so no CORS |
+| 2026-12-13 | The policy agent is a workflow: select context, then one structured answer call | The steps never vary, so code owns the flow: one LLM call per question, every step testable with fakes |
+| 2026-12-13 | Stuffing is the default policy context until the RAG eval decides | The policy is about 1,750 tokens; no retrieval misses and no embedding or re-rank calls per question |
+| 2026-12-13 | An answer with an unsupported citation becomes "not covered"; the rejected id goes on the trace | Users never see an answer the cited text doesn't back; no retry until the eval shows failures happen |
