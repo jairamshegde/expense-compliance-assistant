@@ -4,8 +4,8 @@ words of the question. Search uses the context; answers and citations use the ch
 Two kinds:
 - headings: the section path from the document structure, at no cost;
 - LLM-written: the method from Anthropic's "Contextual Retrieval" (2024), one call per chunk with
-  the whole document, cached on disk. The document comes first in the prompt so the provider's
-  prompt cache can reuse it across chunks.
+  the whole document, cached on disk. The document is the first message, on its own, so the
+  provider's prompt cache can reuse it across chunks.
 """
 
 import hashlib
@@ -15,15 +15,17 @@ from dataclasses import replace
 from pathlib import Path
 
 from langchain_core.language_models import LanguageModelInput
-from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import Runnable
 
 from expense_compliance.retrieval.chunking import Chunk, Policy
 
-CONTEXT_PROMPT = """<document>
+# Anthropic's prompt, split in two messages. The prompt cache only reused a prefix that ended at
+# a message boundary: with document and chunk in one message, no call was served from cache.
+DOCUMENT_PROMPT = """<document>
 {document}
-</document>
-Here is the chunk we want to situate within the whole document
+</document>"""
+CONTEXT_PROMPT = """Here is the chunk we want to situate within the whole document
 <chunk>
 {chunk}
 </chunk>
@@ -74,8 +76,12 @@ class ContextWriter:
     def __call__(self, chunk: Chunk) -> str:
         key = hashlib.sha256(f"{self.model}\n{self.document}\n{chunk.text}".encode()).hexdigest()
         if key not in self.cache:
-            prompt = CONTEXT_PROMPT.format(document=self.document, chunk=chunk.text)
-            reply = self.llm.invoke([HumanMessage(prompt)])
+            reply = self.llm.invoke(
+                [
+                    SystemMessage(DOCUMENT_PROMPT.format(document=self.document)),
+                    HumanMessage(CONTEXT_PROMPT.format(chunk=chunk.text)),
+                ]
+            )
             self.calls += 1
             usage = getattr(reply, "usage_metadata", None) or {}
             self.input_tokens += usage.get("input_tokens", 0)
