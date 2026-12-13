@@ -139,7 +139,7 @@ correctness against the reference answer. One run per strategy, 2026-12-13.
 | --- | --- | --- |
 | Citations, answerable (gate 90%) | **0.98** | 0.85 |
 | Not covered (gate 100%) | 1.00 | 1.00 |
-| Judged correct (lower bound, see below) | 0.85 | 0.74 |
+| Judged correct (revised judge, see below) | 0.96 | 0.83 |
 | Answerable questions refused | 1 | 7 |
 | Input tokens per turn | 2,004, 96% cached | 522, plus 2,576 for re-ranking |
 | Latency p50 / p95 | 1.5 s / 3.4 s | 2.1 s / 4.0 s |
@@ -174,11 +174,15 @@ stays wired and measured, behind the setting.
   never received that turn. With the last 10 turns, a re-run of the 16 follow-ups on stuffing
   answered "In Tokyo (Tier 1), up to 90" and "up to 60" for Chicago, where it had answered
   "90 or 60, depending on the city". Code-graded results were unchanged (12 of 13).
-- **Judge leniency and strictness.** The judge agreed with 15 of 16 hand labels
-  (`python -m evals.run judge`). It missed an answer that omitted a required pre-approval. On
-  real answers it also marked correct answers with true extra detail as wrong, because the
-  predicate forbids conditions the short reference lacks. Judged-correct figures are therefore
-  lower bounds; the gates are graded by code and are unaffected.
+- **The judge, revised once.** The first predicate ("adds no condition the reference lacks")
+  agreed with 15 of 16 hand labels, but on real answers it marked correct answers with true
+  extra detail as wrong (stuffing 0.85, retrieval 0.74). The revised judge also sees the cited
+  and expected policy sections, and for a follow-up the labelled standalone question; extra
+  conditions must be supported by the policy. It agrees with 20 of 21 labels, including an
+  invented tip cap it rejects (0.01), and re-scored the saved answers without new answer calls.
+  Known limits, left as they are rather than tuned on the same check set: it passes an answer
+  that omits a required pre-approval (jc-14), and it caught only 1 of 3 answers that list both
+  tiers instead of naming the city's. The gates are graded by code and are unaffected.
 
 ## Mistakes the eval caught
 
