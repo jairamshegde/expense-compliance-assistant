@@ -273,10 +273,10 @@ whole-policy-in-the-prompt baseline before it is adopted.
   - `POLICY_CONTEXT` picks one; `stuffing` is the default until M1.5 decides.
 - The question is the latest user message, even when another agent replied after it in the
   same turn ("add 30 for lunch, and is wine allowed?").
-- `rag.jsonl` has 12 labelled not-covered questions for choosing a threshold on the re-rank
-  relevance probability (ADR-0003). `POLICY_MIN_RELEVANCE` stays unset until the retrieval eval
-  has been run on them. The threshold supports the model's `covered` judgement and doesn't
-  replace it.
+- `rag.jsonl` has 12 labelled not-covered questions. On them the re-rank relevance probability
+  leaves a gap from 0.24 to 0.67 (ADR-0003). `POLICY_MIN_RELEVANCE` stays unset until M1.5
+  chooses the context strategy. The threshold supports the model's `covered` judgement and
+  doesn't replace it.
 - Code checks that every citation is one of the sections in the context. A section id covers
   its subsections: `12` covers `12.1`. If a citation fails, or retrieval confidence is below the
   threshold, the reply is "not covered by the policy". A citation must also name a section that
@@ -312,6 +312,8 @@ whole-policy-in-the-prompt baseline before it is adopted.
 - The PR has a comparison table of `stuffing` against `retrieval`.
 - *Decision needed:* which strategy the policy agent uses, and at what corpus size the answer
   changes. Record it in ADR-0003.
+- *Decision needed, if retrieval wins:* the `POLICY_MIN_RELEVANCE` value, read from full answers
+  on the not-covered and answerable rows.
 
 ---
 

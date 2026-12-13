@@ -71,6 +71,16 @@ kept.
 With context, each passage states what it covers, so the re-ranker no longer rated section 11
 (spouse and family travel) as answering a childcare question.
 
+A later run with 12 not-covered questions (section + LLM context, 2026-12-13):
+
+| Signal | Answerable (34): min / median | Not covered (12): range |
+| --- | --- | --- |
+| Cosine similarity | 0.35 / 0.52 | 0.38 – 0.70 |
+| Re-rank probability | 0.67 / 1.00 | 0.00 – 0.24 |
+
+Cosine ranges overlap. Re-rank probabilities leave a gap from 0.24 (pet boarding, matched in
+part to section 11) to 0.67 (a client dinner limit in London).
+
 ## Decision
 
 | Setting | Default | Options |
@@ -104,8 +114,10 @@ Reasons:
   requests to a cached prefix; it is untested here.
 - **Query rewriting is now the weak point.** The LLM rewrite (0.78) is far below the labelled
   rewrite (1.00), so the rewrite prompt needs work before more retrieval tuning.
-- **The "not covered" threshold is not set yet.** It rests on 2 not-covered questions. M1.4 adds
-  more before choosing a threshold, and uses it alongside the model's own `covered` judgement.
+- **The "not covered" threshold is not set yet.** With 12 not-covered questions the re-rank
+  probability leaves a gap from 0.24 to 0.67. A threshold only applies to retrieval, so it is
+  chosen in M1.5 if retrieval wins, from full answers rather than retrieval scores alone. It
+  supports the model's own `covered` judgement and doesn't replace it.
 - **Each query costs one embedding call and one Decisions request,** about 600 ms in total. A
   failed re-rank falls back to the search order.
 - **A second document needs a `source` field on chunks,** so citations name the document and
