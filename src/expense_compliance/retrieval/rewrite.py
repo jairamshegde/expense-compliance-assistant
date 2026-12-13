@@ -20,17 +20,22 @@ def standalone_question(
     question: str,
 ) -> str:
     """The question itself when there is no conversation yet, so no LLM call is made."""
-    lines = []
-    for m in history:
-        if isinstance(m, HumanMessage):
-            lines.append(f"User: {m.text}")
-        elif isinstance(m, AIMessage) and m.text and not m.tool_calls:
-            lines.append(f"Assistant: {m.text}")
-    if not lines:
+    conversation = transcript(history)
+    if not conversation:
         return question
-    conversation = "\n".join(lines[-HISTORY_LINES:])
     prompt = [
         SystemMessage(REWRITE_RULES),
         HumanMessage(f"Conversation:\n{conversation}\n\nLatest message: {question}"),
     ]
     return llm.invoke(prompt).text.strip() or question
+
+
+def transcript(history: Sequence[AnyMessage], lines: int = HISTORY_LINES) -> str:
+    """The last user and assistant texts, one per line. Tool calls and results are left out."""
+    out = []
+    for m in history:
+        if isinstance(m, HumanMessage):
+            out.append(f"User: {m.text}")
+        elif isinstance(m, AIMessage) and m.text and not m.tool_calls:
+            out.append(f"Assistant: {m.text}")
+    return "\n".join(out[-lines:])
