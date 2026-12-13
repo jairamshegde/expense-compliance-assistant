@@ -1,15 +1,17 @@
 """The full app with a scripted router and a fake agent model."""
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langchain_core.runnables import RunnableLambda
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.agents.policy.workflow import Citation, PolicyReply
 from expense_compliance.db.employees import get_employee
 from expense_compliance.db.expenses import JsonExpenseRepository
 from expense_compliance.models import ExpenseDraft
@@ -36,11 +38,29 @@ def plan(*agents: str, reply: str = "") -> dict[str, Any]:
     return {"agents": list(agents), "reply": reply}
 
 
+MEAL_LIMITS = Citation("3.1", "Meal limits", "3.1 **Meal limits.** ...")
+
+
+class FakePolicyAgent:
+    """Answers every question with the same cited reply and records what it saw."""
+
+    def __init__(self) -> None:
+        self.seen: list[list[AnyMessage]] = []
+
+    def __call__(self, messages: Sequence[AnyMessage]) -> PolicyReply:
+        self.seen.append(list(messages))
+        return PolicyReply("Dinner is limited to 60.", [MEAL_LIMITS], covered=True)
+
+
 class App:
     def __init__(self, tmp_path: Path, router: ScriptedRouter, replies: list[AIMessage]) -> None:
         self.repo = JsonExpenseRepository(tmp_path / "expenses.json")
+        self.policy = FakePolicyAgent()
         self.app = build_app(
-            FakeToolModel(messages=iter(replies)), RunnableLambda(router), InMemorySaver()
+            FakeToolModel(messages=iter(replies)),
+            RunnableLambda(router),
+            InMemorySaver(),
+            self.policy,
         )
         self.config: Any = {"configurable": {"thread_id": "t1"}}
         self.context = AgentContext(employee=get_employee("E1001"), repo=self.repo)
@@ -65,10 +85,23 @@ def test_dispatch_visits_agents_in_plan_order(tmp_path: Path) -> None:
     out = app.say("Is a 70 dinner allowed? Also my total, and any trends?")
 
     assert replies(out) == [
-        NOT_AVAILABLE["policy_agent"],
+        "Dinner is limited to 60.",
         "Your total is 42.",
         NOT_AVAILABLE["insights_agent"],
     ]
+
+
+def test_policy_agent_reply_carries_its_citations(tmp_path: Path) -> None:
+    app = App(tmp_path, ScriptedRouter(plan("policy_agent")), [])
+
+    out = app.say("What's the dinner limit in Chicago?")
+
+    assert replies(out) == ["Dinner is limited to 60."]
+    assert out["citations"] == [
+        {"section_id": "3.1", "title": "Meal limits", "text": "3.1 **Meal limits.** ..."}
+    ]
+    assert out["last_agent"] == "policy_agent"
+    assert app.policy.seen[0][-1].text == "What's the dinner limit in Chicago?"
 
 
 def test_not_available_replies_keep_last_agent(tmp_path: Path) -> None:

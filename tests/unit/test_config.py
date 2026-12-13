@@ -23,6 +23,8 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "CHUNK_CONTEXT",
         "RETRIEVAL_METHOD",
         "RERANK",
+        "POLICY_CONTEXT",
+        "POLICY_MIN_RELEVANCE",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -50,6 +52,8 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.chunk_context == "llm"
     assert settings.retrieval_method == "vector"
     assert settings.rerank is True
+    assert settings.policy_context == "stuffing"
+    assert settings.policy_min_relevance is None
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -85,6 +89,33 @@ def test_retrieval_choices_from_the_environment(monkeypatch: pytest.MonkeyPatch)
 def test_unknown_retrieval_choices_fail(
     monkeypatch: pytest.MonkeyPatch, name: str, value: str
 ) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(RuntimeError, match=name):
+        get_settings()
+
+
+def test_policy_choices_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    monkeypatch.setenv("POLICY_CONTEXT", "retrieval")
+    monkeypatch.setenv("POLICY_MIN_RELEVANCE", "0.3")
+
+    settings = get_settings()
+
+    assert settings.policy_context == "retrieval"
+    assert settings.policy_min_relevance == 0.3
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("POLICY_CONTEXT", "everything"),
+        ("POLICY_MIN_RELEVANCE", "high"),
+        ("POLICY_MIN_RELEVANCE", "1.5"),
+    ],
+)
+def test_bad_policy_choices_fail(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
     monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
     monkeypatch.setenv(name, value)
 

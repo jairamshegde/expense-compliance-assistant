@@ -2,9 +2,10 @@
 
 Conversational assistant for travel and expense (T&E) policy compliance:
 a multi-agent LangGraph system with supervisor routing, human approval for
-destructive actions, and evaluated routing.
+destructive actions, policy answers with checked citations, and evaluated routing and
+retrieval.
 
-> Status: in active development. Live demo, policy RAG and tracing are next.
+> Status: in active development. The RAG eval (stuffing against retrieval) and a live demo are next.
 
 ## Why
 
@@ -23,6 +24,8 @@ flowchart TD
     supervisor -->|greeting or out of scope| END([Reply])
     dispatch --> expense[Expense agent<br/>tools + approval for deletes]
     expense --> dispatch
+    dispatch --> policy[Policy agent<br/>context, answer, checked citations]
+    policy --> dispatch
     dispatch -->|plan finished| END
 ```
 

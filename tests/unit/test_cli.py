@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from expense_compliance.cli import ask_decision, describe, seed_if_missing
+from expense_compliance.cli import ask_decision, describe, describe_citation, seed_if_missing
 
 
 def answers(*replies: str) -> Callable[[str], str]:
@@ -51,3 +51,9 @@ def test_describe() -> None:
     }
 
     assert describe(expense) == "#7: 4.00 for coffee (meals) on 2026-11-02"
+
+
+def test_describe_citation() -> None:
+    citation = {"section_id": "3.1", "title": "Meal limits", "text": "3.1 **Meal limits.** ..."}
+
+    assert describe_citation(citation) == "§3.1 Meal limits"
