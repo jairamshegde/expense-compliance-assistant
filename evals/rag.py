@@ -4,6 +4,7 @@
     python -m evals.run rag --strategies stuffing,stuffing+cache_key
     python -m evals.run rag --prices 0.25,0.025,2.0          USD per million: input, cached, output
     python -m evals.run rag --cases rmt-,rag-08              only case ids with these prefixes
+    python -m evals.run rag --rejudge evals/.out/rag-X.json  judge saved answers again, no answers
 
 Gates, graded by code (roadmap M1.5):
 - Citations: an answerable question is answered and cites at least one expected section
@@ -29,7 +30,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AnyMessage, HumanMessage
 from langchain_openai import ChatOpenAI
 
-from evals.judge import PASS, DecisionsJudge
+from evals.judge import PASS, DecisionsJudge, policy_text
 from evals.retrieval import covers, history_messages, table
 from evals.run import OUT_DIR, load
 from expense_compliance.agents.policy.factory import build_policy_agent
@@ -165,7 +166,8 @@ def judge_rows(judge: DecisionsJudge, cases: list[RagCase], rows: list[dict[str,
             row["judge"] = 0.0
             continue
         case = by_id[row["case_id"]]
-        row["judge"] = judge(row["question"], case.reference, row["answer"])
+        policy = policy_text([*row["cited"], *case.expected])
+        row["judge"] = judge(row["question"], case.reference, row["answer"], policy)
 
 
 def summarize(rows: list[dict[str, Any]], prices: tuple[float, ...] | None) -> dict[str, Any]:
@@ -306,6 +308,27 @@ def run(
             judge_rows(judge, cases, rows)
         results[strategy] = rows
 
+    meta = {"provider": settings.llm_provider, "model": settings.model}
+    return finish(results, judge, prices, meta)
+
+
+def rejudge(path: Path, prices: tuple[float, ...] | None) -> int:
+    """Judge the answers saved by an earlier run again. Makes no answer calls."""
+    saved = json.loads(path.read_text())
+    judge = DecisionsJudge(make_openai_client(get_settings()))
+    cases = load_cases()
+    for rows in saved["results"].values():
+        judge_rows(judge, cases, rows)
+    meta = {"provider": saved.get("provider"), "model": saved.get("model"), "rejudged": str(path)}
+    return finish(saved["results"], judge, prices, meta)
+
+
+def finish(
+    results: dict[str, list[dict[str, Any]]],
+    judge: DecisionsJudge | None,
+    prices: tuple[float, ...] | None,
+    meta: dict[str, Any],
+) -> int:
     summaries = {name: summarize(rows, prices) for name, rows in results.items()}
     print(report(results, summaries))
     if judge:
@@ -314,7 +337,6 @@ def run(
     stamp = datetime.now(UTC)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = Path(OUT_DIR) / f"rag-{stamp:%Y%m%dT%H%M%SZ}.json"
-    meta = {"provider": settings.llm_provider, "model": settings.model}
     summary = {"suite": "rag", "run_at": stamp.isoformat(), **meta, "summaries": summaries}
     path.write_text(json.dumps({**summary, "results": results}, indent=2))
     print(f"Summary: {path}")

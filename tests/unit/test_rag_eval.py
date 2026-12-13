@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from langchain_core.messages import AnyMessage, HumanMessage
 
-from evals.judge import PREDICATE, DecisionsJudge
+from evals.judge import PREDICATE, DecisionsJudge, policy_text
 from evals.rag import (
     RagCase,
     answer_case,
@@ -92,11 +92,12 @@ def test_judge_sends_question_reference_and_answer_with_one_predicate() -> None:
     client = FakeDecisions(0.92)
     judge = DecisionsJudge(client)
 
-    p = judge("Dinner in Chicago?", "60 per person.", "Sixty a head.")
+    p = judge("Dinner in Chicago?", "60 per person.", "Sixty a head.", "3.1 Meal limits ...")
 
     assert p == 0.92
     (request,) = client.requests
     assert "Dinner in Chicago?" in request["input"]
+    assert "Policy sections:\n\n3.1 Meal limits ..." in request["input"]
     assert "Reference answer: 60 per person." in request["input"]
     assert "Answer to grade: Sixty a head." in request["input"]
     assert request["questions"] == [
@@ -106,14 +107,29 @@ def test_judge_sends_question_reference_and_answer_with_one_predicate() -> None:
 
 
 def test_a_missing_judge_answer_counts_as_wrong() -> None:
-    assert DecisionsJudge(FakeDecisions(None))("q", "r", "a") == 0.0
+    assert DecisionsJudge(FakeDecisions(None))("q", "r", "a", "p") == 0.0
+
+
+def test_policy_text_joins_known_sections_once_in_order() -> None:
+    text = policy_text(["3.3", "3.1", "3.3", "99"])
+
+    assert text.startswith("3.3 **Tips.**")
+    assert text.count("3.3 **Tips.**") == 1
+    assert "3.1 **Meal limits.**" in text
 
 
 def test_judge_skips_negatives_and_scores_refusals_as_wrong() -> None:
     cases = [case("3.1"), RagCase("c2", "no_answer", [HumanMessage("Phone?")], "No.", ())]
     cases.append(RagCase("c3", "lookup", [HumanMessage("Hotel?")], "300.", ("6.1",)))
     rows = [
-        {"case_id": "c1", "negative": False, "covered": True, "question": "q", "answer": "a"},
+        {
+            "case_id": "c1",
+            "negative": False,
+            "covered": True,
+            "question": "q",
+            "answer": "a",
+            "cited": ["3.3"],
+        },
         {"case_id": "c2", "negative": True, "covered": False},
         {"case_id": "c3", "negative": False, "covered": False},
     ]
@@ -122,14 +138,17 @@ def test_judge_skips_negatives_and_scores_refusals_as_wrong() -> None:
     judge_rows(DecisionsJudge(client), cases, rows)
 
     assert [r.get("judge") for r in rows] == [0.8, None, 0.0]
-    assert len(client.requests) == 1
+    (request,) = client.requests
+    # The judge sees the cited sections and the expected ones.
+    assert "3.3 **Tips.**" in request["input"]
+    assert "3.1 **Meal limits.**" in request["input"]
 
 
 def test_judge_check_labels_are_correct_or_wrong() -> None:
     rows = load("judge_check.jsonl")
 
     assert {r["label"] for r in rows} == {"correct", "wrong"}
-    assert all(r["why"] for r in rows)
+    assert all(r["why"] and r["cited"] for r in rows)
 
 
 class FakeAgent:

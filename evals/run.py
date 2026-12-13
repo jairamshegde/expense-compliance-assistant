@@ -117,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--no-judge", action="store_true", help="rag: code-graded checks only")
     parser.add_argument("--cases", help="rag: comma-separated case id prefixes, such as rmt-")
+    parser.add_argument("--rejudge", type=Path, help="rag: judge the answers in this run file")
     parser.add_argument(
         "--prices", help="rag: USD per million tokens for input,cached,output, for cost"
     )
@@ -132,6 +133,10 @@ def main(argv: list[str] | None = None) -> int:
         prices = tuple(float(p) for p in args.prices.split(",")) if args.prices else None
         if prices is not None and len(prices) != 3:
             parser.error("--prices needs three numbers: input,cached,output")
+        if args.rejudge:
+            from evals.rag import rejudge
+
+            return rejudge(args.rejudge, prices)
         cases = args.cases.split(",") if args.cases else None
         return run_rag(strategies, with_judge=not args.no_judge, prices=prices, case_prefixes=cases)
     if args.suite == "judge":
