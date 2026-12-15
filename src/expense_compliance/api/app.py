@@ -3,26 +3,30 @@
     uvicorn expense_compliance.api.app:create_app --factory
 
 Until authentication (roadmap M3.4), every request acts for the configured employee, and
-conversations live in memory, so a restart loses them.
+conversations and their titles live in memory, so a restart loses them. When `web/dist` exists,
+the built web client is served at `/`.
 """
 
 import json
 import logging
 import uuid
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.types import Command
+from langgraph.types import Command, StateSnapshot
 from openinference.instrumentation import using_session
 from pydantic import BaseModel, ConfigDict, Field
 
 from expense_compliance.agents.expense.state import AgentContext, ApprovalDecision
 from expense_compliance.api.events import astream_events
-from expense_compliance.config import get_settings
+from expense_compliance.config import ROOT, get_settings
 from expense_compliance.observability import setup_tracing
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.wiring import build_from_settings, seed_if_missing
@@ -30,6 +34,8 @@ from expense_compliance.wiring import build_from_settings, seed_if_missing
 logger = logging.getLogger(__name__)
 
 ERROR_MESSAGE = "Something went wrong. Please try again."
+WEB_DIST = ROOT / "web" / "dist"
+TITLE_LENGTH = 60
 
 
 class ChatRequest(BaseModel):
@@ -40,6 +46,10 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
 
 
+class RenameRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+
+
 class ResumeRequest(ApprovalDecision):
     model_config = ConfigDict(
         json_schema_extra={"examples": [{"thread_id": "from X-Thread-Id", "decision": "approve"}]}
@@ -48,14 +58,21 @@ class ResumeRequest(ApprovalDecision):
     thread_id: str
 
 
-def create_app(graph: App | None = None, context: AgentContext | None = None) -> FastAPI:
+def create_app(
+    graph: App | None = None,
+    context: AgentContext | None = None,
+    model: str | None = None,
+    web_dist: Path = WEB_DIST,
+) -> FastAPI:
     """The web app. Tests pass a graph and context; otherwise they are built from settings."""
     if graph is None or context is None:
         settings = get_settings()
         setup_tracing(settings)
         seed_if_missing(settings.expenses_file)
         graph, context = build_from_settings(settings, InMemorySaver())
+        model = settings.model
     app_graph, run_context = graph, context
+    titles: dict[str, str] = {}  # Titles the user chose. Others come from the first message.
     api = FastAPI(title="Halden & Co expense assistant")
 
     @api.get("/health")
@@ -78,12 +95,58 @@ def create_app(graph: App | None = None, context: AgentContext | None = None) ->
         run_input: Command[Any] = Command(resume=decision.model_dump())
         return _stream(app_graph, run_input, request.thread_id, run_context)
 
+    @api.get("/me")
+    async def me() -> dict[str, Any]:
+        employee = run_context.employee
+        return {
+            "employee_id": employee.employee_id,
+            "name": employee.name,
+            "title": employee.title,
+            "model": model,
+        }
+
+    @api.get("/threads")
+    async def threads() -> list[dict[str, Any]]:
+        """Conversations, most recently updated first."""
+        updated: dict[str, str] = {}
+        async for saved in _checkpointer(app_graph).alist(None):
+            thread_id = saved.config["configurable"]["thread_id"]
+            updated[thread_id] = max(updated.get(thread_id, ""), saved.checkpoint["ts"])
+        out = []
+        for thread_id, ts in sorted(updated.items(), key=lambda kv: kv[1], reverse=True):
+            state = await app_graph.aget_state(_config(thread_id))
+            if not state.values:
+                continue
+            out.append(
+                {
+                    "thread_id": thread_id,
+                    "title": _title(state.values, titles.get(thread_id)),
+                    "updated_at": ts,
+                }
+            )
+        return out
+
+    @api.patch("/threads/{thread_id}")
+    async def rename(thread_id: str, request: RenameRequest) -> dict[str, str]:
+        title = " ".join(request.title.split())
+        if not title:
+            raise HTTPException(422, "The title can't be blank.")
+        await _existing(app_graph, thread_id)
+        titles[thread_id] = title
+        return {"thread_id": thread_id, "title": title}
+
+    @api.delete("/threads/{thread_id}", status_code=204)
+    async def delete(thread_id: str) -> Response:
+        """Deletes the conversation only. Expenses it added or deleted stay as they are."""
+        await _existing(app_graph, thread_id)
+        await _checkpointer(app_graph).adelete_thread(thread_id)
+        titles.pop(thread_id, None)
+        return Response(status_code=204)
+
     @api.get("/threads/{thread_id}")
     async def thread(thread_id: str) -> dict[str, Any]:
         """The conversation so far and any pending approval, for a client that reloads."""
-        state = await app_graph.aget_state(_config(thread_id))
-        if not state.values:
-            raise HTTPException(404, "Conversation not found.")
+        state = await _existing(app_graph, thread_id)
         messages = [
             {"role": "user" if isinstance(m, HumanMessage) else "assistant", "text": m.text}
             for m in state.values["messages"]
@@ -91,12 +154,38 @@ def create_app(graph: App | None = None, context: AgentContext | None = None) ->
         ]
         return {
             "thread_id": thread_id,
+            "title": _title(state.values, titles.get(thread_id)),
             "messages": messages,
             "citations": state.values.get("citations", []),
             "interrupt": state.interrupts[0].value if state.interrupts else None,
         }
 
+    if web_dist.is_dir():
+        # After the API routes, so they take precedence.
+        api.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
     return api
+
+
+def _checkpointer(graph: App) -> BaseCheckpointSaver[Any]:
+    checkpointer = graph.checkpointer
+    if not isinstance(checkpointer, BaseCheckpointSaver):
+        raise TypeError("The app needs a checkpointer.")
+    return checkpointer
+
+
+async def _existing(graph: App, thread_id: str) -> StateSnapshot:
+    state = await graph.aget_state(_config(thread_id))
+    if not state.values:
+        raise HTTPException(404, "Conversation not found.")
+    return state
+
+
+def _title(values: dict[str, Any], chosen: str | None) -> str:
+    if chosen:
+        return chosen
+    first = next((m.text for m in values.get("messages", []) if isinstance(m, HumanMessage)), "")
+    first = " ".join(first.split())
+    return first if len(first) <= TITLE_LENGTH else first[: TITLE_LENGTH - 1].rstrip() + "…"
 
 
 def _config(thread_id: str) -> Any:
