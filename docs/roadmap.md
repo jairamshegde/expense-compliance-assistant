@@ -332,20 +332,25 @@ table that most city questions depend on. Before M1 closes:
 **Goal:** every saved expense is checked against the policy. Code makes the comparison; the LLM
 explains the result and cites the section.
 
-### M2.1 Policy rules in code
+### M2.1 Policy facts and rules in code
 
-- `policy_rules.py`: one function per rule. Covers per-person limits by city tier, the receipt rule, the submission deadline, home-city
-  meals and client entertainment. Each violation returns its section id.
+- New expense fields that the agent fills from the user's words: `meal`, `has_alcohol`,
+  `working_late`, `approved_by`, `item_type`. `add_expense` asks for `meal` on meals expenses.
+  Seed expenses get the new fields once, checked by hand. See ADR-0004.
+- `policy_rules.py`: one function per rule, for every rule in ADR-0004, including the ones that
+  read earlier expenses (daily meal cap, monthly office supplies, duplicates). Each finding returns
+  its section id, its verdict (`violation` or `needs_approval`) and the computed numbers.
 
 **Acceptance criteria**
 
 - A unit test per rule, including boundary values.
+- A test that every section a rule cites exists in the policy document.
 
 ### M2.2 Fixed check step
 
-- In the expense agent, a fixed step runs after every successful `add_expense`, so the check
-  happens whichever route led to the add. Violations are explained using the text of the cited
-  section, and shown together with the add confirmation.
+- `add_expense` runs the rules after every successful save, so the check happens whichever route
+  led to the add. The result carries the findings and the text of each cited section. The agent
+  explains them together with the add confirmation.
 
 **Acceptance criteria**
 
@@ -354,11 +359,15 @@ explains the result and cites the section.
 
 ### M2.3 Policy-check eval
 
-- New suite `policy_checks`, scored against `evals/datasets/policy_checks.json`.
+- New suite `policy_checks` with two parts. Rules: code verdicts on the 371 seed expenses, scored
+  against `evals/datasets/policy_checks.json`. Fields and explanation: the agent's fields and reply
+  on new cases with varied wording, in `evals/datasets/policy_fields.jsonl`.
 
 **Acceptance criteria**
 
-- Recall of at least 98% and precision of at least 90%, both computed from the code results.
+- Rules: recall of at least 98% and precision of at least 90%, both computed from the code
+  results.
+- Fields: at least 95% of the new fields filled correctly.
 - Explanations cite the expected section.
 
 ---

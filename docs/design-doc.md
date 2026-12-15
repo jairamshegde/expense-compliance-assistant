@@ -123,12 +123,17 @@ Each field exists because a policy rule needs it.
 | `employee_id` | Code, from the authenticated session. Never the LLM | Privacy |
 | `amount` | LLM, from the user | All limits |
 | `category` | LLM, from a fixed list | Which rules apply |
-| `description` | LLM, including client names and approvals | Meal type, client entertainment (5.1), approvals |
+| `description` | LLM, including client names and approvals | Client entertainment (5.1); shown to finance |
 | `date` | LLM, as YYYY-MM-DD | Deadline (10.2) |
 | `city` | LLM, or home city if not mentioned | City tier (2.3), home-city meals (3.4) |
 | `attendees` | LLM, or 1 if not mentioned | Per-person limits (3.1, 5.2) |
 | `has_receipt` | LLM, after asking, for 25 or more | Receipt rule (10.1) |
 | `submitted_on` | Code: today | Deadline (10.2) |
+| `meal` | LLM: breakfast, lunch or dinner. Asked for on meals expenses | Meal limits (3.1), daily cap (3.2) |
+| `has_alcohol` | LLM, false if not mentioned | Alcohol (3.5) |
+| `working_late` | LLM, false if not mentioned | Home-city dinner exception (3.4) |
+| `approved_by` | LLM, from approvals the user mentions | Pre-approvals (3.4, 4.1, 5.4, 7.1, 8.1, 9.1) |
+| `item_type` | LLM, for items with their own rule | Never-reimbursed items (4.3, 6.2, 8.2, 11), equipment (7.2), business class (4.1) |
 
 Categories: `meals, travel, lodging, client_entertainment, office_supplies, software, training, other`.
 
@@ -178,6 +183,8 @@ employee's expenses.
 | 2026-12-10 | Web client: React + Vite + prompt-kit, built to static files served by FastAPI | Ready-made chat, streaming and source components; still one service and one origin, so no CORS |
 | 2026-12-13 | The policy agent is a workflow: select context, then one structured answer call | The steps never vary, so code owns the flow: one LLM call per question, every step testable with fakes |
 | 2026-12-13 | Stuffing is the default policy context until the RAG eval decides | The policy is about 1,750 tokens; no retrieval misses and no embedding or re-rank calls per question |
+| 2026-12-15 | The policy check reads structured fields that the agent fills; code never reads the description | Keyword search misses other wording; the LLM turns words into fields, code decides. See ADR-0004 |
+| 2026-12-15 | The policy-check eval scores the rules and the agent's field filling separately | Rule results are free and exact; field filling needs paid calls and varied wording |
 | 2026-12-13 | An answer with an unsupported citation becomes "not covered"; the rejected id goes on the trace | Users never see an answer the cited text doesn't back; no retry until the eval shows failures happen |
 | 2026-12-13 | The policy agent uses stuffing; retrieval stays behind `POLICY_CONTEXT` | RAG eval: citations 0.98 against 0.85, faster and cheaper with a 96% cached prefix; see ADR-0003 |
 | 2026-12-13 | Answer correctness is judged by one Decisions API predicate, checked against hand labels first | Yes/no probability, no free text to parse; code still owns the pass/fail gates |
