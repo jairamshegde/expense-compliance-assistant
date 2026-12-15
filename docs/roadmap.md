@@ -379,7 +379,52 @@ explains the result and cites the section.
 **Goal:** a deployed web application with durable state, authentication, per-tier limits, and
 streaming replies.
 
-### M3.1 Persistence
+### M3.1 API and streaming
+
+- FastAPI app factory. Endpoints:
+  - `POST /chat` `{thread_id?, message}` and `POST /resume` `{thread_id, decision, reason?}`, both
+    returning Server-Sent Events
+  - `GET /health`
+- The graph runs with `astream(stream_mode=["updates", "messages"], subgraphs=True)`. The runtime
+  context carries `employee_id`, `tier` and `sid`.
+- Until M3.3 and M3.4, the API uses the JSON expense store, an in-memory checkpointer and one
+  fixed user from config.
+
+| Event | Payload |
+|---|---|
+| `route` | agents chosen |
+| `tool_call` | tool call id, name, args |
+| `tool_result` | tool call id, content |
+| `token` | text, from agent nodes only |
+| `citations` | section id, title and text for each cited section |
+| `interrupt` | expenses awaiting approval |
+| `limit` | which limit was reached |
+| `error` | user-safe message |
+| `done` | none |
+
+**Acceptance criteria**
+
+- Tests with a fake chat model check the event order for an add, and for a delete followed by
+  approve.
+
+### M3.2 Web client
+
+- `web/`: React, TypeScript and Vite, with prompt-kit chat components. `vite build` writes static
+  files that FastAPI serves, so there is still one service and one origin.
+- Chat with streaming tokens and a stop button; a "show agent steps" toggle for route and tool
+  lines.
+- Approve and reject buttons on `interrupt`, with an optional reason for a reject.
+- Citation chips under a policy answer, for example "§3.1 Meal limits". Hover shows a short
+  preview; a click opens the full section text, tables included.
+- New conversation.
+- Reads the SSE stream with `fetch` and `ReadableStream`.
+
+**Acceptance criteria**
+
+- A manual test script in the PR covers: add, delete with approve, delete with reject, stop
+  during a reply, a page reload during a pending approval, and opening a citation.
+
+### M3.3 Persistence
 
 - `docker-compose.yml`: Postgres 16 and Phoenix, for local development.
 - Migrations create these tables:
@@ -398,33 +443,7 @@ streaming replies.
 - Database integration tests, marked `db`, pass against compose Postgres.
 - A paused delete resumes correctly after the process restarts.
 
-### M3.2 API and streaming
-
-- FastAPI app factory. Endpoints:
-  - `POST /chat` `{thread_id?, message}` and `POST /resume` `{thread_id, decision, reason?}`, both
-    returning Server-Sent Events
-  - `GET /health`
-- The graph runs with `astream(stream_mode=["updates", "messages"], subgraphs=True)`. The runtime
-  context carries `employee_id`, `tier` and `sid`.
-
-| Event | Payload |
-|---|---|
-| `route` | agents chosen |
-| `tool_call` | name, args |
-| `tool_result` | content |
-| `token` | text, from agent nodes only |
-| `citations` | section id, title and text for each cited section |
-| `interrupt` | expenses awaiting approval |
-| `limit` | which limit was reached |
-| `error` | user-safe message |
-| `done` | none |
-
-**Acceptance criteria**
-
-- Tests with a fake chat model check the event order for an add, and for a delete followed by
-  approve.
-
-### M3.3 Authentication and tiers
+### M3.4 Authentication and tiers
 
 - `POST /auth/login`, rate-limited per IP address, and `POST /auth/logout`.
 - The JWT uses HS256 with the claims `sub`, `tier`, `employee_id`, `sid`, `ver`, `iat`, `exp`. It
@@ -435,6 +454,7 @@ streaming replies.
 - Thread ownership is checked on `/chat` and `/resume`. `POST /reset` gives the session a fresh
   sandbox.
 - The presenter tier can switch between two seed employees, to demonstrate data isolation.
+- Web client: login form, reset sandbox, and limit messages.
 
 Initial tier values, set in config and adjustable:
 
@@ -456,21 +476,7 @@ Initial tier values, set in config and adjustable:
 - each limit enforced
 - the login rate limit
 
-### M3.4 Web client
-
-- `web/`: React, TypeScript and Vite, with prompt-kit chat components. `vite build` writes static
-  files that FastAPI serves, so there is still one service and one origin.
-- Login form; chat with streaming tokens; a "show agent steps" toggle for route and tool lines.
-- Approve and reject buttons on `interrupt`, with an optional reason for a reject.
-- Citation chips under a policy answer, for example "§3.1 Meal limits". Hover shows a short
-  preview; a click opens the full section text, tables included.
-- New conversation, reset sandbox, and limit messages.
-- Reads the SSE stream with `fetch` and `ReadableStream`.
-
-**Acceptance criteria**
-
-- A manual test script in the PR covers: login, add, delete with approve, delete with reject,
-  limit reached, a page reload during a pending approval, and opening a citation.
+A manual test script in the PR covers login, reset sandbox and a limit reached in the web client.
 
 ### M3.5 Deployment
 
