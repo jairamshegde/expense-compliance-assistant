@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MoreHorizontal, Pencil, Settings, SquarePen, Trash2, LogOut } from 'lucide-react'
+import { LogOut, MoreHorizontal, Pencil, ReceiptText, Settings, SquarePen, Trash2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,7 +30,9 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
 } from '@/components/ui/sidebar'
+import { groupByDate } from '@/lib/groups'
 import { initials } from '@/lib/initials'
 import type { Profile, ThreadSummary } from '@/lib/types'
 
@@ -51,10 +53,17 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
 
   return (
     <Sidebar>
-      <SidebarHeader>
+      <SidebarHeader className="gap-3 px-3 pt-3">
+        <div className="flex h-9 items-center justify-between pl-2">
+          <div className="flex items-center gap-2 font-semibold">
+            <ReceiptText className="size-5" />
+            <span>Halden & Co</span>
+          </div>
+          <SidebarTrigger className="text-muted-foreground" />
+        </div>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={onNewChat}>
+            <SidebarMenuButton onClick={onNewChat} className="h-9">
               <SquarePen />
               <span>New chat</span>
             </SidebarMenuButton>
@@ -62,12 +71,13 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Chats</SidebarGroupLabel>
+      <SidebarContent className="px-1">
+        {groupByDate(threads).map((group) => (
+        <SidebarGroup key={group.label}>
+          <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {threads.map((thread) => (
+              {group.threads.map((thread) => (
                 <SidebarMenuItem key={thread.thread_id}>
                   {editing === thread.thread_id ? (
                     <RenameInput
@@ -83,6 +93,7 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
                         isActive={thread.thread_id === activeId}
                         onClick={() => onOpen(thread.thread_id)}
                         title={thread.title}
+                        className="h-9 font-normal"
                       >
                         <span>{thread.title}</span>
                       </SidebarMenuButton>
@@ -115,9 +126,10 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        ))}
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="border-sidebar-border border-t p-3">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
