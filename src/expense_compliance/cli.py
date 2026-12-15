@@ -3,40 +3,26 @@
 Run with `python -m expense_compliance.cli`.
 """
 
-import shutil
+import json
 import sys
 import uuid
 from collections.abc import Callable
-from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from openinference.instrumentation import using_session
 
 from expense_compliance.agents.expense.state import AgentContext
-from expense_compliance.agents.policy.factory import build_policy_agent
-from expense_compliance.config import DATA_DIR, get_settings
-from expense_compliance.db.employees import get_employee
-from expense_compliance.db.expenses import JsonExpenseRepository
-from expense_compliance.llm import make_chat_model
+from expense_compliance.api.events import stream_events
+from expense_compliance.config import get_settings
 from expense_compliance.observability import setup_tracing
-from expense_compliance.orchestration.router import make_router
-from expense_compliance.orchestration.supervisor import App, build_app
+from expense_compliance.orchestration.supervisor import App
+from expense_compliance.wiring import build_from_settings, seed_if_missing
 
-SEED_FILE = DATA_DIR / "seed" / "team_expenses.json"
 APPROVE = {"approve", "a", "yes", "y"}
 REJECT = {"reject", "r", "no", "n"}
-
-
-def seed_if_missing(path: Path, seed: Path = SEED_FILE) -> bool:
-    """Start a new store from the team seed data. Returns True if it copied the seed."""
-    if path.exists():
-        return False
-    path.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(seed, path)
-    return True
 
 
 def describe(expense: dict[str, Any]) -> str:
@@ -74,57 +60,31 @@ def show_approval_request(request: dict[str, Any]) -> None:
 def stream_run(app: App, run_input: Any, config: Any, context: AgentContext) -> Any:
     """Run until the graph ends or pauses. Returns the pause payload, or None."""
     paused = None
-    speaking = False
-    events = app.stream(
-        run_input,
-        config,
-        context=context,
-        stream_mode=["updates", "messages"],
-        subgraphs=True,
-    )
-    for event in events:
-        # With subgraphs and two modes, each event is (namespace, mode, data).
-        _namespace, mode, data = cast(tuple[Any, str, Any], event)
-        if mode == "messages":
-            chunk, metadata = data
-            if metadata.get("langgraph_node") == "assistant" and chunk.text:
-                if not speaking:
-                    print("assistant: ", end="", flush=True)
-                    speaking = True
-                print(chunk.text, end="", flush=True)
+    speaking = None  # The id of the reply being printed.
+    for name, payload in stream_events(app, run_input, config, context):
+        if name == "token":
+            if payload["id"] != speaking:
+                if speaking:
+                    print()
+                print("assistant: ", end="", flush=True)
+                speaking = payload["id"]
+            print(payload["text"], end="", flush=True)
             continue
         if speaking:
             print()
-            speaking = False
-        for node, update in data.items():
-            if node == "__interrupt__":
-                paused = update[0].value
-            elif not update:
-                continue
-            elif node == "supervisor":
-                if update.get("queue"):
-                    print(f"   route: {update['queue']}")
-                for message in update.get("messages", []):
-                    print(f"assistant: {message.text}")
-            elif node == "dispatch":
-                for message in update.get("messages", []):
-                    print(f"assistant: {message.text}")
-            elif node == "policy_agent":
-                for message in update["messages"]:
-                    print(f"assistant: {message.text}")
-                for citation in update["citations"]:
-                    print(f"   cited: {describe_citation(citation)}")
-            elif node == "expense_agent":
-                for citation in update.get("citations", []):
-                    print(f"   cited: {describe_citation(citation)}")
-            elif node == "assistant":
-                last = update["messages"][-1]
-                if isinstance(last, AIMessage):
-                    for call in last.tool_calls:
-                        print(f"   tool: {call['name']} {call['args']}")
-            elif node == "tools":
-                for message in update["messages"]:
-                    print(f"   result: {message.content}")
+            speaking = None
+        if name == "route":
+            print(f"   route: {payload['agents']}")
+        elif name == "tool_call":
+            print(f"   tool: {payload['name']} {payload['args']}")
+        elif name == "tool_result":
+            content = payload["content"]
+            print(f"   result: {content if isinstance(content, str) else json.dumps(content)}")
+        elif name == "citations":
+            for citation in payload["citations"]:
+                print(f"   cited: {describe_citation(citation)}")
+        elif name == "interrupt":
+            paused = payload
     if speaking:
         print()
     return paused
@@ -146,20 +106,14 @@ def new_conversation() -> Any:
 def main() -> None:
     try:
         settings = get_settings()
-        employee = get_employee(settings.current_employee_id)
-        agent_llm = make_chat_model(settings)
-        # Structured output: DeepSeek runs with thinking off for the router and policy answers.
-        structured_llm = make_chat_model(settings, for_routing=True)
-        router = make_router(structured_llm)
         tracing = setup_tracing(settings)
-        policy = build_policy_agent(settings, structured_llm)
+        app, context = build_from_settings(settings, InMemorySaver())
     except (RuntimeError, LookupError) as exc:
         sys.exit(f"Setup error: {exc}")
 
     if seed_if_missing(settings.expenses_file):
         print(f"   Created {settings.expenses_file} from the seed data.")
-    context = AgentContext(employee=employee, repo=JsonExpenseRepository(settings.expenses_file))
-    app = build_app(agent_llm, router, InMemorySaver(), policy)
+    employee = context.employee
     config = new_conversation()
 
     print(f"Halden & Co expense assistant, for {employee.name} ({employee.employee_id}).")
