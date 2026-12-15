@@ -14,8 +14,7 @@ from pydantic import ValidationError
 
 from expense_compliance.db.expenses import ExpenseRepository
 from expense_compliance.models import Approver, Category, Expense, ExpenseDraft, ItemType, Meal
-
-RECEIPT_REQUIRED_FROM = 25
+from expense_compliance.policy_rules import RECEIPT_REQUIRED_FROM
 
 Result = dict[str, Any]
 

@@ -1,0 +1,260 @@
+import datetime as dt
+from typing import Any
+
+import pytest
+
+from expense_compliance.models import ExpenseDraft
+from expense_compliance.policy_rules import (
+    Finding,
+    Rule,
+    alcohol_rule,
+    business_class_rule,
+    city_tier,
+    client_per_person_rule,
+    client_total_rule,
+    deadline_rule,
+    equipment_rule,
+    home_city_meal_rule,
+    hotel_extra_rule,
+    lodging_rule,
+    meal_limit_rule,
+    never_reimbursed_rule,
+    personal_subscription_rule,
+    receipt_rule,
+    software_approval_rule,
+    training_approval_rule,
+    travel_penalty_rule,
+)
+
+HOME = "Chicago"
+
+
+def draft(**overrides: Any) -> ExpenseDraft:
+    base: dict[str, Any] = {
+        "employee_id": "E1001",
+        "amount": 20,
+        "category": "travel",
+        "description": "taxi",
+        "date": dt.date(2026, 10, 1),
+        "city": "Denver",
+        "attendees": 1,
+        "has_receipt": True,
+        "submitted_on": dt.date(2026, 10, 5),
+    }
+    return ExpenseDraft(**(base | overrides))
+
+
+def run(rule: Rule, **overrides: Any) -> Finding | None:
+    return rule(draft(**overrides), HOME, [])
+
+
+def assert_finding(finding: Finding | None, section: str, verdict: str, limit: str) -> None:
+    assert finding is not None
+    assert finding.section == section
+    assert finding.verdict == verdict
+    assert limit in finding.message
+
+
+@pytest.mark.parametrize(
+    ("city", "tier"),
+    [("Tokyo", 1), (" new york ", 1), ("SAN FRANCISCO", 1), ("Denver", 2), ("NYC", 2)],
+)
+def test_city_tier(city: str, tier: int) -> None:
+    assert city_tier(city) == tier
+
+
+# 3.1 Meal limits
+
+
+def meal(**overrides: Any) -> dict[str, Any]:
+    return {"category": "meals", "meal": "lunch"} | overrides
+
+
+def test_meal_at_limit_passes() -> None:
+    assert run(meal_limit_rule, **meal(amount=25)) is None
+    assert run(meal_limit_rule, **meal(meal="dinner", amount=90, city="New York")) is None
+
+
+def test_meal_over_limit_is_a_violation() -> None:
+    assert_finding(run(meal_limit_rule, **meal(amount=25.01)), "3.1", "violation", "25")
+    assert_finding(
+        run(meal_limit_rule, **meal(meal="dinner", amount=90.01, city="New York")),
+        "3.1",
+        "violation",
+        "90",
+    )
+
+
+def test_meal_limit_is_per_person() -> None:
+    assert run(meal_limit_rule, **meal(meal="dinner", amount=180, attendees=3)) is None
+    assert_finding(
+        run(meal_limit_rule, **meal(meal="dinner", amount=180.03, attendees=3)),
+        "3.1",
+        "violation",
+        "60",
+    )
+
+
+# 3.4 Meals in the home city
+
+
+@pytest.mark.parametrize("city", ["Chicago", " chicago "])
+def test_home_city_meal_is_a_violation(city: str) -> None:
+    assert_finding(run(home_city_meal_rule, **meal(city=city)), "3.4", "violation", "home")
+
+
+def test_home_city_meal_exceptions() -> None:
+    late_dinner = meal(city=HOME, meal="dinner", working_late=True)
+    team_event = meal(city=HOME, approved_by="department_head")
+    assert run(home_city_meal_rule, **late_dinner) is None
+    assert run(home_city_meal_rule, **team_event) is None
+    assert run(home_city_meal_rule, category="client_entertainment", city=HOME) is None
+
+
+def test_working_late_only_excuses_dinner() -> None:
+    finding = run(home_city_meal_rule, **meal(city=HOME, working_late=True))
+    assert_finding(finding, "3.4", "violation", "home")
+
+
+# 3.5 Alcohol
+
+
+def test_alcohol_with_a_meal_is_a_violation() -> None:
+    assert_finding(run(alcohol_rule, **meal(has_alcohol=True)), "3.5", "violation", "lcohol")
+
+
+def test_alcohol_at_client_entertainment_passes() -> None:
+    assert run(alcohol_rule, category="client_entertainment", has_alcohol=True) is None
+
+
+# 4.1 Business class
+
+
+def test_business_class_needs_vp_approval() -> None:
+    flight = {"item_type": "business_class_flight", "amount": 1480}
+    assert_finding(run(business_class_rule, **flight), "4.1", "needs_approval", "VP")
+    assert run(business_class_rule, **flight, approved_by="vp") is None
+    assert_finding(
+        run(business_class_rule, **flight, approved_by="manager"), "4.1", "needs_approval", "VP"
+    )
+
+
+# Items never reimbursed
+
+
+@pytest.mark.parametrize(
+    ("rule", "item_type", "section"),
+    [
+        (travel_penalty_rule, "travel_penalty", "4.3"),
+        (hotel_extra_rule, "hotel_extra", "6.2"),
+        (personal_subscription_rule, "personal_subscription", "8.2"),
+        (never_reimbursed_rule, "gym_membership", "11"),
+        (never_reimbursed_rule, "gift_card", "11"),
+    ],
+)
+def test_never_reimbursed_items(rule: Rule, item_type: str, section: str) -> None:
+    finding = run(rule, item_type=item_type)
+    assert finding is not None
+    assert (finding.section, finding.verdict) == (section, "violation")
+    assert run(rule, item_type=None) is None
+
+
+# 5.2 and 5.4 Client entertainment
+
+
+def client(**overrides: Any) -> dict[str, Any]:
+    return {"category": "client_entertainment", "attendees": 2} | overrides
+
+
+def test_client_per_person_limit() -> None:
+    assert run(client_per_person_rule, **client(amount=240)) is None
+    assert_finding(run(client_per_person_rule, **client(amount=240.02)), "5.2", "violation", "120")
+    assert run(client_per_person_rule, **client(amount=300, city="New York")) is None
+
+
+def test_client_total_over_500_needs_director_approval() -> None:
+    assert run(client_total_rule, **client(amount=500, attendees=5)) is None
+    assert_finding(
+        run(client_total_rule, **client(amount=500.01, attendees=5)),
+        "5.4",
+        "needs_approval",
+        "500",
+    )
+    assert run(client_total_rule, **client(amount=600, attendees=5, approved_by="director")) is None
+
+
+# 6.1 Lodging
+
+
+def test_lodging_nightly_cap() -> None:
+    assert run(lodging_rule, category="lodging", amount=180) is None
+    assert_finding(run(lodging_rule, category="lodging", amount=180.01), "6.1", "violation", "180")
+    assert run(lodging_rule, category="lodging", amount=300, city="San Francisco") is None
+    assert_finding(
+        run(lodging_rule, category="lodging", amount=300.01, city="San Francisco"),
+        "6.1",
+        "violation",
+        "300",
+    )
+
+
+def test_hotel_extras_are_not_checked_against_the_nightly_cap() -> None:
+    assert run(lodging_rule, category="lodging", amount=250, item_type="hotel_extra") is None
+
+
+# 7.2 Equipment
+
+
+def test_equipment_over_300_is_a_violation() -> None:
+    office = {"category": "office_supplies"}
+    assert run(equipment_rule, **office, item_type="equipment", amount=300) is None
+    assert_finding(
+        run(equipment_rule, **office, item_type="equipment", amount=300.01),
+        "7.2",
+        "violation",
+        "300",
+    )
+    assert run(equipment_rule, **office, amount=400) is None
+
+
+# 8.1 Software, 9.1 Training
+
+
+def test_software_needs_it_approval() -> None:
+    assert_finding(run(software_approval_rule, category="software"), "8.1", "needs_approval", "IT")
+    assert run(software_approval_rule, category="software", approved_by="it") is None
+
+
+def test_training_over_500_needs_manager_approval() -> None:
+    assert run(training_approval_rule, category="training", amount=500) is None
+    assert_finding(
+        run(training_approval_rule, category="training", amount=500.01),
+        "9.1",
+        "needs_approval",
+        "500",
+    )
+    assert (
+        run(training_approval_rule, category="training", amount=650, approved_by="manager") is None
+    )
+
+
+# 10.1 Receipts, 10.2 Deadlines
+
+
+def test_receipt_rule() -> None:
+    assert run(receipt_rule, amount=24.99, has_receipt=False) is None
+    assert_finding(run(receipt_rule, amount=25, has_receipt=False), "10.1", "needs_approval", "25")
+    assert run(receipt_rule, amount=25, has_receipt=True) is None
+
+
+@pytest.mark.parametrize(
+    ("days", "verdict"),
+    [(30, None), (31, "needs_approval"), (60, "needs_approval"), (61, "violation"), (-1, None)],
+)
+def test_deadline_rule(days: int, verdict: str | None) -> None:
+    spent = dt.date(2026, 9, 1)
+    finding = run(deadline_rule, date=spent, submitted_on=spent + dt.timedelta(days=days))
+    if verdict is None:
+        assert finding is None
+    else:
+        assert_finding(finding, "10.2", verdict, str(days))
