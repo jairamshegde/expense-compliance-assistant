@@ -18,7 +18,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from openinference.instrumentation import using_session
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from expense_compliance.agents.expense.state import AgentContext, ApprovalDecision
 from expense_compliance.api.events import astream_events
@@ -33,11 +33,18 @@ ERROR_MESSAGE = "Something went wrong. Please try again."
 
 
 class ChatRequest(BaseModel):
+    # The example starts a conversation: an example thread_id would join every try to one.
+    model_config = ConfigDict(json_schema_extra={"examples": [{"message": "Add 4 for coffee"}]})
+
     thread_id: str | None = None  # Leave empty to start a conversation.
     message: str = Field(min_length=1)
 
 
 class ResumeRequest(ApprovalDecision):
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"thread_id": "from X-Thread-Id", "decision": "approve"}]}
+    )
+
     thread_id: str
 
 
