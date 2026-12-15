@@ -196,6 +196,7 @@ def add_dinner() -> AIMessage:
         "description": "dinner",
         "meal": "dinner",
         "has_receipt": True,
+        "working_late": False,
     }
     return AIMessage("", tool_calls=[{"name": "add_expense", "args": args, "id": "c1"}])
 

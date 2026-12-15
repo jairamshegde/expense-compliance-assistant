@@ -61,6 +61,8 @@ python -m evals.run routing     # supervisor routing, real LLM
 python -m evals.run retrieval   # policy search configurations
 python -m evals.run rag         # policy answers: whole policy against retrieval
 python -m evals.run judge       # answer judge against hand labels
+python -m evals.run policy_checks            # policy rules on the seed expenses, no LLM calls
+python -m evals.run policy_checks --fields   # plus the fields the agent fills, real LLM
 ```
 
 Evals call paid APIs and vary between runs. Results are written to `evals/.out/`; the decisions

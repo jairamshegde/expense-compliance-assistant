@@ -4,6 +4,7 @@
     python -m evals.run retrieval    see evals/retrieval.py
     python -m evals.run rag          see evals/rag.py
     python -m evals.run judge        see evals/judge.py
+    python -m evals.run policy_checks    see evals/policy_checks.py
 
 Prints a pass/fail line per case and the score, writes a JSON summary to evals/.out/, and
 exits non-zero when the score is below the target.
@@ -109,19 +110,29 @@ def run_suite(router: Router, cases: list[Case], out_dir: Path, meta: dict[str, 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.run")
-    parser.add_argument("suite", choices=["routing", "retrieval", "rag", "judge"])
+    parser.add_argument("suite", choices=["routing", "retrieval", "rag", "judge", "policy_checks"])
     parser.add_argument("--rerank", action="store_true", help="retrieval: also re-rank")
     parser.add_argument("--chunkings", help="retrieval: comma-separated chunkings to run")
     parser.add_argument(
         "--strategies", default="stuffing,retrieval", help="rag: comma-separated strategies"
     )
     parser.add_argument("--no-judge", action="store_true", help="rag: code-graded checks only")
-    parser.add_argument("--cases", help="rag: comma-separated case id prefixes, such as rmt-")
+    parser.add_argument(
+        "--cases", help="rag, policy_checks: comma-separated case id prefixes, such as rmt-"
+    )
     parser.add_argument("--rejudge", type=Path, help="rag: judge the answers in this run file")
     parser.add_argument(
-        "--prices", help="rag: USD per million tokens for input,cached,output, for cost"
+        "--prices",
+        help="rag, policy_checks: USD per million tokens for input,cached,output, for cost",
+    )
+    parser.add_argument(
+        "--fields", action="store_true", help="policy_checks: also the agent's fields (paid)"
     )
     args = parser.parse_args(argv)
+    prices = tuple(float(p) for p in args.prices.split(",")) if args.prices else None
+    if prices is not None and len(prices) != 3:
+        parser.error("--prices needs three numbers: input,cached,output")
+    cases = args.cases.split(",") if args.cases else None
     if args.suite == "rag":
         from evals.rag import STRATEGIES
         from evals.rag import run as run_rag
@@ -130,15 +141,15 @@ def main(argv: list[str] | None = None) -> int:
         unknown = set(strategies) - set(STRATEGIES)
         if unknown:
             parser.error(f"unknown strategies {sorted(unknown)}; use {', '.join(STRATEGIES)}")
-        prices = tuple(float(p) for p in args.prices.split(",")) if args.prices else None
-        if prices is not None and len(prices) != 3:
-            parser.error("--prices needs three numbers: input,cached,output")
         if args.rejudge:
             from evals.rag import rejudge
 
             return rejudge(args.rejudge, prices)
-        cases = args.cases.split(",") if args.cases else None
         return run_rag(strategies, with_judge=not args.no_judge, prices=prices, case_prefixes=cases)
+    if args.suite == "policy_checks":
+        from evals.policy_checks import run as run_policy_checks
+
+        return run_policy_checks(args.fields, prices, cases)
     if args.suite == "judge":
         from evals.judge import DecisionsJudge, check_agreement
 

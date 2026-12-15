@@ -39,7 +39,9 @@ The LLM turns the user's words into fields, and code checks the fields.
 
 `add_expense` rejects a `meals` expense without `meal`, and tells the model to ask the user. This
 follows the receipt rule: when a missing fact changes the check, the tool asks instead of
-guessing.
+guessing. For the same reason it rejects a dinner in the home city until the model passes
+`working_late`, true or false, unless the department head approved it. There is no update tool, so
+a home-city dinner saved without the question can't be corrected later.
 
 **Rules.** `policy_rules.py` has one function per rule. Each takes the new expense, the employee
 and the employee's expenses saved before it, and returns a list of findings. A finding has a
@@ -105,6 +107,18 @@ are reported next to them, but do not gate.
 
 The seed records get the new fields once, checked by hand. The rules part then measures the rules
 given correct fields; the second part measures how well the agent fills those fields.
+
+**Results** (one run each, `gpt-6-luna`, 2026-12-15). Rules: recall 33/33, precision 33/33, and
+all 33 warnings cite the labelled sections. Fields, 26 cases and 140 fields, before and after the
+home-city dinner question:
+
+| | Fields correct | Cases with every field right | Replies naming the expected sections | Cost |
+|---|---|---|---|---|
+| Without the question | 99.3% | 25/26 | 16/16 | $0.0045 |
+| With the question | 100% | 26/26 | 16/16 | $0.0047 |
+
+Without it, the agent saved a Chicago dinner without asking about working late, and the reply
+cited 3.4 for a dinner that may have been payable.
 
 ## Consequences
 

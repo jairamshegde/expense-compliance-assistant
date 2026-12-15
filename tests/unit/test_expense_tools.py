@@ -69,6 +69,40 @@ def test_meal_not_needed_outside_meals(repo: JsonExpenseRepository) -> None:
     assert "added" in add(ctx(repo), category="travel", meal=None)
 
 
+@pytest.mark.parametrize("city", [None, "chicago "])
+def test_home_city_dinner_without_working_late_answer_is_rejected(
+    repo: JsonExpenseRepository, city: str | None
+) -> None:
+    result = add(ctx(repo), meal="dinner", city=city)
+
+    assert "worked late" in result["error"]
+    assert repo.for_employee("E1001") == []
+
+
+@pytest.mark.parametrize("working_late", [True, False])
+def test_home_city_dinner_with_working_late_answer_is_accepted(
+    repo: JsonExpenseRepository, working_late: bool
+) -> None:
+    result = add(ctx(repo), meal="dinner", working_late=working_late)
+
+    assert result["added"]["working_late"] is working_late
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"meal": "dinner", "city": "Denver"},
+        {"meal": "lunch"},
+        {"meal": "dinner", "approved_by": "department_head"},
+        {"meal": "dinner", "category": "client_entertainment"},
+    ],
+)
+def test_working_late_answer_not_needed_elsewhere(
+    repo: JsonExpenseRepository, args: dict[str, Any]
+) -> None:
+    assert add(ctx(repo), **args)["added"]["working_late"] is False
+
+
 def test_policy_fields_are_saved(repo: JsonExpenseRepository) -> None:
     dinner = add(
         ctx(repo),
