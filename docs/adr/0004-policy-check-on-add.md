@@ -108,6 +108,18 @@ are reported next to them, but do not gate.
 The seed records get the new fields once, checked by hand. The rules part then measures the rules
 given correct fields; the second part measures how well the agent fills those fields.
 
+**Results** (one run each, `gpt-6-luna`, 2026-12-15). Rules: recall 33/33, precision 33/33, and
+all 33 warnings cite the labelled sections. Fields, 26 cases and 140 fields, before and after the
+home-city dinner question:
+
+| | Fields correct | Cases with every field right | Replies naming the expected sections | Cost |
+|---|---|---|---|---|
+| Without the question | 99.3% | 25/26 | 16/16 | $0.0045 |
+| With the question | 100% | 26/26 | 16/16 | $0.0047 |
+
+Without it, the agent saved a Chicago dinner without asking about working late, and the reply
+cited 3.4 for a dinner that may have been payable.
+
 ## Consequences
 
 - **The agent's field filling becomes the weak point.** A missed `meal` or `item_type` hides a
