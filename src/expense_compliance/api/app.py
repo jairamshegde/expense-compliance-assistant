@@ -75,7 +75,7 @@ def create_app(graph: App | None = None, context: AgentContext | None = None) ->
         if not await _pending(app_graph, request.thread_id):
             raise HTTPException(409, "Nothing in this conversation is waiting for approval.")
         decision = ApprovalDecision(decision=request.decision, reason=request.reason)
-        run_input = Command(resume=decision.model_dump())
+        run_input: Command[Any] = Command(resume=decision.model_dump())
         return _stream(app_graph, run_input, request.thread_id, run_context)
 
     @api.get("/threads/{thread_id}")

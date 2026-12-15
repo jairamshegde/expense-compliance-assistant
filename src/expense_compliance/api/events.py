@@ -20,12 +20,13 @@ from collections.abc import AsyncIterator, Iterator
 from typing import Any, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from langgraph.types import StreamMode
 
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.orchestration.supervisor import App
 
 Event = tuple[str, dict[str, Any]]
-STREAM_MODES = ["updates", "messages"]
+STREAM_MODES: list[StreamMode] = ["updates", "messages"]
 
 
 def to_events(item: Any) -> list[Event]:
