@@ -114,6 +114,9 @@ def stream_run(app: App, run_input: Any, config: Any, context: AgentContext) -> 
                     print(f"assistant: {message.text}")
                 for citation in update["citations"]:
                     print(f"   cited: {describe_citation(citation)}")
+            elif node == "expense_agent":
+                for citation in update.get("citations", []):
+                    print(f"   cited: {describe_citation(citation)}")
             elif node == "assistant":
                 last = update["messages"][-1]
                 if isinstance(last, AIMessage):

@@ -185,6 +185,7 @@ employee's expenses.
 | 2026-12-13 | Stuffing is the default policy context until the RAG eval decides | The policy is about 1,750 tokens; no retrieval misses and no embedding or re-rank calls per question |
 | 2026-12-15 | The policy check reads structured fields that the agent fills; code never reads the description | Keyword search misses other wording; the LLM turns words into fields, code decides. See ADR-0004 |
 | 2026-12-15 | The policy-check eval scores the rules and the agent's field filling separately | Rule results are free and exact; field filling needs paid calls and varied wording |
+| 2026-12-15 | Policy check findings are shown with code-written citations, like policy answers | The section shown can't depend on the model's wording |
 | 2026-12-13 | An answer with an unsupported citation becomes "not covered"; the rejected id goes on the trace | Users never see an answer the cited text doesn't back; no retry until the eval shows failures happen |
 | 2026-12-13 | The policy agent uses stuffing; retrieval stays behind `POLICY_CONTEXT` | RAG eval: citations 0.98 against 0.85, faster and cheaper with a 96% cached prefix; see ADR-0003 |
 | 2026-12-13 | Answer correctness is judged by one Decisions API predicate, checked against hand labels first | Yes/no probability, no free text to parse; code still owns the pass/fail gates |

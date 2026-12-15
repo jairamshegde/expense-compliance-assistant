@@ -4,7 +4,7 @@ checkpointer, as it is in the application."""
 import json
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Annotated, Any, TypedDict
+from typing import Annotated, Any, NotRequired, TypedDict
 
 import pytest
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
@@ -18,6 +18,7 @@ from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.db.employees import get_employee
 from expense_compliance.db.expenses import JsonExpenseRepository
 from expense_compliance.models import Expense, ExpenseDraft
+from expense_compliance.retrieval.chunking import load_policy
 from tests.integration.fakes import FakeToolModel
 
 
@@ -38,6 +39,7 @@ class CountingRepository(JsonExpenseRepository):
 
 class ParentState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
+    citations: NotRequired[list[dict[str, str]]]
 
 
 def call(name: str, args: dict[str, Any], call_id: str = "c1") -> dict[str, Any]:
@@ -256,3 +258,45 @@ def test_bad_tool_calls_return_errors_and_the_run_continues(
     assert expected in result["error"]
     assert out["messages"][-1].content == "Sorry."
     assert repo.for_employee("E1001") == []
+
+
+# Policy check citations
+
+SECTIONS = load_policy().sections
+
+
+def add_call(call_id: str = "c1", **args: Any) -> dict[str, Any]:
+    base = {"amount": 18, "category": "meals", "description": "lunch", "meal": "lunch"}
+    return call("add_expense", base | args, call_id)
+
+
+def test_add_over_a_limit_cites_the_section(repo: CountingRepository) -> None:
+    dinner = add_call(amount=72, description="dinner", meal="dinner", has_receipt=True)
+    harness = Harness(repo, [AIMessage("", tool_calls=[dinner]), AIMessage("Saved.")])
+
+    out = harness.say("Add 72 for dinner")
+
+    result = json.loads(tool_messages(out)[0].text)
+    assert result["policy_check"]["findings"][0]["section"] == "3.4"
+    assert out["citations"] == [
+        {"section_id": "3.4", "title": SECTIONS["3.4"].title, "text": SECTIONS["3.4"].text}
+    ]
+
+
+def test_two_adds_cite_each_section_once(repo: CountingRepository) -> None:
+    calls = [add_call("c1"), add_call("c2", amount=19)]
+    harness = Harness(repo, [AIMessage("", tool_calls=calls), AIMessage("Saved both.")])
+
+    out = harness.say("Add two lunches")
+
+    assert [c["section_id"] for c in out["citations"]] == ["3.4"]
+
+
+def test_compliant_add_has_no_citations(repo: CountingRepository) -> None:
+    harness = Harness(
+        repo, [AIMessage("", tool_calls=[add_call(city="Denver")]), AIMessage("Saved.")]
+    )
+
+    out = harness.say("Add 18 for lunch in Denver")
+
+    assert out.get("citations", []) == []

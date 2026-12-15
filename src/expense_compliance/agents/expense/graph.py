@@ -25,6 +25,7 @@ from expense_compliance.agents.expense.state import AgentContext, ApprovalDecisi
 from expense_compliance.tools.expense_tools import (
     EXPENSE_TOOLS,
     ToolContext,
+    add_expense,
     delete_expenses,
     describe_validation_error,
     public_record,
@@ -68,7 +69,35 @@ def _tools(state: ExpenseState, runtime: Runtime[AgentContext]) -> dict[str, Any
         repo=runtime.context.repo,
         today=dt.date.today(),
     )
-    return {"messages": [_run(call, ctx, decision) for call in calls]}
+    messages = [_run(call, ctx, decision) for call in calls]
+    update: dict[str, Any] = {"messages": messages}
+    citations = _check_citations(state.get("citations", []), messages)
+    if citations != state.get("citations", []):
+        update["citations"] = citations
+    return update
+
+
+def _check_citations(
+    citations: list[dict[str, str]], messages: list[ToolMessage]
+) -> list[dict[str, str]]:
+    """Adds the sections cited by add_expense policy checks, each section once."""
+    cited = list(citations)
+    seen = {c["section_id"] for c in cited}
+    for message in messages:
+        if message.name != add_expense.name:
+            continue
+        result = json.loads(message.text)
+        for finding in result.get("policy_check", {}).get("findings", []):
+            if finding["section"] not in seen:
+                seen.add(finding["section"])
+                cited.append(
+                    {
+                        "section_id": finding["section"],
+                        "title": finding["title"],
+                        "text": finding["text"],
+                    }
+                )
+    return cited
 
 
 def _tool_calls(state: ExpenseState) -> list[ToolCall]:
