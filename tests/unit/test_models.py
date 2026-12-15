@@ -59,3 +59,21 @@ def test_new_policy_fields_default_when_missing() -> None:
     assert expense.working_late is False
     assert expense.approved_by is None
     assert expense.item_type is None
+
+
+def _seed(name: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = json.loads((DATA_DIR / "seed" / name).read_text())
+    return rows
+
+
+def test_every_seed_meal_says_which_meal() -> None:
+    meals = [row for row in _seed("team_expenses.json") if row["category"] == "meals"]
+
+    assert meals
+    assert all(row.get("meal") in {"breakfast", "lunch", "dinner"} for row in meals)
+
+
+def test_e1001_seed_matches_team_seed() -> None:
+    team = [row for row in _seed("team_expenses.json") if row["employee_id"] == "E1001"]
+
+    assert _seed("expenses_e1001.json") == team

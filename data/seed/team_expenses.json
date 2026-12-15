@@ -9,7 +9,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-05"
+    "submitted_on": "2026-08-05",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 2,
@@ -21,7 +26,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 3,
@@ -33,7 +43,12 @@
     "city": "Toronto",
     "attendees": 2,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 4,
@@ -45,7 +60,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 5,
@@ -57,7 +77,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 6,
@@ -69,7 +94,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 7,
@@ -81,7 +111,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-09"
+    "submitted_on": "2026-08-09",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 8,
@@ -93,7 +128,12 @@
     "city": "Toronto",
     "attendees": 2,
     "has_receipt": true,
-    "submitted_on": "2026-08-09"
+    "submitted_on": "2026-08-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 9,
@@ -105,7 +145,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-09"
+    "submitted_on": "2026-08-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 10,
@@ -117,7 +162,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-09"
+    "submitted_on": "2026-08-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 11,
@@ -129,7 +179,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-09"
+    "submitted_on": "2026-08-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 12,
@@ -141,7 +196,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 13,
@@ -153,7 +213,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 14,
@@ -165,7 +230,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 15,
@@ -177,7 +247,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 16,
@@ -189,7 +264,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-09"
+    "submitted_on": "2026-08-09",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 17,
@@ -201,7 +281,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-09"
+    "submitted_on": "2026-08-09",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 18,
@@ -213,7 +298,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 19,
@@ -225,7 +315,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-09"
+    "submitted_on": "2026-08-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 20,
@@ -237,7 +332,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 21,
@@ -249,7 +349,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 22,
@@ -261,7 +366,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 23,
@@ -273,7 +383,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 24,
@@ -285,7 +400,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-12"
+    "submitted_on": "2026-08-12",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 25,
@@ -297,7 +417,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 26,
@@ -309,7 +434,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 27,
@@ -321,7 +451,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-15"
+    "submitted_on": "2026-08-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 28,
@@ -333,7 +468,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 29,
@@ -345,7 +485,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-14"
+    "submitted_on": "2026-08-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 30,
@@ -357,7 +502,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-18"
+    "submitted_on": "2026-08-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 31,
@@ -369,7 +519,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 32,
@@ -381,7 +536,12 @@
     "city": "New York",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 33,
@@ -393,7 +553,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 34,
@@ -405,7 +570,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 35,
@@ -417,7 +587,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 36,
@@ -429,7 +604,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-24"
+    "submitted_on": "2026-08-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 37,
@@ -441,7 +621,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 38,
@@ -453,7 +638,12 @@
     "city": "Denver",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 39,
@@ -465,7 +655,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 40,
@@ -477,7 +672,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 41,
@@ -489,7 +689,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 42,
@@ -501,7 +706,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 43,
@@ -513,7 +723,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 44,
@@ -525,7 +740,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 45,
@@ -537,7 +757,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 46,
@@ -549,7 +774,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 47,
@@ -561,7 +791,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 48,
@@ -573,7 +808,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 49,
@@ -585,7 +825,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 50,
@@ -597,7 +842,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 51,
@@ -609,7 +859,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 52,
@@ -621,7 +876,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 53,
@@ -633,7 +893,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 54,
@@ -645,7 +910,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 55,
@@ -657,7 +927,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 56,
@@ -669,7 +944,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-19"
+    "submitted_on": "2026-08-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 57,
@@ -681,7 +961,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 58,
@@ -693,7 +978,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 59,
@@ -705,7 +995,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 60,
@@ -717,7 +1012,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 61,
@@ -729,7 +1029,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-25"
+    "submitted_on": "2026-08-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 62,
@@ -741,7 +1046,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-08-26"
+    "submitted_on": "2026-08-26",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 63,
@@ -753,7 +1063,12 @@
     "city": "Boston",
     "attendees": 4,
     "has_receipt": true,
-    "submitted_on": "2026-08-26"
+    "submitted_on": "2026-08-26",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 64,
@@ -765,7 +1080,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-26"
+    "submitted_on": "2026-08-26",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 65,
@@ -777,7 +1097,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-26"
+    "submitted_on": "2026-08-26",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 66,
@@ -789,7 +1114,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-26"
+    "submitted_on": "2026-08-26",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 67,
@@ -801,7 +1131,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-22"
+    "submitted_on": "2026-08-22",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 68,
@@ -813,7 +1148,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-30"
+    "submitted_on": "2026-08-30",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 69,
@@ -825,7 +1165,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-26"
+    "submitted_on": "2026-08-26",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 70,
@@ -837,7 +1182,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-08-26"
+    "submitted_on": "2026-08-26",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 71,
@@ -849,7 +1199,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-26"
+    "submitted_on": "2026-08-26",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 72,
@@ -861,7 +1216,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-29"
+    "submitted_on": "2026-08-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 73,
@@ -873,7 +1233,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-23"
+    "submitted_on": "2026-08-23",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 74,
@@ -885,7 +1250,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-02"
+    "submitted_on": "2026-09-02",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 75,
@@ -897,7 +1267,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-08-31"
+    "submitted_on": "2026-08-31",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 76,
@@ -909,7 +1284,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-15"
+    "submitted_on": "2026-10-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 77,
@@ -921,7 +1301,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-16"
+    "submitted_on": "2026-10-16",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 78,
@@ -933,7 +1318,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 79,
@@ -945,7 +1335,12 @@
     "city": "Denver",
     "attendees": 4,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 80,
@@ -957,7 +1352,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 81,
@@ -969,7 +1369,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 82,
@@ -981,7 +1386,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 83,
@@ -993,7 +1403,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-12"
+    "submitted_on": "2026-09-12",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 84,
@@ -1005,7 +1420,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 85,
@@ -1017,7 +1437,12 @@
     "city": "Boston",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 86,
@@ -1029,7 +1454,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 87,
@@ -1041,7 +1471,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 88,
@@ -1053,7 +1488,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 89,
@@ -1065,7 +1505,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 90,
@@ -1077,7 +1522,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 91,
@@ -1089,7 +1539,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 92,
@@ -1101,7 +1556,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 93,
@@ -1113,7 +1573,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 94,
@@ -1125,7 +1590,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 95,
@@ -1137,7 +1607,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 96,
@@ -1149,7 +1624,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 97,
@@ -1161,7 +1641,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 98,
@@ -1173,7 +1658,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 99,
@@ -1185,7 +1675,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 100,
@@ -1197,7 +1692,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 101,
@@ -1209,7 +1709,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 102,
@@ -1221,7 +1726,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 103,
@@ -1233,7 +1743,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 104,
@@ -1245,7 +1760,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 105,
@@ -1257,7 +1777,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 106,
@@ -1269,7 +1794,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 107,
@@ -1281,7 +1811,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 108,
@@ -1293,7 +1828,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-05"
+    "submitted_on": "2026-09-05",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 109,
@@ -1305,7 +1845,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 110,
@@ -1317,7 +1862,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 111,
@@ -1329,7 +1879,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 112,
@@ -1341,7 +1896,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 113,
@@ -1353,7 +1913,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-08"
+    "submitted_on": "2026-09-08",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 114,
@@ -1365,7 +1930,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 115,
@@ -1377,7 +1947,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 116,
@@ -1389,7 +1964,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 117,
@@ -1401,7 +1981,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 118,
@@ -1413,7 +1998,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 119,
@@ -1425,7 +2015,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-18"
+    "submitted_on": "2026-09-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 120,
@@ -1437,7 +2032,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 121,
@@ -1449,7 +2049,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 122,
@@ -1461,7 +2066,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 123,
@@ -1473,7 +2083,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 124,
@@ -1485,7 +2100,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 125,
@@ -1497,7 +2117,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 126,
@@ -1509,7 +2134,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 127,
@@ -1521,7 +2151,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 128,
@@ -1533,7 +2168,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 129,
@@ -1545,7 +2185,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 130,
@@ -1557,7 +2202,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-10"
+    "submitted_on": "2026-09-10",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 131,
@@ -1569,7 +2219,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-09"
+    "submitted_on": "2026-09-09",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 132,
@@ -1581,7 +2236,12 @@
     "city": "Seattle",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-20"
+    "submitted_on": "2026-09-20",
+    "meal": "lunch",
+    "has_alcohol": true,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 133,
@@ -1593,7 +2253,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 134,
@@ -1605,7 +2270,12 @@
     "city": "Denver",
     "attendees": 4,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 135,
@@ -1617,7 +2287,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 136,
@@ -1629,7 +2304,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 137,
@@ -1641,7 +2321,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 138,
@@ -1653,7 +2338,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 139,
@@ -1665,7 +2355,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 140,
@@ -1677,7 +2372,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 141,
@@ -1689,7 +2389,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 142,
@@ -1701,7 +2406,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 143,
@@ -1713,7 +2423,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 144,
@@ -1725,7 +2440,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 145,
@@ -1737,7 +2457,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-14"
+    "submitted_on": "2026-09-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 146,
@@ -1749,7 +2474,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-19"
+    "submitted_on": "2026-09-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 147,
@@ -1761,7 +2491,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 148,
@@ -1773,7 +2508,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 149,
@@ -1785,7 +2525,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 150,
@@ -1797,7 +2542,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 151,
@@ -1809,7 +2559,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 152,
@@ -1821,7 +2576,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 153,
@@ -1833,7 +2593,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 154,
@@ -1845,7 +2610,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-13"
+    "submitted_on": "2026-09-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 155,
@@ -1857,7 +2627,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 156,
@@ -1869,7 +2644,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 157,
@@ -1881,7 +2661,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 158,
@@ -1893,7 +2678,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 159,
@@ -1905,7 +2695,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 160,
@@ -1917,7 +2712,12 @@
     "city": "Boston",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 161,
@@ -1929,7 +2729,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 162,
@@ -1941,7 +2746,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 163,
@@ -1953,7 +2763,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 164,
@@ -1965,7 +2780,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 165,
@@ -1977,7 +2797,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 166,
@@ -1989,7 +2814,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 167,
@@ -2001,7 +2831,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 168,
@@ -2013,7 +2848,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 169,
@@ -2025,7 +2865,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 170,
@@ -2037,7 +2882,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 171,
@@ -2049,7 +2899,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 172,
@@ -2061,7 +2916,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 173,
@@ -2073,7 +2933,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-19"
+    "submitted_on": "2026-09-19",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 174,
@@ -2085,7 +2950,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 175,
@@ -2097,7 +2967,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 176,
@@ -2109,7 +2984,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-15"
+    "submitted_on": "2026-09-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 177,
@@ -2121,7 +3001,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 178,
@@ -2133,7 +3018,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 179,
@@ -2145,7 +3035,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 180,
@@ -2157,7 +3052,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 181,
@@ -2169,7 +3069,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 182,
@@ -2181,7 +3086,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 183,
@@ -2193,7 +3103,12 @@
     "city": "Memphis",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-22"
+    "submitted_on": "2026-09-22",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 184,
@@ -2205,7 +3120,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-20"
+    "submitted_on": "2026-09-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 185,
@@ -2217,7 +3137,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 186,
@@ -2229,7 +3154,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 187,
@@ -2241,7 +3171,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 188,
@@ -2253,7 +3188,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 189,
@@ -2265,7 +3205,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 190,
@@ -2277,7 +3222,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 191,
@@ -2289,7 +3239,12 @@
     "city": "Louisville",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 192,
@@ -2301,7 +3256,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-16"
+    "submitted_on": "2026-09-16",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 193,
@@ -2313,7 +3273,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-24"
+    "submitted_on": "2026-09-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 194,
@@ -2325,7 +3290,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 195,
@@ -2337,7 +3307,12 @@
     "city": "San Francisco",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 196,
@@ -2349,7 +3324,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 197,
@@ -2361,7 +3341,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 198,
@@ -2373,7 +3358,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 199,
@@ -2385,7 +3375,12 @@
     "city": "Austin",
     "attendees": 4,
     "has_receipt": true,
-    "submitted_on": "2026-09-20"
+    "submitted_on": "2026-09-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "department_head",
+    "item_type": null
   },
   {
     "id": 200,
@@ -2397,7 +3392,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 201,
@@ -2409,7 +3409,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 202,
@@ -2421,7 +3426,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 203,
@@ -2433,7 +3443,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 204,
@@ -2445,7 +3460,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 205,
@@ -2457,7 +3477,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 206,
@@ -2469,7 +3494,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 207,
@@ -2481,7 +3511,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 208,
@@ -2493,7 +3528,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 209,
@@ -2505,7 +3545,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 210,
@@ -2517,7 +3562,12 @@
     "city": "Singapore",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "vp",
+    "item_type": "business_class_flight"
   },
   {
     "id": 211,
@@ -2529,7 +3579,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-29"
+    "submitted_on": "2026-09-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 212,
@@ -2541,7 +3596,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-04"
+    "submitted_on": "2026-10-04",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 213,
@@ -2553,7 +3613,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-09-27"
+    "submitted_on": "2026-09-27",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 214,
@@ -2565,7 +3630,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-05"
+    "submitted_on": "2026-10-05",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 215,
@@ -2577,7 +3647,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-04"
+    "submitted_on": "2026-10-04",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 216,
@@ -2589,7 +3664,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-08"
+    "submitted_on": "2026-10-08",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": true,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 217,
@@ -2601,7 +3681,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-07"
+    "submitted_on": "2026-10-07",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": true,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 218,
@@ -2613,7 +3698,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-12"
+    "submitted_on": "2026-10-12",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": "gym_membership"
   },
   {
     "id": 219,
@@ -2625,7 +3715,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-07"
+    "submitted_on": "2026-10-07",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 220,
@@ -2637,7 +3732,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-12"
+    "submitted_on": "2026-10-12",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 221,
@@ -2649,7 +3749,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-13"
+    "submitted_on": "2026-10-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": "personal_subscription"
   },
   {
     "id": 222,
@@ -2661,7 +3766,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-13"
+    "submitted_on": "2026-10-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 223,
@@ -2673,7 +3783,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-08"
+    "submitted_on": "2026-10-08",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 224,
@@ -2685,7 +3800,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-13"
+    "submitted_on": "2026-10-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 225,
@@ -2697,7 +3817,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-16"
+    "submitted_on": "2026-10-16",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 226,
@@ -2709,7 +3834,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-14"
+    "submitted_on": "2026-10-14",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 227,
@@ -2721,7 +3851,12 @@
     "city": "New York",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 228,
@@ -2733,7 +3868,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-13"
+    "submitted_on": "2026-10-13",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 229,
@@ -2745,7 +3885,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-19"
+    "submitted_on": "2026-10-19",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 230,
@@ -2757,7 +3902,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-09"
+    "submitted_on": "2026-10-09",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 231,
@@ -2769,7 +3919,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 232,
@@ -2781,7 +3936,12 @@
     "city": "Toronto",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 233,
@@ -2793,7 +3953,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 234,
@@ -2805,7 +3970,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 235,
@@ -2817,7 +3987,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 236,
@@ -2829,7 +4004,12 @@
     "city": "Dallas",
     "attendees": 4,
     "has_receipt": true,
-    "submitted_on": "2026-10-14"
+    "submitted_on": "2026-10-14",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 237,
@@ -2841,7 +4021,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-12"
+    "submitted_on": "2026-10-12",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 238,
@@ -2853,7 +4038,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 239,
@@ -2865,7 +4055,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 240,
@@ -2877,7 +4072,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 241,
@@ -2889,7 +4089,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 242,
@@ -2901,7 +4106,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 243,
@@ -2913,7 +4123,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 244,
@@ -2925,7 +4140,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 245,
@@ -2937,7 +4157,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 246,
@@ -2949,7 +4174,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 247,
@@ -2961,7 +4191,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 248,
@@ -2973,7 +4208,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 249,
@@ -2985,7 +4225,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 250,
@@ -2997,7 +4242,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 251,
@@ -3009,7 +4259,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 252,
@@ -3021,7 +4276,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 253,
@@ -3033,7 +4293,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 254,
@@ -3045,7 +4310,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 255,
@@ -3057,7 +4327,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 256,
@@ -3069,7 +4344,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 257,
@@ -3081,7 +4361,12 @@
     "city": "San Francisco",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 258,
@@ -3093,7 +4378,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 259,
@@ -3105,7 +4395,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 260,
@@ -3117,7 +4412,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 261,
@@ -3129,7 +4429,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 262,
@@ -3141,7 +4446,12 @@
     "city": "New York",
     "attendees": 2,
     "has_receipt": true,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 263,
@@ -3153,7 +4463,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 264,
@@ -3165,7 +4480,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 265,
@@ -3177,7 +4497,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 266,
@@ -3189,7 +4514,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 267,
@@ -3201,7 +4531,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 268,
@@ -3213,7 +4548,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 269,
@@ -3225,7 +4565,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 270,
@@ -3237,7 +4582,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 271,
@@ -3249,7 +4599,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 272,
@@ -3261,7 +4616,12 @@
     "city": "Toronto",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 273,
@@ -3273,7 +4633,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 274,
@@ -3285,7 +4650,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 275,
@@ -3297,7 +4667,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 276,
@@ -3309,7 +4684,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 277,
@@ -3321,7 +4701,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 278,
@@ -3333,7 +4718,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 279,
@@ -3345,7 +4735,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-17"
+    "submitted_on": "2026-10-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 280,
@@ -3357,7 +4752,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 281,
@@ -3369,7 +4769,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 282,
@@ -3381,7 +4786,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 283,
@@ -3393,7 +4803,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 284,
@@ -3405,7 +4820,12 @@
     "city": "San Francisco",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 285,
@@ -3417,7 +4837,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 286,
@@ -3429,7 +4854,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 287,
@@ -3441,7 +4871,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 288,
@@ -3453,7 +4888,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 289,
@@ -3465,7 +4905,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 290,
@@ -3477,7 +4922,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 291,
@@ -3489,7 +4939,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 292,
@@ -3501,7 +4956,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 293,
@@ -3513,7 +4973,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 294,
@@ -3525,7 +4990,12 @@
     "city": "Denver",
     "attendees": 2,
     "has_receipt": true,
-    "submitted_on": "2026-10-25"
+    "submitted_on": "2026-10-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 295,
@@ -3537,7 +5007,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 296,
@@ -3549,7 +5024,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 297,
@@ -3561,7 +5041,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 298,
@@ -3573,7 +5058,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 299,
@@ -3585,7 +5075,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-26"
+    "submitted_on": "2026-10-26",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 300,
@@ -3597,7 +5092,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 301,
@@ -3609,7 +5109,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 302,
@@ -3621,7 +5126,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 303,
@@ -3633,7 +5143,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 304,
@@ -3645,7 +5160,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 305,
@@ -3657,7 +5177,12 @@
     "city": "Denver",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 306,
@@ -3669,7 +5194,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 307,
@@ -3681,7 +5211,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 308,
@@ -3693,7 +5228,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 309,
@@ -3705,7 +5245,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 310,
@@ -3717,7 +5262,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 311,
@@ -3729,7 +5279,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-20"
+    "submitted_on": "2026-10-20",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 312,
@@ -3741,7 +5296,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 313,
@@ -3753,7 +5313,12 @@
     "city": "San Francisco",
     "attendees": 3,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 314,
@@ -3765,7 +5330,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 315,
@@ -3777,7 +5347,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 316,
@@ -3789,7 +5364,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 317,
@@ -3801,7 +5381,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 318,
@@ -3813,7 +5398,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 319,
@@ -3825,7 +5415,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-18"
+    "submitted_on": "2026-10-18",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 320,
@@ -3837,7 +5432,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 321,
@@ -3849,7 +5449,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 322,
@@ -3861,7 +5466,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 323,
@@ -3873,7 +5483,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 324,
@@ -3885,7 +5500,12 @@
     "city": "New York",
     "attendees": 9,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 325,
@@ -3897,7 +5517,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 326,
@@ -3909,7 +5534,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 327,
@@ -3921,7 +5551,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 328,
@@ -3933,7 +5568,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 329,
@@ -3945,7 +5585,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 330,
@@ -3957,7 +5602,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 331,
@@ -3969,7 +5619,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 332,
@@ -3981,7 +5636,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 333,
@@ -3993,7 +5653,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 334,
@@ -4005,7 +5670,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 335,
@@ -4017,7 +5687,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 336,
@@ -4029,7 +5704,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "breakfast",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 337,
@@ -4041,7 +5721,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": "lunch",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 338,
@@ -4053,7 +5738,12 @@
     "city": "Denver",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 339,
@@ -4065,7 +5755,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-21"
+    "submitted_on": "2026-10-21",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 340,
@@ -4077,7 +5772,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-27"
+    "submitted_on": "2026-10-27",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 341,
@@ -4089,7 +5789,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-29"
+    "submitted_on": "2026-10-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 342,
@@ -4101,7 +5806,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-25"
+    "submitted_on": "2026-10-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 343,
@@ -4113,7 +5823,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-31"
+    "submitted_on": "2026-10-31",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": "hotel_extra"
   },
   {
     "id": 344,
@@ -4125,7 +5840,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-24"
+    "submitted_on": "2026-10-24",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 345,
@@ -4137,7 +5857,12 @@
     "city": "Boston",
     "attendees": 6,
     "has_receipt": true,
-    "submitted_on": "2026-10-25"
+    "submitted_on": "2026-10-25",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 346,
@@ -4149,7 +5874,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-29"
+    "submitted_on": "2026-10-29",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": "travel_penalty"
   },
   {
     "id": 347,
@@ -4161,7 +5891,12 @@
     "city": "Boston",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-11-01"
+    "submitted_on": "2026-11-01",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 348,
@@ -4173,7 +5908,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-01"
+    "submitted_on": "2026-11-01",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 349,
@@ -4185,7 +5925,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-10-28"
+    "submitted_on": "2026-10-28",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 350,
@@ -4197,7 +5942,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-10-30"
+    "submitted_on": "2026-10-30",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 351,
@@ -4209,7 +5959,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-06"
+    "submitted_on": "2026-11-06",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 352,
@@ -4221,7 +5976,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-07"
+    "submitted_on": "2026-11-07",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 353,
@@ -4233,7 +5993,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-11-08"
+    "submitted_on": "2026-11-08",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 354,
@@ -4245,7 +6010,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-06"
+    "submitted_on": "2026-11-06",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 355,
@@ -4257,7 +6027,12 @@
     "city": "Austin",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-07"
+    "submitted_on": "2026-11-07",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": "equipment"
   },
   {
     "id": 356,
@@ -4269,7 +6044,12 @@
     "city": "San Francisco",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-15"
+    "submitted_on": "2026-11-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 357,
@@ -4281,7 +6061,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-12"
+    "submitted_on": "2026-11-12",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 358,
@@ -4293,7 +6078,12 @@
     "city": "London",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-13"
+    "submitted_on": "2026-11-13",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": "business_class_flight"
   },
   {
     "id": 359,
@@ -4305,7 +6095,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-15"
+    "submitted_on": "2026-11-15",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 360,
@@ -4317,7 +6112,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-11-11"
+    "submitted_on": "2026-11-11",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 361,
@@ -4329,7 +6129,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 362,
@@ -4341,7 +6146,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 363,
@@ -4353,7 +6163,12 @@
     "city": "Tokyo",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": "dinner",
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 364,
@@ -4365,7 +6180,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 365,
@@ -4377,7 +6197,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 366,
@@ -4389,7 +6214,12 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": "gift_card"
   },
   {
     "id": 367,
@@ -4401,7 +6231,12 @@
     "city": "New York",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": "it",
+    "item_type": null
   },
   {
     "id": 368,
@@ -4413,7 +6248,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 369,
@@ -4425,7 +6265,12 @@
     "city": "Atlanta",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 370,
@@ -4437,7 +6282,12 @@
     "city": "Dallas",
     "attendees": 1,
     "has_receipt": true,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   },
   {
     "id": 371,
@@ -4449,6 +6299,11 @@
     "city": "Chicago",
     "attendees": 1,
     "has_receipt": false,
-    "submitted_on": "2026-11-17"
+    "submitted_on": "2026-11-17",
+    "meal": null,
+    "has_alcohol": false,
+    "working_late": false,
+    "approved_by": null,
+    "item_type": null
   }
 ]
