@@ -51,6 +51,9 @@ type Props = {
 export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRename, onDelete, onSettings }: Props) {
   const [editing, setEditing] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<ThreadSummary | null>(null)
+  const { state, isMobile } = useSidebar()
+  // The collapsed rail is narrow, so the profile menu opens beside it, not above it.
+  const menuBeside = state === 'collapsed' && !isMobile
 
   return (
     <Sidebar collapsible="icon">
@@ -140,7 +143,12 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
                   <MoreHorizontal className="ml-auto" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="end" className="w-56">
+              <DropdownMenuContent
+                side={menuBeside ? 'right' : 'top'}
+                align="end"
+                sideOffset={menuBeside ? 8 : 4}
+                className="w-56"
+              >
                 <DropdownMenuItem onSelect={onSettings}>
                   <Settings />
                   Settings
