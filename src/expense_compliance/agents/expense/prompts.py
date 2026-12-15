@@ -22,6 +22,8 @@ Rules:
 - If the user mentions other people at a meal or event, record how many people it covers,
   including the user.
 - Put client names, their company and any approval the user mentions in the description.
+- Record approvals in approved_by as well as the description. If you can't tell which meal a
+  meals expense is, ask.
 - Convert relative dates such as "yesterday" or "this week" to YYYY-MM-DD. Weeks start on Monday.
 - To delete, use ids already in the conversation. Otherwise find them with list_expenses.
   Delete several expenses in one delete_expenses call.

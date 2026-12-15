@@ -108,7 +108,10 @@ def test_add_saves_the_expense(repo: CountingRepository) -> None:
         AIMessage(
             "",
             tool_calls=[
-                call("add_expense", {"amount": 18, "category": "meals", "description": "lunch"})
+                call(
+                    "add_expense",
+                    {"amount": 18, "category": "meals", "description": "lunch", "meal": "lunch"},
+                )
             ],
         ),
         AIMessage("Added 18 for lunch in Chicago."),
@@ -194,7 +197,12 @@ def test_every_call_gets_a_tool_message_and_side_effects_run_once(
                 tool_calls=[
                     call(
                         "add_expense",
-                        {"amount": 9, "category": "meals", "description": "tea"},
+                        {
+                            "amount": 9,
+                            "category": "meals",
+                            "description": "tea",
+                            "meal": "breakfast",
+                        },
                         "c1",
                     ),
                     call("delete_expenses", {"expense_ids": [coffee.id]}, "c2"),
