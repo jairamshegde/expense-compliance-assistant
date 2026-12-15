@@ -65,8 +65,16 @@ The [architecture decision records](docs/adr) explain each choice and the evals 
 These cases also shaped the prompts and rules, so the scores are optimistic. Held-out cases come
 in a later milestone.
 
-**Built with:** Python, LangGraph, FastAPI, React 19, TypeScript, Tailwind, shadcn/ui and
-prompt-kit. Phoenix traces each run. pytest and Vitest test the code offline.
+## Built with
+
+| Part | Tools |
+| --- | --- |
+| Agents | Python, LangGraph, LangChain |
+| Models | OpenAI or DeepSeek chat models, OpenAI embeddings |
+| API | FastAPI, Server-Sent Events, Pydantic |
+| Web client | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, prompt-kit |
+| Tracing | Phoenix, OpenTelemetry |
+| Tests | pytest, Vitest, ruff, mypy, GitHub Actions |
 
 ## Quick start
 
