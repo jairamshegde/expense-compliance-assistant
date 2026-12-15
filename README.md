@@ -42,6 +42,21 @@ cp .env.example .env   # add your keys
 python -m expense_compliance.cli
 ```
 
+### Web API
+
+```bash
+uvicorn expense_compliance.api.app:create_app --factory --port 8000
+curl -N -X POST localhost:8000/chat -H 'content-type: application/json' \
+  -d '{"message": "Add 4 for coffee at lunch today"}'
+```
+
+`POST /chat` and `POST /resume` stream Server-Sent Events: `route`, `tool_call`, `tool_result`,
+`token`, `citations`, `interrupt`, `error` and `done`. The `X-Thread-Id` response header names the
+conversation; send it back as `thread_id` to continue, or to approve a delete with
+`POST /resume {"thread_id": ..., "decision": "approve"}`. `GET /threads/{thread_id}` returns the
+conversation and any pending approval. Until authentication is added, every request acts for the
+`CURRENT_EMPLOYEE_ID` employee, and conversations are lost on restart.
+
 ### Tracing
 
 ```bash

@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from expense_compliance.cli import ask_decision, describe, describe_citation, seed_if_missing
+from expense_compliance.cli import ask_decision, describe, describe_citation
+from expense_compliance.wiring import seed_if_missing
 
 
 def answers(*replies: str) -> Callable[[str], str]:

@@ -1,0 +1,146 @@
+"""The web API with a scripted router and a fake agent model."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+from httpx import Response
+from langchain_core.messages import AIMessage
+
+from expense_compliance.api.app import ERROR_MESSAGE, create_app
+from tests.integration.test_supervisor import App, ScriptedRouter, plan
+
+
+def client(tmp_path: Path, router: ScriptedRouter, replies: list[AIMessage]) -> TestClient:
+    app = App(tmp_path, router, replies)
+    return TestClient(create_app(app.app, app.context))
+
+
+def events(response: Response) -> list[tuple[str, dict[str, Any]]]:
+    out = []
+    for block in response.text.strip().split("\n\n"):
+        name, data = block.split("\n")
+        out.append((name.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
+    return out
+
+
+def names(response: Response) -> list[str]:
+    """Event names, with a run of tokens shown once."""
+    out: list[str] = []
+    for name, _ in events(response):
+        if not (name == "token" and out and out[-1] == "token"):
+            out.append(name)
+    return out
+
+
+def call(name: str, args: dict[str, Any], call_id: str) -> AIMessage:
+    return AIMessage("", tool_calls=[{"name": name, "args": args, "id": call_id}])
+
+
+DINNER = {
+    "amount": 72,
+    "category": "meals",
+    "description": "dinner",
+    "meal": "dinner",
+    "has_receipt": True,
+    "working_late": False,
+}
+
+
+def test_health(tmp_path: Path) -> None:
+    assert client(tmp_path, ScriptedRouter(), []).get("/health").json() == {"status": "ok"}
+
+
+def test_add_streams_steps_reply_and_citations(tmp_path: Path) -> None:
+    api = client(
+        tmp_path,
+        ScriptedRouter(plan("expense_agent")),
+        [call("add_expense", DINNER, "c1"), AIMessage("Saved the dinner.")],
+    )
+
+    response = api.post("/chat", json={"message": "Add 72 for dinner"})
+
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.headers["x-thread-id"]
+    assert names(response) == ["route", "tool_call", "tool_result", "token", "citations", "done"]
+    by_name = dict(events(response))
+    assert by_name["tool_call"]["id"] == by_name["tool_result"]["id"] == "c1"
+    assert by_name["tool_result"]["content"]["policy_check"]["verdict"] == "violation"
+    tokens = [p["text"] for n, p in events(response) if n == "token"]
+    assert "".join(tokens) == "Saved the dinner."
+    assert [c["section_id"] for c in by_name["citations"]["citations"]] == ["3.4"]
+
+
+def test_delete_pauses_then_resumes_on_approve(tmp_path: Path) -> None:
+    api = client(
+        tmp_path,
+        ScriptedRouter(plan("expense_agent"), plan("expense_agent")),
+        [
+            call("add_expense", DINNER, "c1"),
+            AIMessage("Saved."),
+            call("delete_expenses", {"expense_ids": [1]}, "c2"),
+            AIMessage("Deleted it."),
+        ],
+    )
+    thread_id = api.post("/chat", json={"message": "Add 72 for dinner"}).headers["x-thread-id"]
+
+    paused = api.post("/chat", json={"thread_id": thread_id, "message": "Delete it"})
+
+    assert names(paused) == ["route", "tool_call", "interrupt", "done"]
+    waiting = dict(events(paused))["interrupt"]["deletes"][0]
+    assert [e["id"] for e in waiting["expenses"]] == [1]
+    assert api.get(f"/threads/{thread_id}").json()["interrupt"]["deletes"][0] == waiting
+    blocked = api.post("/chat", json={"thread_id": thread_id, "message": "Hello"})
+    assert blocked.status_code == 409
+
+    resumed = api.post("/resume", json={"thread_id": thread_id, "decision": "approve"})
+
+    assert names(resumed) == ["tool_result", "token", "done"]
+    assert dict(events(resumed))["tool_result"]["content"]["deleted"][0]["id"] == 1
+    thread = api.get(f"/threads/{thread_id}").json()
+    assert thread["interrupt"] is None
+    assert thread["messages"] == [
+        {"role": "user", "text": "Add 72 for dinner"},
+        {"role": "assistant", "text": "Saved."},
+        {"role": "user", "text": "Delete it"},
+        {"role": "assistant", "text": "Deleted it."},
+    ]
+
+
+def test_resume_without_a_pending_approval_is_rejected(tmp_path: Path) -> None:
+    api = client(tmp_path, ScriptedRouter(), [])
+
+    response = api.post("/resume", json={"thread_id": "t-none", "decision": "approve"})
+
+    assert response.status_code == 409
+
+
+def test_unknown_thread_is_not_found(tmp_path: Path) -> None:
+    assert client(tmp_path, ScriptedRouter(), []).get("/threads/t-none").status_code == 404
+
+
+def test_empty_message_is_rejected(tmp_path: Path) -> None:
+    assert (
+        client(tmp_path, ScriptedRouter(), []).post("/chat", json={"message": ""}).status_code
+        == 422
+    )
+
+
+def test_failed_run_ends_with_error_then_done(tmp_path: Path) -> None:
+    # The fake model has no replies left, so the expense agent raises.
+    api = client(tmp_path, ScriptedRouter(plan("expense_agent")), [])
+
+    response = api.post("/chat", json={"message": "Add 4 for coffee"})
+
+    assert names(response) == ["route", "error", "done"]
+    assert dict(events(response))["error"] == {"message": ERROR_MESSAGE}
+
+
+def test_direct_reply_comes_as_one_token(tmp_path: Path) -> None:
+    api = client(tmp_path, ScriptedRouter(plan(reply="Hi! I can log expenses.")), [])
+
+    response = api.post("/chat", json={"message": "hi"})
+
+    assert names(response) == ["token", "done"]
+    assert events(response)[0][1]["text"] == "Hi! I can log expenses."
