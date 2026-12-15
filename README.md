@@ -5,6 +5,9 @@
 A chat assistant for travel and expense policy. Several LangGraph agents share the work. Code checks
 every policy rule and every citation, and evals measure each part.
 
+> [!WARNING]
+> Halden & Co is a fictional company. Its policy, its employees and their expenses are sample data.
+
 ![The web client saves a dinner in London and flags three policy sections](docs/images/web-client.png)
 
 ## What it does
@@ -25,8 +28,6 @@ every policy rule and every citation, and evals measure each part.
 
 Employees rarely know the expense policy when they spend. Finance finds the mistakes weeks later.
 This assistant checks each expense the moment you record it, so you can fix it straight away.
-
-Halden & Co, its policy and its employees are fictional.
 
 ## How it works
 
