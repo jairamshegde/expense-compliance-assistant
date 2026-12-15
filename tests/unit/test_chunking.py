@@ -62,6 +62,12 @@ def test_titles() -> None:
     assert sections["3"].title == "Meals"
 
 
+def test_bold_title_without_a_period() -> None:
+    sections = POLICY.sections
+    assert sections["3.4"].title == "Meals in your home city"
+    assert sections["10.1"].title == "Receipts"
+
+
 def test_lookup_has_parent_sections_with_all_their_text() -> None:
     parent = POLICY.sections["12"]
 

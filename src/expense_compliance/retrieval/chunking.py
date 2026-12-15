@@ -27,7 +27,7 @@ TokenCounter = Callable[[str], int]
 _VERSION = re.compile(r"\*\*Version (\d+(?:\.\d+)*)")
 _SECTION = re.compile(r"^## (\d+)\. (.+)$")
 _SUBSECTION = re.compile(r"^(\d+\.\d+) ")
-_SUBSECTION_TITLE = re.compile(r"^\d+\.\d+ \*\*(.+?)[.:]\*\*")
+_SUBSECTION_TITLE = re.compile(r"^\d+\.\d+ \*\*(.+?)[.:]?\*\*")
 
 
 @dataclass(frozen=True)
