@@ -42,6 +42,17 @@ cp .env.example .env   # add your keys
 python -m expense_compliance.cli
 ```
 
+### Web client
+
+```bash
+cd web && npm install && npm run build && cd ..
+uvicorn expense_compliance.api.app:create_app --factory --port 8000   # open http://localhost:8000
+```
+
+For development, run uvicorn as above and `npm run dev` in `web/`, then open http://localhost:5173.
+The Vite dev server reloads on save and forwards API calls to port 8000. `npm test` runs the client's
+unit tests.
+
 ### Web API
 
 ```bash

@@ -144,3 +144,87 @@ def test_direct_reply_comes_as_one_token(tmp_path: Path) -> None:
 
     assert names(response) == ["token", "done"]
     assert events(response)[0][1]["text"] == "Hi! I can log expenses."
+
+
+# Conversations, profile and the web client
+
+
+def chats(tmp_path: Path, *replies: str, model: str | None = "gpt-test") -> TestClient:
+    routes = [plan(reply=r) for r in replies]
+    app = App(tmp_path, ScriptedRouter(*routes), [])
+    return TestClient(create_app(app.app, app.context, model=model, web_dist=tmp_path / "none"))
+
+
+def start(api: TestClient, message: str) -> str:
+    return api.post("/chat", json={"message": message}).headers["x-thread-id"]
+
+
+def test_threads_are_listed_newest_first_with_first_message_titles(tmp_path: Path) -> None:
+    api = chats(tmp_path, "Hi.", "Hello.", "Sure.")
+    first = start(api, "What's the   dinner limit in London?")
+    second = start(api, "x" * 80)
+    api.post("/chat", json={"thread_id": first, "message": "And lunch?"})
+
+    listed = api.get("/threads").json()
+
+    assert [t["thread_id"] for t in listed] == [first, second]
+    assert listed[0]["title"] == "What's the dinner limit in London?"
+    assert listed[1]["title"] == "x" * 59 + "…"
+
+
+def test_rename_changes_the_title_everywhere(tmp_path: Path) -> None:
+    api = chats(tmp_path, "Hi.")
+    thread_id = start(api, "hello")
+
+    renamed = api.patch(f"/threads/{thread_id}", json={"title": "  London   trip "})
+
+    assert renamed.json() == {"thread_id": thread_id, "title": "London trip"}
+    assert api.get("/threads").json()[0]["title"] == "London trip"
+    assert api.get(f"/threads/{thread_id}").json()["title"] == "London trip"
+
+
+def test_rename_rejects_a_blank_title_and_an_unknown_thread(tmp_path: Path) -> None:
+    api = chats(tmp_path, "Hi.")
+    thread_id = start(api, "hello")
+
+    assert api.patch(f"/threads/{thread_id}", json={"title": "   "}).status_code == 422
+    assert api.patch("/threads/t-none", json={"title": "x"}).status_code == 404
+
+
+def test_delete_removes_the_conversation_only(tmp_path: Path) -> None:
+    app = App(
+        tmp_path,
+        ScriptedRouter(plan("expense_agent")),
+        [call("add_expense", DINNER, "c1"), AIMessage("Saved.")],
+    )
+    api = TestClient(create_app(app.app, app.context, web_dist=tmp_path / "none"))
+    thread_id = start(api, "Add 72 for dinner")
+
+    assert api.delete(f"/threads/{thread_id}").status_code == 204
+
+    assert api.get("/threads").json() == []
+    assert api.get(f"/threads/{thread_id}").status_code == 404
+    assert api.delete(f"/threads/{thread_id}").status_code == 404
+    assert len(app.repo.for_employee("E1001")) == 1
+
+
+def test_me_shows_the_employee_and_model(tmp_path: Path) -> None:
+    me = chats(tmp_path).get("/me").json()
+
+    assert me == {
+        "employee_id": "E1001",
+        "name": "Priya Sharma",
+        "title": "Account Executive",
+        "model": "gpt-test",
+    }
+
+
+def test_built_web_client_is_served_at_the_root(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<html>chat</html>")
+    app = App(tmp_path, ScriptedRouter(), [])
+    api = TestClient(create_app(app.app, app.context, web_dist=dist))
+
+    assert api.get("/").text == "<html>chat</html>"
+    assert api.get("/health").json() == {"status": "ok"}
