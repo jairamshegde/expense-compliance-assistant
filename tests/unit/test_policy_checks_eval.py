@@ -1,8 +1,26 @@
 import datetime as dt
 from typing import Any
 
-from evals.policy_checks import check_seed, score_rules
-from expense_compliance.models import Expense
+from langchain_core.messages import AIMessage
+
+from evals.policy_checks import (
+    EMPLOYEE_ID,
+    SEED_FILE,
+    FieldCase,
+    check_seed,
+    expected_draft,
+    grade_fields,
+    load_field_cases,
+    load_seed,
+    names_section,
+    run_case,
+    score_rules,
+)
+from expense_compliance.agents.expense.graph import build_expense_graph
+from expense_compliance.db.employees import get_employee
+from expense_compliance.models import Expense, ExpenseDraft
+from expense_compliance.policy_rules import check_expense
+from tests.integration.fakes import FakeToolModel
 
 
 def row(expense_id: int, expected: str, got: str, exp_s=(), got_s=()) -> dict[str, Any]:
@@ -61,3 +79,79 @@ def test_earlier_is_same_employee_with_smaller_id() -> None:
     rows = check_seed(expenses, [label(1), label(2), label(3)])
 
     assert [r["got_sections"] for r in rows] == [[], [], ["10.3"]]
+
+
+def test_expected_sections_match_the_rules() -> None:
+    """Each case's sections are what the rules give for its expected fields, after E1001's seed
+    expenses and the case's earlier expenses."""
+    today = dt.date.today()
+    seed = [e for e in load_seed() if e.employee_id == EMPLOYEE_ID]
+    for case in load_field_cases():
+        earlier: list[ExpenseDraft] = list(seed)
+        sections: set[str] = set()
+        for expected in case.expenses:
+            draft = expected_draft(expected, today)
+            sections |= {f.section for f in check_expense(draft, "Chicago", earlier)}
+            earlier.append(draft)
+        assert sorted(sections) == sorted(case.sections), case.case_id
+
+
+def field_case(*expenses: dict[str, Any]) -> FieldCase:
+    return FieldCase("pf-x", ("Add it",), expenses, ())
+
+
+def saved(**fields: Any) -> Expense:
+    return lunch(400).model_copy(update=fields)
+
+
+def test_grade_fields_accepts_listed_values_and_fails_missing_expenses() -> None:
+    case = field_case({"meal": ["dinner", None], "has_alcohol": True}, {"meal": "lunch"})
+
+    rows = grade_fields(case, [saved(meal=None, has_alcohol=True)])
+
+    assert [r["ok"] for r in rows] == [True] * 5 + [False] * 5
+
+
+def test_names_section_ignores_amounts_and_longer_numbers() -> None:
+    assert names_section("See section 3.4.", "3.4")
+    assert names_section("Gift cards are never paid (§11).", "11")
+    assert not names_section("That's 11.00 over.", "11")
+    assert not names_section("Section 3.15 applies", "3.1")
+    assert not names_section("It came to 16.1 per person", "6.1")
+
+
+def call(**args: Any) -> AIMessage:
+    return AIMessage("", tool_calls=[{"name": "add_expense", "args": args, "id": "c1"}])
+
+
+def test_run_case_sends_follow_up_turns_only_until_a_save() -> None:
+    replies = [
+        AIMessage("Was that because you worked late?"),
+        call(
+            amount=42,
+            category="meals",
+            description="dinner",
+            has_receipt=True,
+            meal="dinner",
+            working_late=True,
+        ),
+        AIMessage("Saved."),
+    ]
+    graph = build_expense_graph(FakeToolModel(messages=iter(replies)))
+    expected = {
+        "amount": 42,
+        "category": "meals",
+        "city": "Chicago",
+        "days_ago": 0,
+        "has_receipt": True,
+        "meal": "dinner",
+        "working_late": True,
+    }
+    case = FieldCase("pf-x", ("Add 42 for dinner", "Yes, worked late", "Unused"), (expected,), ())
+
+    row = run_case(graph, get_employee(EMPLOYEE_ID), case, SEED_FILE)
+
+    assert row["turns_sent"] == 2
+    assert row["all_fields"]
+    assert row["reply"] == "Saved."
+    assert row["llm_calls"] == 3
