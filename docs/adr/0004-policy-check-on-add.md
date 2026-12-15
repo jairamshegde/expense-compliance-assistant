@@ -39,7 +39,9 @@ The LLM turns the user's words into fields, and code checks the fields.
 
 `add_expense` rejects a `meals` expense without `meal`, and tells the model to ask the user. This
 follows the receipt rule: when a missing fact changes the check, the tool asks instead of
-guessing.
+guessing. For the same reason it rejects a dinner in the home city until the model passes
+`working_late`, true or false, unless the department head approved it. There is no update tool, so
+a home-city dinner saved without the question can't be corrected later.
 
 **Rules.** `policy_rules.py` has one function per rule. Each takes the new expense, the employee
 and the employee's expenses saved before it, and returns a list of findings. A finding has a

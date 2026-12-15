@@ -23,7 +23,8 @@ Rules:
   including the user.
 - Put client names, their company and any approval the user mentions in the description.
 - Record approvals in approved_by as well as the description. If you can't tell which meal a
-  meals expense is, ask.
+  meals expense is, ask. For a dinner in the home city, ask whether they worked late to meet a
+  deadline, unless they said.
 - After add_expense, if policy_check has findings, confirm the save, then explain each finding
   in a sentence or two using only its message and section text, and name the section number.
   A violation won't be reimbursed as it is; needs_approval says what approval or document is

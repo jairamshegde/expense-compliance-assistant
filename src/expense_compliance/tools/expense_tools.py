@@ -55,7 +55,7 @@ def add_expense(
     has_receipt: bool | None = None,
     meal: Meal | None = None,
     has_alcohol: bool = False,
-    working_late: bool = False,
+    working_late: bool | None = None,
     approved_by: Approver | None = None,
     item_type: ItemType | None = None,
 ) -> Result:
@@ -74,6 +74,7 @@ def add_expense(
     meal: breakfast, lunch or dinner. Required when category is meals.
     has_alcohol: true if the expense includes alcohol.
     working_late: true for a dinner because the user worked late to meet a deadline.
+        Required for a dinner in the employee's home city: if the user didn't say, ask.
     approved_by: who approved it, if the user says: manager, department_head, director,
         vp or it.
     item_type: only for these items: business_class_flight; equipment (a monitor, chair
@@ -88,6 +89,18 @@ def add_expense(
         return _error(
             "For meals, say which meal: breakfast, lunch or dinner. Ask the user if they "
             "didn't say, then call add_expense again with meal."
+        )
+    home_city_dinner = (
+        category == "meals"
+        and meal == "dinner"
+        and (city or ctx.home_city).strip().casefold() == ctx.home_city.casefold()
+    )
+    if home_city_dinner and working_late is None and approved_by != "department_head":
+        # 3.4 (b) pays a home-city dinner only when working late, and there is no update tool.
+        return _error(
+            "A dinner in the employee's home city is paid only when they worked late to meet "
+            "a deadline. Ask the user if they did, then call add_expense again with "
+            "working_late."
         )
     if has_receipt is None:
         if amount >= RECEIPT_REQUIRED_FROM:
@@ -109,7 +122,7 @@ def add_expense(
             submitted_on=ctx.today,
             meal=meal,
             has_alcohol=has_alcohol,
-            working_late=working_late,
+            working_late=bool(working_late),
             approved_by=approved_by,
             item_type=item_type,
         )

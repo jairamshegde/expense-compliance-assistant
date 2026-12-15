@@ -271,7 +271,9 @@ def add_call(call_id: str = "c1", **args: Any) -> dict[str, Any]:
 
 
 def test_add_over_a_limit_cites_the_section(repo: CountingRepository) -> None:
-    dinner = add_call(amount=72, description="dinner", meal="dinner", has_receipt=True)
+    dinner = add_call(
+        amount=72, description="dinner", meal="dinner", has_receipt=True, working_late=False
+    )
     harness = Harness(repo, [AIMessage("", tool_calls=[dinner]), AIMessage("Saved.")])
 
     out = harness.say("Add 72 for dinner")
