@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from expense_compliance.db.expenses import JsonExpenseRepository
+from expense_compliance.retrieval.chunking import load_policy
 from expense_compliance.tools.expense_tools import (
     EXPENSE_TOOLS,
     ToolContext,
@@ -85,6 +86,49 @@ def test_policy_fields_are_saved(repo: JsonExpenseRepository) -> None:
     assert dinner["working_late"] is True
     assert dinner["approved_by"] == "manager"
     assert gym["item_type"] == "gym_membership"
+
+
+# Policy check after the save
+
+
+def test_compliant_add_reports_no_findings(repo: JsonExpenseRepository) -> None:
+    result = add(ctx(repo), city="Denver")
+
+    assert result["policy_check"] == {"verdict": "compliant", "findings": []}
+
+
+def test_add_over_a_limit_reports_the_section(repo: JsonExpenseRepository) -> None:
+    result = add(
+        ctx(repo),
+        amount=72,
+        has_receipt=True,
+        meal="dinner",
+        working_late=True,
+        description="dinner, working late",
+    )
+
+    check = result["policy_check"]
+    assert check["verdict"] == "violation"
+    [finding] = check["findings"]
+    assert finding["section"] == "3.1"
+    assert finding["verdict"] == "violation"
+    assert "60" in finding["message"]
+    assert finding["title"] == "Meal limits"
+    assert finding["text"] == load_policy().sections["3.1"].text
+
+
+def test_check_sees_earlier_expenses_only(repo: JsonExpenseRepository) -> None:
+    first = add(ctx(repo), city="Denver")
+    second = add(ctx(repo), city="Denver")
+
+    assert first["policy_check"]["findings"] == []
+    [duplicate] = second["policy_check"]["findings"]
+    assert duplicate["section"] == "10.3"
+    assert f"#{first['added']['id']}" in duplicate["message"]
+
+
+def test_failed_add_has_no_policy_check(repo: JsonExpenseRepository) -> None:
+    assert "policy_check" not in add(ctx(repo), meal=None)
 
 
 # Fields set by code

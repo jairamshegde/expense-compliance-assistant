@@ -1,11 +1,12 @@
 """The full app with a scripted router and a fake agent model."""
 
+import json
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import pytest
-from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableLambda
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
@@ -183,3 +184,67 @@ def test_approval_resumes_the_agent_without_the_router(tmp_path: Path) -> None:
     assert app.repo.for_employee("E1001") == []
     assert replies(out)[-1] == "Deleted."
     assert len(router.prompts) == 1
+
+
+# Policy check on add
+
+
+def add_dinner() -> AIMessage:
+    args = {
+        "amount": 72,
+        "category": "meals",
+        "description": "dinner",
+        "meal": "dinner",
+        "has_receipt": True,
+    }
+    return AIMessage("", tool_calls=[{"name": "add_expense", "args": args, "id": "c1"}])
+
+
+def test_check_runs_in_a_two_agent_request(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("expense_agent", "policy_agent"))
+    app = App(tmp_path, router, [add_dinner(), AIMessage("Saved.")])
+
+    out = app.say("Add 72 for dinner, and what is the dinner limit?")
+
+    [saved] = app.repo.for_employee("E1001")
+    assert saved.amount == 72
+    [result] = [json.loads(m.text) for m in out["messages"] if isinstance(m, ToolMessage)]
+    assert [f["section"] for f in result["policy_check"]["findings"]] == ["3.4"]
+    assert [c["section_id"] for c in out["citations"]] == [
+        "3.1"
+    ]  # The policy agent's, written last.
+
+
+def test_expense_reply_drops_earlier_policy_citations(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("policy_agent"), plan("expense_agent"))
+    app = App(tmp_path, router, [AIMessage("Your total is 42.")])
+
+    app.say("What's the dinner limit?")
+    out = app.say("What's my total?")
+
+    assert replies(out)[-1] == "Your total is 42."
+    assert out["citations"] == []
+
+
+def test_check_citations_survive_a_delete_approval(tmp_path: Path) -> None:
+    delete = AIMessage(
+        "", tool_calls=[{"name": "delete_expenses", "args": {"expense_ids": [1]}, "id": "c2"}]
+    )
+    router = ScriptedRouter(plan("expense_agent"))
+    app = App(tmp_path, router, [add_dinner(), delete, AIMessage("Done.")])
+
+    app.say("Add 72 for dinner, then delete it")
+    out = app.resume({"decision": "approve"})
+
+    assert [c["section_id"] for c in out["citations"]] == ["3.4"]
+
+
+def test_direct_reply_drops_earlier_policy_citations(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("policy_agent"), plan(reply="Hello!"))
+    app = App(tmp_path, router, [])
+
+    app.say("What's the dinner limit?")
+    out = app.say("Hi")
+
+    assert replies(out)[-1] == "Hello!"
+    assert out["citations"] == []

@@ -1,7 +1,7 @@
 """Expense agent state, run context and approval decision."""
 
 from dataclasses import dataclass
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
@@ -13,6 +13,9 @@ from expense_compliance.models import Employee
 
 class ExpenseState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
+    # Sections cited by policy checks this turn: section_id, title and text. Shared with the
+    # supervisor, which clears it before each agent runs.
+    citations: NotRequired[list[dict[str, str]]]
 
 
 @dataclass(frozen=True)

@@ -77,7 +77,8 @@ def _dispatch(state: SupervisorState) -> Command[Any]:
         return Command(goto=END)
     agent, rest = queue[0], queue[1:]
     if agent in BUILT_AGENTS:
-        return Command(update={"queue": rest, "last_agent": agent}, goto=agent)
+        # Citations belong to one reply, so an agent starts with none.
+        return Command(update={"queue": rest, "last_agent": agent, "citations": []}, goto=agent)
     # A fixed reply is not an agent's reply, so last_agent stays as it was.
     return Command(
         update={"queue": rest, "messages": [AIMessage(NOT_AVAILABLE[agent])]}, goto="dispatch"
@@ -93,4 +94,5 @@ def _policy_agent(policy: PolicyAnswerer, state: SupervisorState) -> dict[str, A
 
 
 def _reply(text: str) -> Command[Any]:
-    return Command(update={"messages": [AIMessage(text)], "last_agent": "supervisor"}, goto=END)
+    update = {"messages": [AIMessage(text)], "last_agent": "supervisor", "citations": []}
+    return Command(update=update, goto=END)

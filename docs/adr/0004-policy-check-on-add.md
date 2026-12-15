@@ -81,6 +81,10 @@ the findings and the full text of each cited section, taken from the policy docu
 id. The assistant explains them in the same reply as the save confirmation. Every route that adds
 an expense reaches this tool, so a two-agent request is checked too (invariant 8).
 
+The cited sections are also shown to the user from code, as a "cited" line under the reply, as
+for policy answers. The supervisor clears citations before each agent runs, so a reply never
+shows an earlier reply's sections.
+
 **Not covered yet.** These rules need facts the expense doesn't record, or a yearly history:
 tips (3.3), flight length (4.1 economy rule), rental car class and mileage (4.2), client name and
 company (5.1), drinks per person (5.3), client gifts per year (5.5), laundry (6.3), the training

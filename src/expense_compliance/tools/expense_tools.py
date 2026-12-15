@@ -6,6 +6,7 @@ it from the session.
 """
 
 import datetime as dt
+import functools
 from collections.abc import Iterable
 from typing import Annotated, Any
 
@@ -14,7 +15,13 @@ from pydantic import ValidationError
 
 from expense_compliance.db.expenses import ExpenseRepository
 from expense_compliance.models import Approver, Category, Expense, ExpenseDraft, ItemType, Meal
-from expense_compliance.policy_rules import RECEIPT_REQUIRED_FROM
+from expense_compliance.policy_rules import (
+    RECEIPT_REQUIRED_FROM,
+    Finding,
+    check_expense,
+    overall_verdict,
+)
+from expense_compliance.retrieval.chunking import Policy, load_policy
 
 Result = dict[str, Any]
 
@@ -110,7 +117,10 @@ def add_expense(
         return _error(describe_validation_error(exc))
     except ValueError as exc:
         return _error(str(exc))
-    return {"added": public_record(ctx.repo.add(draft))}
+    added = ctx.repo.add(draft)
+    earlier = [e for e in ctx.repo.for_employee(ctx.employee_id) if e.id < added.id]
+    findings = check_expense(added, ctx.home_city, earlier)
+    return {"added": public_record(added), "policy_check": _policy_check(findings)}
 
 
 @tool
@@ -174,6 +184,29 @@ EXPENSE_TOOLS = [add_expense, list_expenses, total_expenses, delete_expenses]
 
 def _error(message: str) -> Result:
     return {"error": message}
+
+
+@functools.cache
+def _policy() -> Policy:
+    return load_policy()
+
+
+def _policy_check(findings: list[Finding]) -> Result:
+    """Findings with the cited section's title and text, taken from the policy document."""
+    sections = _policy().sections
+    return {
+        "verdict": overall_verdict(findings),
+        "findings": [
+            {
+                "section": f.section,
+                "verdict": f.verdict,
+                "message": f.message,
+                "title": sections[f.section].title,
+                "text": sections[f.section].text,
+            }
+            for f in findings
+        ],
+    }
 
 
 def public_record(expense: Expense) -> Result:

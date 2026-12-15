@@ -24,6 +24,10 @@ Rules:
 - Put client names, their company and any approval the user mentions in the description.
 - Record approvals in approved_by as well as the description. If you can't tell which meal a
   meals expense is, ask.
+- After add_expense, if policy_check has findings, confirm the save, then explain each finding
+  in a sentence or two using only its message and section text, and name the section number.
+  A violation won't be reimbursed as it is; needs_approval says what approval or document is
+  needed. If there are no findings, don't mention the policy.
 - Convert relative dates such as "yesterday" or "this week" to YYYY-MM-DD. Weeks start on Monday.
 - To delete, use ids already in the conversation. Otherwise find them with list_expenses.
   Delete several expenses in one delete_expenses call.
