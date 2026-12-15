@@ -61,7 +61,7 @@ policy document.
 | 5.4 | Client entertainment over 500 in total without director approval | needs_approval |
 | 6.1 | Lodging over 300 or 180 per night | violation |
 | 6.2 | Minibar, in-room movies, spa, hotel gym | violation |
-| 7.1 | Office supplies over 100 in the month without manager approval, counting earlier ones | needs_approval |
+| 7.1 | Office supplies over 100 in the month without manager approval, counting earlier ones; equipment over 300 is left out, since 7.2 bars it | needs_approval |
 | 7.2 | Equipment over 300 | violation |
 | 8.1 | Software without IT approval | needs_approval |
 | 8.2 | Personal subscription | violation |
@@ -69,7 +69,7 @@ policy document.
 | 10.1 | 25 or more without a receipt | needs_approval |
 | 10.2 | Submitted 31 to 60 days after: needs_approval. More than 60: violation | as stated |
 | 10.3 | Same amount, date and description as an earlier expense | violation |
-| 11 | Gym memberships, gift cards | violation |
+| 11 | Gym memberships, gift cards, alcohol outside meals and client entertainment | violation |
 
 When an expense is never reimbursed (3.4, 4.3, 6.2, 8.2, 11), the limit and approval rules skip
 it, since no approval can make it payable. The deadline, receipt and duplicate rules still run.

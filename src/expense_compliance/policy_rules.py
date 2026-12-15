@@ -269,6 +269,11 @@ def never_reimbursed_rule(
         return Finding("11", "violation", "Gym memberships are never reimbursed.")
     if expense.item_type == "gift_card":
         return Finding("11", "violation", "Gift cards are never reimbursed, for anyone.")
+    if expense.has_alcohol and expense.category not in ("meals", "client_entertainment"):
+        # Alcohol with a meal is section 3.5, which leaves the rest of the meal payable.
+        return Finding(
+            "11", "violation", "Alcohol is never reimbursed outside client entertainment."
+        )
     return None
 
 
@@ -294,13 +299,11 @@ def daily_meal_cap_rule(
 def office_monthly_rule(
     expense: ExpenseDraft, home_city: str, earlier: Sequence[ExpenseDraft]
 ) -> Finding | None:
-    if expense.category != "office_supplies" or expense.approved_by == "manager":
+    if not _claimable_supplies(expense) or expense.approved_by == "manager":
         return None
     month = (expense.date.year, expense.date.month)
     same_month = [
-        e
-        for e in earlier
-        if e.category == "office_supplies" and (e.date.year, e.date.month) == month
+        e for e in earlier if _claimable_supplies(e) and (e.date.year, e.date.month) == month
     ]
     total = round(sum(e.amount for e in same_month) + expense.amount, 2)
     if total <= OFFICE_MONTHLY_FREE:
@@ -329,6 +332,14 @@ def duplicate_rule(
                 f"This looks like a duplicate of {which}: same amount, date and description.",
             )
     return None
+
+
+def _claimable_supplies(expense: ExpenseDraft) -> bool:
+    """Office supplies that count toward the monthly total. Equipment over the 7.2 limit can't
+    be claimed at all, so it doesn't count."""
+    if expense.category != "office_supplies":
+        return False
+    return not (expense.item_type == "equipment" and round(expense.amount, 2) > EQUIPMENT_OVER)
 
 
 def _per_person(expense: ExpenseDraft) -> float:

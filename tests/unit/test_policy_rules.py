@@ -402,3 +402,21 @@ def test_seed_findings_cite_known_sections() -> None:
         home = get_employee(expense.employee_id).home_city
         for finding in check_expense(expense, home, earlier):
             assert finding.section in CITED_SECTIONS
+
+
+def test_office_supplies_total_leaves_out_equipment_that_cannot_be_claimed() -> None:
+    monitor = supplies(349, dt.date(2026, 10, 2), item_type="equipment")
+    assert office_monthly_rule(supplies(10), HOME, [monitor]) is None
+    assert office_monthly_rule(monitor, HOME, []) is None
+
+
+@pytest.mark.parametrize("category", ["other", "lodging", "travel"])
+def test_alcohol_outside_meals_and_client_entertainment_is_never_reimbursed(category: str) -> None:
+    finding = run(never_reimbursed_rule, category=category, has_alcohol=True)
+    assert finding is not None
+    assert (finding.section, finding.verdict) == ("11", "violation")
+
+
+@pytest.mark.parametrize("category", ["meals", "client_entertainment"])
+def test_alcohol_with_meals_or_clients_is_not_a_section_11_finding(category: str) -> None:
+    assert run(never_reimbursed_rule, category=category, has_alcohol=True) is None
