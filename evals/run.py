@@ -4,6 +4,7 @@
     python -m evals.run retrieval    see evals/retrieval.py
     python -m evals.run rag          see evals/rag.py
     python -m evals.run judge        see evals/judge.py
+    python -m evals.run policy_checks    see evals/policy_checks.py
 
 Prints a pass/fail line per case and the score, writes a JSON summary to evals/.out/, and
 exits non-zero when the score is below the target.
@@ -109,7 +110,7 @@ def run_suite(router: Router, cases: list[Case], out_dir: Path, meta: dict[str, 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.run")
-    parser.add_argument("suite", choices=["routing", "retrieval", "rag", "judge"])
+    parser.add_argument("suite", choices=["routing", "retrieval", "rag", "judge", "policy_checks"])
     parser.add_argument("--rerank", action="store_true", help="retrieval: also re-rank")
     parser.add_argument("--chunkings", help="retrieval: comma-separated chunkings to run")
     parser.add_argument(
@@ -139,6 +140,10 @@ def main(argv: list[str] | None = None) -> int:
             return rejudge(args.rejudge, prices)
         cases = args.cases.split(",") if args.cases else None
         return run_rag(strategies, with_judge=not args.no_judge, prices=prices, case_prefixes=cases)
+    if args.suite == "policy_checks":
+        from evals.policy_checks import run as run_policy_checks
+
+        return run_policy_checks()
     if args.suite == "judge":
         from evals.judge import DecisionsJudge, check_agreement
 
