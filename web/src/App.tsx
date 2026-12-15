@@ -31,7 +31,7 @@ export default function App() {
   const activeTitle = threads.find((t) => t.thread_id === chat.state.threadId)?.title
 
   return (
-    <SidebarProvider style={{ '--sidebar-width': '17rem' } as CSSProperties}>
+    <SidebarProvider defaultOpen={sidebarWasOpen()} style={{ '--sidebar-width': '17rem' } as CSSProperties}>
       <AppSidebar
         threads={threads}
         activeId={chat.state.threadId}
@@ -74,10 +74,10 @@ export default function App() {
   )
 }
 
-/** The sidebar's own buttons, shown in the header only while the sidebar is hidden. */
+/** On a phone the sidebar is a slide-in panel, so the header gets its open and new chat buttons. */
 function CollapsedControls({ onNewChat }: { onNewChat: () => void }) {
-  const { state, isMobile } = useSidebar()
-  if (state === 'expanded' && !isMobile) return null
+  const { isMobile } = useSidebar()
+  if (!isMobile) return null
   return (
     <>
       <SidebarTrigger className="text-muted-foreground" />
@@ -86,4 +86,9 @@ function CollapsedControls({ onNewChat }: { onNewChat: () => void }) {
       </Button>
     </>
   )
+}
+
+/** shadcn's sidebar saves its state in a cookie; read it back so a reload keeps it. */
+function sidebarWasOpen(): boolean {
+  return !document.cookie.split('; ').includes('sidebar_state=false')
 }

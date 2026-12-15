@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut, MoreHorizontal, Pencil, ReceiptText, Settings, SquarePen, Trash2 } from 'lucide-react'
+import { LogOut, MoreHorizontal, PanelLeft, Pencil, ReceiptText, Settings, SquarePen, Trash2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { groupByDate } from '@/lib/groups'
 import { initials } from '@/lib/initials'
@@ -52,18 +53,12 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
   const [deleting, setDeleting] = useState<ThreadSummary | null>(null)
 
   return (
-    <Sidebar>
-      <SidebarHeader className="gap-3 px-3 pt-3">
-        <div className="flex h-9 items-center justify-between pl-2">
-          <div className="flex items-center gap-2 font-semibold">
-            <ReceiptText className="size-5" />
-            <span>Halden & Co</span>
-          </div>
-          <SidebarTrigger className="text-muted-foreground" />
-        </div>
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="gap-3 pt-3">
+        <Brand />
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={onNewChat} className="h-9">
+            <SidebarMenuButton onClick={onNewChat} tooltip="New chat" className="h-9">
               <SquarePen />
               <span>New chat</span>
             </SidebarMenuButton>
@@ -73,7 +68,7 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
 
       <SidebarContent className="px-1">
         {groupByDate(threads).map((group) => (
-        <SidebarGroup key={group.label}>
+        <SidebarGroup key={group.label} className="group-data-[collapsible=icon]:hidden">
           <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -129,7 +124,7 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="border-sidebar-border border-t p-3">
+      <SidebarFooter className="border-sidebar-border border-t">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
@@ -184,6 +179,35 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
         </AlertDialogContent>
       </AlertDialog>
     </Sidebar>
+  )
+}
+
+/** The logo and name, with the collapse button. Collapsed, only the logo shows; hovering it
+ * turns it into the expand button. */
+function Brand() {
+  const { state, toggleSidebar } = useSidebar()
+  if (state === 'collapsed') {
+    return (
+      <button
+        type="button"
+        onClick={toggleSidebar}
+        aria-label="Open sidebar"
+        title="Open sidebar"
+        className="group/logo hover:bg-sidebar-accent flex size-8 items-center justify-center rounded-md"
+      >
+        <ReceiptText className="size-5 group-hover/logo:hidden" />
+        <PanelLeft className="text-muted-foreground hidden size-4 group-hover/logo:block" />
+      </button>
+    )
+  }
+  return (
+    <div className="flex h-8 items-center justify-between pl-2">
+      <div className="flex items-center gap-2 font-semibold">
+        <ReceiptText className="size-5" />
+        <span>Halden & Co</span>
+      </div>
+      <SidebarTrigger className="text-muted-foreground" />
+    </div>
   )
 }
 
