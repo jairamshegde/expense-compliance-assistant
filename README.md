@@ -7,9 +7,6 @@ every policy rule and every citation, and evals measure each part.
 
 ![The web client saves a dinner in London and flags three policy sections](docs/images/web-client.png)
 
-*The user adds a dinner with wine. The agent asks for the receipt and saves the expense. The policy
-check then flags three sections, and each chip opens the policy text.*
-
 ## What it does
 
 - **Records expenses from plain words.** "Add 75 for dinner in London last night" is enough.
@@ -70,65 +67,37 @@ in a later milestone.
 **Built with:** Python, LangGraph, FastAPI, React 19, TypeScript, Tailwind, shadcn/ui and
 prompt-kit. Phoenix traces each run. pytest and Vitest test the code offline.
 
-## Run locally
+## Quick start
 
 ```bash
 conda env create -f environment.yml
 conda activate expense-compliance
 cp .env.example .env   # add your keys
-python -m expense_compliance.cli
-```
-
-### Web client
-
-```bash
 cd web && npm install && npm run build && cd ..
-uvicorn expense_compliance.api.app:create_app --factory --port 8000   # open http://localhost:8000
+uvicorn expense_compliance.api.app:create_app --factory --port 8000
 ```
 
-For development, run uvicorn as above and `npm run dev` in `web/`, then open http://localhost:5173.
-The Vite dev server reloads on save and forwards API calls to port 8000. `npm test` runs the
-client's unit tests.
+Open http://localhost:8000 for the web client. The API documents its endpoints at
+http://localhost:8000/docs, and [docs/api.md](docs/api.md) describes the streamed events. To chat
+in the terminal instead, run `python -m expense_compliance.cli`.
 
-### Web API
+For web development, also run `npm run dev` in `web/` and open http://localhost:5173. The page
+reloads on every save.
+
+## Tests and evals
 
 ```bash
-uvicorn expense_compliance.api.app:create_app --factory --port 8000
-curl -N -X POST localhost:8000/chat -H 'content-type: application/json' \
-  -d '{"message": "Add 4 for coffee at lunch today"}'
+pytest                              # offline, with fake models
+cd web && npm test                  # web client unit tests
+python -m evals.run <suite>         # real LLM calls, see evals/README.md
 ```
 
-`POST /chat` and `POST /resume` stream Server-Sent Events: `route`, `tool_call`, `tool_result`,
-`token`, `citations`, `interrupt`, `error` and `done`. The `X-Thread-Id` response header names the
-conversation. Send it back as `thread_id` to continue the conversation. To approve a delete, send
-`POST /resume {"thread_id": ..., "decision": "approve"}`. `GET /threads/{thread_id}` returns the
-conversation and any pending approval. `GET /threads` lists the conversations.
-
-Every request acts for the `CURRENT_EMPLOYEE_ID` employee until sign-in arrives. The server keeps
-conversations in memory, so a restart clears them.
-
-### Tracing
+## Tracing
 
 ```bash
 docker compose up -d   # Phoenix at http://localhost:6006
 # in .env: PHOENIX_COLLECTOR_ENDPOINT=http://localhost:6006/v1/traces
-python -m expense_compliance.cli
 ```
 
-Phoenix shows each conversation as one session in its `expense-compliance` project. Each turn
-shows the router, the agents, the tools and the LLM calls.
-
-### Tests and evals
-
-```bash
-pytest                          # offline, with fake models
-python -m evals.run routing     # supervisor routing, real LLM
-python -m evals.run retrieval   # policy search configurations
-python -m evals.run rag         # policy answers: whole policy against retrieval
-python -m evals.run judge       # answer judge against hand labels
-python -m evals.run policy_checks            # policy rules on the seed expenses, no LLM calls
-python -m evals.run policy_checks --fields   # plus the fields the agent fills, real LLM
-```
-
-The evals call paid APIs, and their scores vary between runs. Each run writes its results to
-`evals/.out/`. The [ADRs](docs/adr) record the decisions the results support.
+Phoenix shows each conversation as one session. Each turn shows the router, the agents, the tools
+and the LLM calls.
