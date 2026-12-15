@@ -70,20 +70,33 @@ prompt-kit. Phoenix traces each run. pytest and Vitest test the code offline.
 
 ## Quick start
 
-```bash
-conda env create -f environment.yml
-conda activate expense-compliance
-cp .env.example .env   # add your keys
-cd web && npm install && npm run build && cd ..
-uvicorn expense_compliance.api.app:create_app --factory --port 8000
-```
+1. Create the Python environment and add your API keys to `.env`:
 
-Open http://localhost:8000 for the web client. The API documents its endpoints at
-http://localhost:8000/docs, and [docs/api.md](docs/api.md) describes the streamed events. To chat
-in the terminal instead, run `python -m expense_compliance.cli`.
+   ```bash
+   conda env create -f environment.yml
+   conda activate expense-compliance
+   cp .env.example .env
+   ```
 
-For web development, also run `npm run dev` in `web/` and open http://localhost:5173. The page
-reloads on every save.
+2. Build the web client:
+
+   ```bash
+   cd web && npm install && npm run build && cd ..
+   ```
+
+3. Start the server:
+
+   ```bash
+   uvicorn expense_compliance.api.app:create_app --factory --port 8000
+   ```
+
+4. Open http://localhost:8000.
+
+| Also available | How |
+| --- | --- |
+| Chat in the terminal | `python -m expense_compliance.cli` |
+| API docs | http://localhost:8000/docs and [docs/api.md](docs/api.md) |
+| Web client with live reload | `npm run dev` in `web/`, then http://localhost:5173 |
 
 ## Tests and evals
 
