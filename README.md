@@ -31,17 +31,7 @@ This assistant checks each expense the moment you record it, so you can fix it s
 
 ## How it works
 
-```mermaid
-flowchart TD
-    START([User message]) --> supervisor{Supervisor<br/>plans which agents}
-    supervisor -->|plan| dispatch[Dispatch]
-    supervisor -->|greeting or out of scope| END([Reply])
-    dispatch --> expense[Expense agent<br/>tools + approval for deletes]
-    expense --> dispatch
-    dispatch --> policy[Policy agent<br/>context, answer, checked citations]
-    policy --> dispatch
-    dispatch -->|plan finished| END
-```
+![Architecture: web client, web API, a supervisor with expense and policy agents, models and data](docs/images/architecture.svg)
 
 - A **supervisor** reads each message and picks the agents that handle it.
 - The **expense agent** adds, lists, totals and deletes expenses through tools. A delete pauses the

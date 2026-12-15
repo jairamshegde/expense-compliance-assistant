@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 590" width="1190" height="590" role="img" aria-labelledby="title desc">
+  <title id="title">Architecture of the expense compliance assistant</title>
+  <desc id="desc">The web client talks to an API that streams events. The API runs the agent graph: a supervisor routes each message to an expense agent or a policy agent. The agents use a language model, the policy document, the expense store and a checkpointer. Every run is traced.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #111827; }
+    .section { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; fill: #6b7280; }
+    .h1 { font-size: 16px; font-weight: 650; }
+    .h2 { font-size: 14px; font-weight: 650; }
+    .h3 { font-size: 12.5px; font-weight: 600; }
+    .sub { font-size: 12px; fill: #4b5563; }
+    .small { font-size: 11px; fill: #4b5563; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #1f2937; }
+    .label { font-size: 11px; fill: #6b7280; }
+    .box { fill: #ffffff; stroke: #d1d5db; stroke-width: 1.2; }
+    .group { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .chip { fill: #f9fafb; stroke: #e5e7eb; }
+    .llm { fill: #eef2ff; stroke: #a5b4fc; }
+    .code { fill: #ecfdf5; stroke: #6ee7b7; }
+    .human { fill: #fffbeb; stroke: #fcd34d; }
+    .flow { stroke: #9ca3af; stroke-width: 1.5; fill: none; }
+    .trace { stroke: #9ca3af; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+  </style>
+
+  <rect x="0.5" y="0.5" width="1189" height="589" rx="16" fill="#ffffff" stroke="#e5e7eb"/>
+
+  <!-- Section labels -->
+  <text class="section" x="24" y="44">CLIENTS</text>
+  <text class="section" x="274" y="44">API</text>
+  <text class="section" x="534" y="44">AGENTS</text>
+  <text class="section" x="994" y="44">MODELS AND DATA</text>
+
+  <!-- Clients -->
+  <rect class="box" x="24" y="70" width="190" height="96" rx="12"/>
+  <text class="h2" x="42" y="98">Web client</text>
+  <text class="small" x="42" y="124">Streams replies, shows</text>
+  <text class="small" x="42" y="141">citations and approvals</text>
+
+  <rect class="box" x="24" y="420" width="190" height="80" rx="12"/>
+  <text class="h2" x="42" y="448">Terminal client</text>
+  <text class="small" x="42" y="470">Same graph, no API</text>
+
+  <!-- Web client and API -->
+  <line class="flow" x1="214" y1="108" x2="272" y2="108" marker-end="url(#arrow)"/>
+  <text class="label" x="244" y="100" text-anchor="middle">message</text>
+  <line class="flow" x1="274" y1="140" x2="216" y2="140" marker-end="url(#arrow)"/>
+  <text class="label" x="244" y="156" text-anchor="middle">events</text>
+
+  <!-- API -->
+  <rect class="box" x="274" y="70" width="200" height="290" rx="12"/>
+  <text class="h1" x="292" y="98">Web API</text>
+  <text class="sub" x="292" y="118">Async, one run per request</text>
+  <rect class="chip" x="290" y="134" width="168" height="28" rx="6"/>
+  <text class="mono" x="302" y="153">POST /chat</text>
+  <rect class="chip" x="290" y="170" width="168" height="28" rx="6"/>
+  <text class="mono" x="302" y="189">POST /resume</text>
+  <rect class="chip" x="290" y="206" width="168" height="28" rx="6"/>
+  <text class="mono" x="302" y="225">GET /threads</text>
+  <rect class="chip" x="290" y="242" width="168" height="28" rx="6"/>
+  <text class="mono" x="302" y="261">PATCH /threads/{id}</text>
+  <rect class="chip" x="290" y="278" width="168" height="28" rx="6"/>
+  <text class="mono" x="302" y="297">DELETE /threads/{id}</text>
+  <text class="small" x="292" y="336">Streams Server-Sent Events</text>
+
+  <!-- API and CLI into the graph -->
+  <line class="flow" x1="474" y1="166" x2="532" y2="166" marker-end="url(#arrow)"/>
+  <text class="label" x="504" y="158" text-anchor="middle">runs</text>
+  <line class="flow" x1="214" y1="460" x2="532" y2="460" marker-end="url(#arrow)"/>
+  <text class="label" x="374" y="452" text-anchor="middle">runs the graph directly</text>
+
+  <!-- LangGraph app -->
+  <rect class="group" x="534" y="70" width="400" height="430" rx="14"/>
+
+  <rect class="llm" x="554" y="90" width="360" height="64" rx="10"/>
+  <text class="h2" x="572" y="117">Supervisor</text>
+  <text class="sub" x="572" y="139">Routes each message and plans which agents run</text>
+
+  <line class="flow" x1="642" y1="154" x2="642" y2="188" marker-end="url(#arrow)"/>
+  <line class="flow" x1="826" y1="154" x2="826" y2="188" marker-end="url(#arrow)"/>
+
+  <!-- Expense agent -->
+  <rect class="box" x="554" y="190" width="176" height="294" rx="12"/>
+  <text class="h2" x="570" y="218">Expense agent</text>
+  <text class="small" x="570" y="236">Saves and checks expenses</text>
+  <rect class="code" x="566" y="254" width="152" height="60" rx="8"/>
+  <text class="h3" x="578" y="279">Tools</text>
+  <text class="small" x="578" y="298">add, list, total, delete</text>
+  <rect class="code" x="566" y="328" width="152" height="60" rx="8"/>
+  <text class="h3" x="578" y="353">Policy rules</text>
+  <text class="small" x="578" y="372">check each new expense</text>
+  <rect class="human" x="566" y="402" width="152" height="60" rx="8"/>
+  <text class="h3" x="578" y="427">Approval</text>
+  <text class="small" x="578" y="446">pauses before a delete</text>
+
+  <!-- Policy agent -->
+  <rect class="box" x="738" y="190" width="176" height="294" rx="12"/>
+  <text class="h2" x="754" y="218">Policy agent</text>
+  <text class="small" x="754" y="236">Answers with citations</text>
+  <rect class="llm" x="750" y="254" width="152" height="60" rx="8"/>
+  <text class="h3" x="762" y="279">Answer</text>
+  <text class="small" x="762" y="298">whole policy in context</text>
+  <rect class="code" x="750" y="328" width="152" height="60" rx="8"/>
+  <text class="h3" x="762" y="353">Citation check</text>
+  <text class="small" x="762" y="372">verifies cited sections</text>
+  <rect class="llm" x="750" y="402" width="152" height="60" rx="8"/>
+  <text class="h3" x="762" y="427">Not covered</text>
+  <text class="small" x="762" y="446">when the policy is silent</text>
+
+  <!-- Graph to models and data -->
+  <line class="flow" x1="934" y1="102" x2="992" y2="102" marker-end="url(#arrow)"/>
+  <line class="flow" x1="934" y1="182" x2="992" y2="182" marker-end="url(#arrow)"/>
+  <line class="flow" x1="934" y1="262" x2="992" y2="262" marker-end="url(#arrow)"/>
+  <line class="flow" x1="934" y1="342" x2="992" y2="342" marker-end="url(#arrow)"/>
+  <line class="trace" x1="934" y1="468" x2="992" y2="468" marker-end="url(#arrow)"/>
+
+  <!-- Models and data -->
+  <rect class="box" x="994" y="70" width="172" height="64" rx="12"/>
+  <text class="h3" x="1010" y="96">Language model</text>
+  <text class="small" x="1010" y="116">Routes, answers, fills fields</text>
+
+  <rect class="box" x="994" y="150" width="172" height="64" rx="12"/>
+  <text class="h3" x="1010" y="176">Policy document</text>
+  <text class="small" x="1010" y="196">Source of every answer</text>
+
+  <rect class="box" x="994" y="230" width="172" height="64" rx="12"/>
+  <text class="h3" x="1010" y="256">Expense store</text>
+  <text class="small" x="1010" y="276">Each employee's expenses</text>
+
+  <rect class="box" x="994" y="310" width="172" height="64" rx="12"/>
+  <text class="h3" x="1010" y="336">Checkpointer</text>
+  <text class="small" x="1010" y="356">Saves each conversation</text>
+
+  <rect class="box" x="994" y="436" width="172" height="64" rx="12" stroke-dasharray="5 4"/>
+  <text class="h3" x="1010" y="462">Tracing</text>
+  <text class="small" x="1010" y="482">Every step of every run</text>
+
+  <!-- Legend -->
+  <rect class="llm" x="24" y="538" width="14" height="14" rx="3"/>
+  <text class="small" x="46" y="550">LLM step</text>
+  <rect class="code" x="124" y="538" width="14" height="14" rx="3"/>
+  <text class="small" x="146" y="550">Checked in code</text>
+  <rect class="human" x="264" y="538" width="14" height="14" rx="3"/>
+  <text class="small" x="286" y="550">Waits for the user</text>
+  <line class="trace" x1="414" y1="545" x2="446" y2="545"/>
+  <text class="small" x="456" y="550">Traces</text>
+</svg>
