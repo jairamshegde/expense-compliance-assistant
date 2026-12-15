@@ -337,3 +337,54 @@ def _per_person(expense: ExpenseDraft) -> float:
 
 def _same_text(text: str) -> str:
     return text.strip().casefold()
+
+
+CheckVerdict = Literal["compliant", "needs_approval", "violation"]
+
+ALWAYS_RULES: tuple[Rule, ...] = (receipt_rule, deadline_rule, duplicate_rule)
+# An expense these rules catch is never paid, so no limit or approval applies to it.
+NEVER_PAID_RULES: tuple[Rule, ...] = (
+    home_city_meal_rule,
+    travel_penalty_rule,
+    hotel_extra_rule,
+    personal_subscription_rule,
+    never_reimbursed_rule,
+)
+LIMIT_RULES: tuple[Rule, ...] = (
+    meal_limit_rule,
+    daily_meal_cap_rule,
+    alcohol_rule,
+    business_class_rule,
+    client_per_person_rule,
+    client_total_rule,
+    lodging_rule,
+    office_monthly_rule,
+    equipment_rule,
+    software_approval_rule,
+    training_approval_rule,
+)
+CITED_SECTIONS: tuple[str, ...] = (
+    "3.1", "3.2", "3.4", "3.5", "4.1", "4.3", "5.2", "5.4", "6.1", "6.2",
+    "7.1", "7.2", "8.1", "8.2", "9.1", "10.1", "10.2", "10.3", "11",
+)  # fmt: skip
+
+
+def check_expense(
+    expense: ExpenseDraft, home_city: str, earlier: Sequence[ExpenseDraft]
+) -> list[Finding]:
+    """Check one expense. `earlier` is the same employee's expenses saved before it."""
+
+    def run(rules: tuple[Rule, ...]) -> list[Finding]:
+        return [f for rule in rules if (f := rule(expense, home_city, earlier))]
+
+    findings = run(ALWAYS_RULES)
+    never_paid = run(NEVER_PAID_RULES)
+    findings += never_paid or run(LIMIT_RULES)
+    return sorted(findings, key=lambda f: CITED_SECTIONS.index(f.section))
+
+
+def overall_verdict(findings: Sequence[Finding]) -> CheckVerdict:
+    verdicts = {f.verdict for f in findings}
+    if "violation" in verdicts:
+        return "violation"
+    return "needs_approval" if verdicts else "compliant"

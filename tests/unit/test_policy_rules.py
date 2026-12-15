@@ -1,14 +1,19 @@
 import datetime as dt
+import json
 from typing import Any
 
 import pytest
 
+from expense_compliance.config import DATA_DIR
+from expense_compliance.db.employees import get_employee
 from expense_compliance.models import Expense, ExpenseDraft
 from expense_compliance.policy_rules import (
+    CITED_SECTIONS,
     Finding,
     Rule,
     alcohol_rule,
     business_class_rule,
+    check_expense,
     city_tier,
     client_per_person_rule,
     client_total_rule,
@@ -22,12 +27,14 @@ from expense_compliance.policy_rules import (
     meal_limit_rule,
     never_reimbursed_rule,
     office_monthly_rule,
+    overall_verdict,
     personal_subscription_rule,
     receipt_rule,
     software_approval_rule,
     training_approval_rule,
     travel_penalty_rule,
 )
+from expense_compliance.retrieval.chunking import load_policy
 
 HOME = "Chicago"
 
@@ -340,3 +347,58 @@ def test_not_a_duplicate_when_date_or_amount_differs() -> None:
         duplicate_rule(draft(description="taxi", date=dt.date(2026, 10, 2)), HOME, earlier) is None
     )
     assert duplicate_rule(draft(description="taxi", amount=21), HOME, earlier) is None
+
+
+# The combined check
+
+
+def sections(findings: list[Finding]) -> list[str]:
+    return [f.section for f in findings]
+
+
+def test_overall_verdict() -> None:
+    approval = Finding("10.1", "needs_approval", "")
+    violation = Finding("3.1", "violation", "")
+    assert overall_verdict([]) == "compliant"
+    assert overall_verdict([approval]) == "needs_approval"
+    assert overall_verdict([approval, violation]) == "violation"
+
+
+def test_never_paid_skips_limits_and_approvals() -> None:
+    spotify = draft(category="software", item_type="personal_subscription")
+    home_dinner = draft(category="meals", meal="dinner", amount=90, city=HOME)
+    assert sections(check_expense(spotify, HOME, [])) == ["8.2"]
+    assert sections(check_expense(home_dinner, HOME, [])) == ["3.4"]
+
+
+def test_never_paid_still_checks_deadline() -> None:
+    late_gym = draft(
+        category="other", item_type="gym_membership", submitted_on=dt.date(2026, 12, 10)
+    )
+    assert sections(check_expense(late_gym, HOME, [])) == ["10.2", "11"]
+
+
+def test_duplicate_and_late_both_reported() -> None:
+    taxi = {"amount": 38, "description": "taxi to client office", "date": dt.date(2026, 9, 1)}
+    earlier = [saved(76, **taxi, submitted_on=dt.date(2026, 10, 15))]
+    findings = check_expense(draft(**taxi, submitted_on=dt.date(2026, 10, 16)), HOME, earlier)
+    assert sections(findings) == ["10.2", "10.3"]
+    assert overall_verdict(findings) == "violation"
+
+
+def test_every_cited_section_exists_in_the_policy() -> None:
+    policy_sections = load_policy().sections
+    assert len(CITED_SECTIONS) == 19
+    assert all(section in policy_sections for section in CITED_SECTIONS)
+
+
+def test_seed_findings_cite_known_sections() -> None:
+    rows = json.loads((DATA_DIR / "seed" / "team_expenses.json").read_text())
+    expenses = sorted((Expense.model_validate(r) for r in rows), key=lambda e: e.id)
+    for expense in expenses:
+        earlier = [
+            e for e in expenses if e.employee_id == expense.employee_id and e.id < expense.id
+        ]
+        home = get_employee(expense.employee_id).home_city
+        for finding in check_expense(expense, home, earlier):
+            assert finding.section in CITED_SECTIONS
