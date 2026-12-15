@@ -224,3 +224,27 @@ def test_expense_reply_drops_earlier_policy_citations(tmp_path: Path) -> None:
 
     assert replies(out)[-1] == "Your total is 42."
     assert out["citations"] == []
+
+
+def test_check_citations_survive_a_delete_approval(tmp_path: Path) -> None:
+    delete = AIMessage(
+        "", tool_calls=[{"name": "delete_expenses", "args": {"expense_ids": [1]}, "id": "c2"}]
+    )
+    router = ScriptedRouter(plan("expense_agent"))
+    app = App(tmp_path, router, [add_dinner(), delete, AIMessage("Done.")])
+
+    app.say("Add 72 for dinner, then delete it")
+    out = app.resume({"decision": "approve"})
+
+    assert [c["section_id"] for c in out["citations"]] == ["3.4"]
+
+
+def test_direct_reply_drops_earlier_policy_citations(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan("policy_agent"), plan(reply="Hello!"))
+    app = App(tmp_path, router, [])
+
+    app.say("What's the dinner limit?")
+    out = app.say("Hi")
+
+    assert replies(out)[-1] == "Hello!"
+    assert out["citations"] == []

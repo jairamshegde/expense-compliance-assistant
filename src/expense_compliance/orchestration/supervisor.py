@@ -94,4 +94,5 @@ def _policy_agent(policy: PolicyAnswerer, state: SupervisorState) -> dict[str, A
 
 
 def _reply(text: str) -> Command[Any]:
-    return Command(update={"messages": [AIMessage(text)], "last_agent": "supervisor"}, goto=END)
+    update = {"messages": [AIMessage(text)], "last_agent": "supervisor", "citations": []}
+    return Command(update=update, goto=END)
