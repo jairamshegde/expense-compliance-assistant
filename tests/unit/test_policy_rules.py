@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from expense_compliance.models import ExpenseDraft
+from expense_compliance.models import Expense, ExpenseDraft
 from expense_compliance.policy_rules import (
     Finding,
     Rule,
@@ -12,13 +12,16 @@ from expense_compliance.policy_rules import (
     city_tier,
     client_per_person_rule,
     client_total_rule,
+    daily_meal_cap_rule,
     deadline_rule,
+    duplicate_rule,
     equipment_rule,
     home_city_meal_rule,
     hotel_extra_rule,
     lodging_rule,
     meal_limit_rule,
     never_reimbursed_rule,
+    office_monthly_rule,
     personal_subscription_rule,
     receipt_rule,
     software_approval_rule,
@@ -258,3 +261,82 @@ def test_deadline_rule(days: int, verdict: str | None) -> None:
         assert finding is None
     else:
         assert_finding(finding, "10.2", verdict, str(days))
+
+
+# Rules that read earlier expenses
+
+OCT_8 = dt.date(2026, 10, 8)
+
+
+def ny_meal(name: str, amount: float, date: dt.date = OCT_8, **extra: Any) -> ExpenseDraft:
+    return draft(category="meals", meal=name, amount=amount, city="New York", date=date, **extra)
+
+
+def test_daily_meal_cap_on_a_travel_day() -> None:
+    earlier = [ny_meal("breakfast", 20), ny_meal("lunch", 30)]
+    assert daily_meal_cap_rule(ny_meal("dinner", 90), HOME, earlier) is None
+    finding = daily_meal_cap_rule(ny_meal("dinner", 90.01), HOME, earlier)
+    assert_finding(finding, "3.2", "violation", "140")
+
+
+def test_daily_meal_cap_counts_only_the_same_day() -> None:
+    other_day = OCT_8 - dt.timedelta(days=1)
+    earlier = [ny_meal("breakfast", 20, other_day), ny_meal("lunch", 30, other_day)]
+    assert daily_meal_cap_rule(ny_meal("dinner", 90.01), HOME, earlier) is None
+
+
+def test_daily_meal_cap_skips_the_home_city() -> None:
+    home = {"city": HOME, "date": OCT_8}
+    earlier = [draft(category="meals", meal="lunch", amount=80, **home)]
+    expense = draft(category="meals", meal="dinner", amount=60, **home)
+    assert daily_meal_cap_rule(expense, HOME, earlier) is None
+
+
+def test_daily_meal_cap_rounds_to_cents() -> None:
+    earlier = [ny_meal("breakfast", 46.67), ny_meal("lunch", 46.67)]
+    assert daily_meal_cap_rule(ny_meal("dinner", 46.66), HOME, earlier) is None
+
+
+def supplies(amount: float, date: dt.date = dt.date(2026, 10, 20), **extra: Any) -> ExpenseDraft:
+    return draft(category="office_supplies", amount=amount, date=date, **extra)
+
+
+def test_office_supplies_over_100_in_a_month_need_approval() -> None:
+    earlier = [supplies(60, dt.date(2026, 10, 2))]
+    assert office_monthly_rule(supplies(40), HOME, earlier) is None
+    finding = office_monthly_rule(supplies(40.01), HOME, earlier)
+    assert_finding(finding, "7.1", "needs_approval", "100")
+
+
+def test_office_supplies_count_only_the_same_month() -> None:
+    earlier = [supplies(60, dt.date(2026, 9, 28))]
+    assert office_monthly_rule(supplies(40.01), HOME, earlier) is None
+
+
+def test_office_supplies_alone_over_100() -> None:
+    assert_finding(office_monthly_rule(supplies(129), HOME, []), "7.1", "needs_approval", "100")
+    assert office_monthly_rule(supplies(129, approved_by="manager"), HOME, []) is None
+
+
+def saved(expense_id: int, **overrides: Any) -> Expense:
+    return Expense(id=expense_id, **draft(**overrides).model_dump())
+
+
+def test_duplicate_of_an_earlier_expense() -> None:
+    earlier = [saved(76, amount=38, description="taxi to client office")]
+    finding = duplicate_rule(draft(amount=38, description="taxi to client office"), HOME, earlier)
+    assert_finding(finding, "10.3", "violation", "76")
+
+
+def test_duplicate_ignores_case_and_spaces() -> None:
+    earlier = [saved(5, description="taxi to client")]
+    finding = duplicate_rule(draft(description="Taxi to client "), HOME, earlier)
+    assert_finding(finding, "10.3", "violation", "5")
+
+
+def test_not_a_duplicate_when_date_or_amount_differs() -> None:
+    earlier = [saved(5, description="taxi")]
+    assert (
+        duplicate_rule(draft(description="taxi", date=dt.date(2026, 10, 2)), HOME, earlier) is None
+    )
+    assert duplicate_rule(draft(description="taxi", amount=21), HOME, earlier) is None

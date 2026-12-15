@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from expense_compliance.models import ExpenseDraft
+from expense_compliance.models import Expense, ExpenseDraft
 
 Verdict = Literal["violation", "needs_approval"]
 Tier = Literal[1, 2]
@@ -32,12 +32,16 @@ MEAL_LIMITS: dict[str, dict[Tier, float]] = {
     "lunch": {1: 35, 2: 25},
     "dinner": {1: 90, 2: 60},
 }
+# Section 3.2
+DAILY_MEAL_CAP: dict[Tier, float] = {1: 140, 2: 100}
 # Section 5.2
 CLIENT_PER_PERSON: dict[Tier, float] = {1: 150, 2: 120}
 # Section 5.4
 CLIENT_PRE_APPROVAL_OVER = 500
 # Section 6.1
 LODGING_PER_NIGHT: dict[Tier, float] = {1: 300, 2: 180}
+# Section 7.1
+OFFICE_MONTHLY_FREE = 100
 # Section 7.2
 EQUIPMENT_OVER = 300
 # Section 9.1
@@ -265,6 +269,65 @@ def never_reimbursed_rule(
         return Finding("11", "violation", "Gym memberships are never reimbursed.")
     if expense.item_type == "gift_card":
         return Finding("11", "violation", "Gift cards are never reimbursed, for anyone.")
+    return None
+
+
+def daily_meal_cap_rule(
+    expense: ExpenseDraft, home_city: str, earlier: Sequence[ExpenseDraft]
+) -> Finding | None:
+    if expense.category != "meals" or _same_text(expense.city) == _same_text(home_city):
+        return None
+    same_day = [e for e in earlier if e.category == "meals" and e.date == expense.date]
+    total = round(sum(_per_person(e) for e in same_day) + _per_person(expense), 2)
+    tier = city_tier(expense.city)
+    cap = DAILY_MEAL_CAP[tier]
+    if total <= cap:
+        return None
+    return Finding(
+        "3.2",
+        "violation",
+        f"Meals on {expense.date.isoformat()} come to {total:.2f} per person; the Tier {tier} "
+        f"daily cap while traveling is {cap:g}.",
+    )
+
+
+def office_monthly_rule(
+    expense: ExpenseDraft, home_city: str, earlier: Sequence[ExpenseDraft]
+) -> Finding | None:
+    if expense.category != "office_supplies" or expense.approved_by == "manager":
+        return None
+    month = (expense.date.year, expense.date.month)
+    same_month = [
+        e
+        for e in earlier
+        if e.category == "office_supplies" and (e.date.year, e.date.month) == month
+    ]
+    total = round(sum(e.amount for e in same_month) + expense.amount, 2)
+    if total <= OFFICE_MONTHLY_FREE:
+        return None
+    return Finding(
+        "7.1",
+        "needs_approval",
+        f"Office supplies this month come to {total:.2f}, over {OFFICE_MONTHLY_FREE}: your "
+        "manager must approve.",
+    )
+
+
+def duplicate_rule(
+    expense: ExpenseDraft, home_city: str, earlier: Sequence[ExpenseDraft]
+) -> Finding | None:
+    for other in earlier:
+        if (
+            round(other.amount, 2) == round(expense.amount, 2)
+            and other.date == expense.date
+            and _same_text(other.description) == _same_text(expense.description)
+        ):
+            which = f"expense #{other.id}" if isinstance(other, Expense) else "an earlier expense"
+            return Finding(
+                "10.3",
+                "violation",
+                f"This looks like a duplicate of {which}: same amount, date and description.",
+            )
     return None
 
 
