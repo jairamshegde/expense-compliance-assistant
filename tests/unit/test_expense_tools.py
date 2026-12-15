@@ -28,7 +28,7 @@ def ctx(repo: JsonExpenseRepository, employee_id: str = "E1001") -> ToolContext:
 
 
 def add(context: ToolContext, **args: Any) -> dict[str, Any]:
-    call = {"amount": 18, "category": "meals", "description": "lunch"} | args
+    call = {"amount": 18, "category": "meals", "description": "lunch", "meal": "lunch"} | args
     result: dict[str, Any] = add_expense.invoke(call | {"ctx": context})
     return result
 
@@ -52,6 +52,39 @@ def test_under_25_without_receipt_answer_is_accepted(repo: JsonExpenseRepository
 
 def test_25_with_receipt_answer_is_accepted(repo: JsonExpenseRepository) -> None:
     assert add(ctx(repo), amount=25, has_receipt=False)["added"]["amount"] == 25
+
+
+# Policy facts
+
+
+def test_meals_without_meal_is_rejected(repo: JsonExpenseRepository) -> None:
+    result = add(ctx(repo), meal=None)
+
+    assert "breakfast, lunch or dinner" in result["error"]
+    assert repo.for_employee("E1001") == []
+
+
+def test_meal_not_needed_outside_meals(repo: JsonExpenseRepository) -> None:
+    assert "added" in add(ctx(repo), category="travel", meal=None)
+
+
+def test_policy_fields_are_saved(repo: JsonExpenseRepository) -> None:
+    dinner = add(
+        ctx(repo),
+        amount=40,
+        has_receipt=True,
+        has_alcohol=True,
+        working_late=True,
+        meal="dinner",
+        approved_by="manager",
+    )["added"]
+    gym = add(ctx(repo), category="other", meal=None, item_type="gym_membership")["added"]
+
+    assert dinner["meal"] == "dinner"
+    assert dinner["has_alcohol"] is True
+    assert dinner["working_late"] is True
+    assert dinner["approved_by"] == "manager"
+    assert gym["item_type"] == "gym_membership"
 
 
 # Fields set by code

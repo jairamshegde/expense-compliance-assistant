@@ -13,7 +13,7 @@ from langchain_core.tools import InjectedToolArg, tool
 from pydantic import ValidationError
 
 from expense_compliance.db.expenses import ExpenseRepository
-from expense_compliance.models import Category, Expense, ExpenseDraft
+from expense_compliance.models import Approver, Category, Expense, ExpenseDraft, ItemType, Meal
 
 RECEIPT_REQUIRED_FROM = 25
 
@@ -47,6 +47,11 @@ def add_expense(
     city: str | None = None,
     attendees: int = 1,
     has_receipt: bool | None = None,
+    meal: Meal | None = None,
+    has_alcohol: bool = False,
+    working_late: bool = False,
+    approved_by: Approver | None = None,
+    item_type: ItemType | None = None,
 ) -> Result:
     """Record a new expense for the current employee.
 
@@ -60,7 +65,24 @@ def add_expense(
     attendees: how many people the expense covers, including the employee. Default 1.
     has_receipt: whether the user has a receipt. Required for amounts of 25 or more:
         if the user didn't say, ask them before calling this tool.
+    meal: breakfast, lunch or dinner. Required when category is meals.
+    has_alcohol: true if the expense includes alcohol.
+    working_late: true for a dinner because the user worked late to meet a deadline.
+    approved_by: who approved it, if the user says: manager, department_head, director,
+        vp or it.
+    item_type: only for these items: business_class_flight; equipment (a monitor, chair
+        or other hardware); gift_card; gym_membership; hotel_extra (minibar, in-room
+        movies, spa, hotel gym); personal_subscription (streaming, music, personal cloud
+        storage); travel_penalty (traffic fine, parking ticket, airport lounge,
+        self-bought seat upgrade). Leave it empty otherwise.
+    For lodging, the amount is one night. For a longer stay, record each night as its
+    own expense.
     """
+    if category == "meals" and meal is None:
+        return _error(
+            "For meals, say which meal: breakfast, lunch or dinner. Ask the user if they "
+            "didn't say, then call add_expense again with meal."
+        )
     if has_receipt is None:
         if amount >= RECEIPT_REQUIRED_FROM:
             return _error(
@@ -79,6 +101,11 @@ def add_expense(
             attendees=attendees,
             has_receipt=has_receipt,
             submitted_on=ctx.today,
+            meal=meal,
+            has_alcohol=has_alcohol,
+            working_late=working_late,
+            approved_by=approved_by,
+            item_type=item_type,
         )
     except ValidationError as exc:
         return _error(describe_validation_error(exc))

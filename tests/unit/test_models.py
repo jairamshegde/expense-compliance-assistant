@@ -41,8 +41,21 @@ def test_seed_expenses_match_the_schema() -> None:
         {"category": "groceries"},
         {"date": "02/11/2026"},
         {"unexpected": "field"},
+        {"meal": "brunch"},
+        {"approved_by": "ceo"},
+        {"item_type": "car"},
     ],
 )
 def test_invalid_records_are_rejected(overrides: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
         Expense.model_validate(record(**overrides))
+
+
+def test_new_policy_fields_default_when_missing() -> None:
+    expense = Expense.model_validate(record())
+
+    assert expense.meal is None
+    assert expense.has_alcohol is False
+    assert expense.working_late is False
+    assert expense.approved_by is None
+    assert expense.item_type is None

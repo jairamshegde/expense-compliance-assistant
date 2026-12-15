@@ -29,3 +29,8 @@ sets it to E1001.
 | `attendees` | int | model | People covered, including the employee; at least 1 |
 | `has_receipt` | bool | model | Required for amounts of 25 or more |
 | `submitted_on` | `YYYY-MM-DD` | code | The day the expense was recorded |
+| `meal` | str | model | `breakfast`, `lunch`, `dinner`; required for meals |
+| `has_alcohol` | bool | model | Default false |
+| `working_late` | bool | model | Dinner because of a late deadline; default false |
+| `approved_by` | str | model | `manager`, `department_head`, `director`, `vp`, `it`; empty if none |
+| `item_type` | str | model | Items with their own rule, such as `gym_membership` or `hotel_extra`; empty otherwise |
