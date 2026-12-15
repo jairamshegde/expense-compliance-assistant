@@ -1,21 +1,37 @@
 # expense-compliance-assistant
 
-Conversational assistant for travel and expense (T&E) policy compliance:
-a multi-agent LangGraph system with supervisor routing, human approval for
-destructive actions, policy answers with checked citations, and evaluated routing,
-retrieval and answers.
+**Tell it what you spent. It checks the expense policy for you and shows the rule it used.**
 
-> Status: in active development. Policy checks on every new expense and a live demo are next.
+A chat assistant for travel and expense policy. Several LangGraph agents share the work. Code checks
+every policy rule and every citation, and evals measure each part.
+
+![The web client saves a dinner in London and flags three policy sections](docs/images/web-client.png)
+
+*The user adds a dinner with wine. The agent asks for the receipt and saves the expense. The policy
+check then flags three sections, and each chip opens the policy text.*
+
+## What it does
+
+- **Records expenses from plain words.** "Add 75 for dinner in London last night" is enough.
+- **Checks each new expense against the policy.** Code applies the rules. The model only explains
+  the result.
+- **Asks when a missing fact changes the result.** For example, it asks about a receipt or about
+  working late.
+- **Answers policy questions with citations.** Code checks each cited section before you see the
+  answer.
+- **Says "not covered" when the policy has no answer.** It doesn't guess.
+- **Waits for your approval before it deletes anything.** You approve or reject in the chat.
+- **Streams replies in the web client.** You can stop a reply, and you can switch on the agent's
+  steps to see its tool calls.
 
 ## Why
 
-Employees don't know the expense policy at the moment they spend. Violations
-are found late, by finance. This assistant records expenses in conversation
-and is designed to check each one against policy when it is recorded.
+Employees rarely know the expense policy when they spend. Finance finds the mistakes weeks later.
+This assistant checks each expense the moment you record it, so you can fix it straight away.
 
 Halden & Co, its policy and its employees are fictional.
 
-## Architecture
+## How it works
 
 ```mermaid
 flowchart TD
@@ -29,9 +45,30 @@ flowchart TD
     dispatch -->|plan finished| END
 ```
 
-## Key decisions
+- A **supervisor** reads each message and picks the agents that handle it.
+- The **expense agent** adds, lists, totals and deletes expenses through tools. A delete pauses the
+  graph until you decide.
+- The **policy agent** answers from the policy document and returns the sections it used.
+- A **FastAPI** service streams each run to the **React** web client as Server-Sent Events.
 
-See [docs/adr](docs/adr).
+The [architecture decision records](docs/adr) explain each choice and the evals behind it. The
+[roadmap](docs/roadmap.md) shows what comes next.
+
+## Results
+
+| What the eval checks | Result |
+| --- | --- |
+| The supervisor picks the right agents | 37 of 38 cases |
+| Policy answers cite the right sections | 98% of 47 questions |
+| The policy agent says "not covered" when it should | 15 of 15 questions |
+| The policy rules flag the right seed expenses | 33 of 33 found, no false alarms |
+| The agent fills the policy fields from plain words | 140 of 140 fields |
+
+These cases also shaped the prompts and rules, so the scores are optimistic. Held-out cases come
+in a later milestone.
+
+**Built with:** Python, LangGraph, FastAPI, React 19, TypeScript, Tailwind, shadcn/ui and
+prompt-kit. Phoenix traces each run. pytest and Vitest test the code offline.
 
 ## Run locally
 
@@ -50,8 +87,8 @@ uvicorn expense_compliance.api.app:create_app --factory --port 8000   # open htt
 ```
 
 For development, run uvicorn as above and `npm run dev` in `web/`, then open http://localhost:5173.
-The Vite dev server reloads on save and forwards API calls to port 8000. `npm test` runs the client's
-unit tests.
+The Vite dev server reloads on save and forwards API calls to port 8000. `npm test` runs the
+client's unit tests.
 
 ### Web API
 
@@ -63,10 +100,12 @@ curl -N -X POST localhost:8000/chat -H 'content-type: application/json' \
 
 `POST /chat` and `POST /resume` stream Server-Sent Events: `route`, `tool_call`, `tool_result`,
 `token`, `citations`, `interrupt`, `error` and `done`. The `X-Thread-Id` response header names the
-conversation; send it back as `thread_id` to continue, or to approve a delete with
+conversation. Send it back as `thread_id` to continue the conversation. To approve a delete, send
 `POST /resume {"thread_id": ..., "decision": "approve"}`. `GET /threads/{thread_id}` returns the
-conversation and any pending approval. Until authentication is added, every request acts for the
-`CURRENT_EMPLOYEE_ID` employee, and conversations are lost on restart.
+conversation and any pending approval. `GET /threads` lists the conversations.
+
+Every request acts for the `CURRENT_EMPLOYEE_ID` employee until sign-in arrives. The server keeps
+conversations in memory, so a restart clears them.
 
 ### Tracing
 
@@ -76,8 +115,8 @@ docker compose up -d   # Phoenix at http://localhost:6006
 python -m expense_compliance.cli
 ```
 
-Each conversation appears in Phoenix's `expense-compliance` project as one session, with the
-router, agents, tools and LLM calls of every turn.
+Phoenix shows each conversation as one session in its `expense-compliance` project. Each turn
+shows the router, the agents, the tools and the LLM calls.
 
 ### Tests and evals
 
@@ -91,5 +130,5 @@ python -m evals.run policy_checks            # policy rules on the seed expenses
 python -m evals.run policy_checks --fields   # plus the fields the agent fills, real LLM
 ```
 
-Evals call paid APIs and vary between runs. Results are written to `evals/.out/`; the decisions
-they support are in [docs/adr](docs/adr).
+The evals call paid APIs, and their scores vary between runs. Each run writes its results to
+`evals/.out/`. The [ADRs](docs/adr) record the decisions the results support.
