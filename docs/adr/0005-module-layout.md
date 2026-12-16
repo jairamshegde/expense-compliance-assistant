@@ -4,10 +4,10 @@ Status: Accepted · Date: 2026-12-16
 
 ## Context
 
-The web API was one 221-line `create_app()`. Every route was a nested function, and the routes
-reached the graph, the run context and the conversation titles through closure variables. The
-routes sat at the root (`/chat`), in the same URL space as the web client that FastAPI serves at
-`/`.
+The web API was one 221-line `api/app.py`, whose `create_app()` held every route as a nested
+function, and the routes reached the graph, the run context and the conversation titles through
+closure variables. The routes sat at the root (`/chat`), in the same URL space as the web client
+that FastAPI serves at `/`.
 
 The next milestones add to the backend. Postgres and a startup step that opens connections come
 in M3.3. Login, logout, sandbox reset, a `current_user` check and usage limits come in M3.4. They

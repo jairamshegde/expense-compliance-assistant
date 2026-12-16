@@ -1,4 +1,4 @@
-// Shapes of the API's events and responses. See src/expense_compliance/api/events.py.
+// Shapes of the API's events and responses. See src/expense_compliance/conversations/events.py.
 
 export type Citation = { section_id: string; title: string; text: string }
 
