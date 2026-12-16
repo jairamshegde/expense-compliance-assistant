@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from langchain_core.messages import AIMessage
 
-from expense_compliance.api.app import ERROR_MESSAGE, create_app
+from expense_compliance.api.main import create_app
+from expense_compliance.conversations.sse import ERROR_MESSAGE
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 
 
@@ -48,8 +49,19 @@ DINNER = {
 }
 
 
-def test_health(tmp_path: Path) -> None:
-    assert client(tmp_path, ScriptedRouter(), []).get("/health").json() == {"status": "ok"}
+def test_health_stays_at_the_root(tmp_path: Path) -> None:
+    api = client(tmp_path, ScriptedRouter(), [])
+
+    assert api.get("/health").json() == {"status": "ok"}
+    assert api.get("/api/v1/health").status_code == 404
+
+
+def test_old_root_paths_are_gone(tmp_path: Path) -> None:
+    app = App(tmp_path, ScriptedRouter(), [])
+    api = TestClient(create_app(app.app, app.context, web_dist=tmp_path / "no-dist"))
+
+    assert api.post("/chat", json={"message": "hi"}).status_code == 404
+    assert api.get("/threads").status_code == 404
 
 
 def test_add_streams_steps_reply_and_citations(tmp_path: Path) -> None:
@@ -59,7 +71,7 @@ def test_add_streams_steps_reply_and_citations(tmp_path: Path) -> None:
         [call("add_expense", DINNER, "c1"), AIMessage("Saved the dinner.")],
     )
 
-    response = api.post("/chat", json={"message": "Add 72 for dinner"})
+    response = api.post("/api/v1/chat", json={"message": "Add 72 for dinner"})
 
     assert response.headers["content-type"].startswith("text/event-stream")
     assert response.headers["x-thread-id"]
@@ -83,22 +95,24 @@ def test_delete_pauses_then_resumes_on_approve(tmp_path: Path) -> None:
             AIMessage("Deleted it."),
         ],
     )
-    thread_id = api.post("/chat", json={"message": "Add 72 for dinner"}).headers["x-thread-id"]
+    thread_id = api.post("/api/v1/chat", json={"message": "Add 72 for dinner"}).headers[
+        "x-thread-id"
+    ]
 
-    paused = api.post("/chat", json={"thread_id": thread_id, "message": "Delete it"})
+    paused = api.post("/api/v1/chat", json={"thread_id": thread_id, "message": "Delete it"})
 
     assert names(paused) == ["route", "tool_call", "interrupt", "done"]
     waiting = dict(events(paused))["interrupt"]["deletes"][0]
     assert [e["id"] for e in waiting["expenses"]] == [1]
-    assert api.get(f"/threads/{thread_id}").json()["interrupt"]["deletes"][0] == waiting
-    blocked = api.post("/chat", json={"thread_id": thread_id, "message": "Hello"})
+    assert api.get(f"/api/v1/threads/{thread_id}").json()["interrupt"]["deletes"][0] == waiting
+    blocked = api.post("/api/v1/chat", json={"thread_id": thread_id, "message": "Hello"})
     assert blocked.status_code == 409
 
-    resumed = api.post("/resume", json={"thread_id": thread_id, "decision": "approve"})
+    resumed = api.post("/api/v1/resume", json={"thread_id": thread_id, "decision": "approve"})
 
     assert names(resumed) == ["tool_result", "token", "done"]
     assert dict(events(resumed))["tool_result"]["content"]["deleted"][0]["id"] == 1
-    thread = api.get(f"/threads/{thread_id}").json()
+    thread = api.get(f"/api/v1/threads/{thread_id}").json()
     assert thread["interrupt"] is None
     assert thread["messages"] == [
         {"role": "user", "text": "Add 72 for dinner"},
@@ -111,18 +125,20 @@ def test_delete_pauses_then_resumes_on_approve(tmp_path: Path) -> None:
 def test_resume_without_a_pending_approval_is_rejected(tmp_path: Path) -> None:
     api = client(tmp_path, ScriptedRouter(), [])
 
-    response = api.post("/resume", json={"thread_id": "t-none", "decision": "approve"})
+    response = api.post("/api/v1/resume", json={"thread_id": "t-none", "decision": "approve"})
 
     assert response.status_code == 409
 
 
 def test_unknown_thread_is_not_found(tmp_path: Path) -> None:
-    assert client(tmp_path, ScriptedRouter(), []).get("/threads/t-none").status_code == 404
+    assert client(tmp_path, ScriptedRouter(), []).get("/api/v1/threads/t-none").status_code == 404
 
 
 def test_empty_message_is_rejected(tmp_path: Path) -> None:
     assert (
-        client(tmp_path, ScriptedRouter(), []).post("/chat", json={"message": ""}).status_code
+        client(tmp_path, ScriptedRouter(), [])
+        .post("/api/v1/chat", json={"message": ""})
+        .status_code
         == 422
     )
 
@@ -131,7 +147,7 @@ def test_failed_run_ends_with_error_then_done(tmp_path: Path) -> None:
     # The fake model has no replies left, so the expense agent raises.
     api = client(tmp_path, ScriptedRouter(plan("expense_agent")), [])
 
-    response = api.post("/chat", json={"message": "Add 4 for coffee"})
+    response = api.post("/api/v1/chat", json={"message": "Add 4 for coffee"})
 
     assert names(response) == ["route", "error", "done"]
     assert dict(events(response))["error"] == {"message": ERROR_MESSAGE}
@@ -140,7 +156,7 @@ def test_failed_run_ends_with_error_then_done(tmp_path: Path) -> None:
 def test_direct_reply_comes_as_one_token(tmp_path: Path) -> None:
     api = client(tmp_path, ScriptedRouter(plan(reply="Hi! I can log expenses.")), [])
 
-    response = api.post("/chat", json={"message": "hi"})
+    response = api.post("/api/v1/chat", json={"message": "hi"})
 
     assert names(response) == ["token", "done"]
     assert events(response)[0][1]["text"] == "Hi! I can log expenses."
@@ -156,16 +172,16 @@ def chats(tmp_path: Path, *replies: str, model: str | None = "gpt-test") -> Test
 
 
 def start(api: TestClient, message: str) -> str:
-    return api.post("/chat", json={"message": message}).headers["x-thread-id"]
+    return api.post("/api/v1/chat", json={"message": message}).headers["x-thread-id"]
 
 
 def test_threads_are_listed_newest_first_with_first_message_titles(tmp_path: Path) -> None:
     api = chats(tmp_path, "Hi.", "Hello.", "Sure.")
     first = start(api, "What's the   dinner limit in London?")
     second = start(api, "x" * 80)
-    api.post("/chat", json={"thread_id": first, "message": "And lunch?"})
+    api.post("/api/v1/chat", json={"thread_id": first, "message": "And lunch?"})
 
-    listed = api.get("/threads").json()
+    listed = api.get("/api/v1/threads").json()
 
     assert [t["thread_id"] for t in listed] == [first, second]
     assert listed[0]["title"] == "What's the dinner limit in London?"
@@ -176,19 +192,19 @@ def test_rename_changes_the_title_everywhere(tmp_path: Path) -> None:
     api = chats(tmp_path, "Hi.")
     thread_id = start(api, "hello")
 
-    renamed = api.patch(f"/threads/{thread_id}", json={"title": "  London   trip "})
+    renamed = api.patch(f"/api/v1/threads/{thread_id}", json={"title": "  London   trip "})
 
     assert renamed.json() == {"thread_id": thread_id, "title": "London trip"}
-    assert api.get("/threads").json()[0]["title"] == "London trip"
-    assert api.get(f"/threads/{thread_id}").json()["title"] == "London trip"
+    assert api.get("/api/v1/threads").json()[0]["title"] == "London trip"
+    assert api.get(f"/api/v1/threads/{thread_id}").json()["title"] == "London trip"
 
 
 def test_rename_rejects_a_blank_title_and_an_unknown_thread(tmp_path: Path) -> None:
     api = chats(tmp_path, "Hi.")
     thread_id = start(api, "hello")
 
-    assert api.patch(f"/threads/{thread_id}", json={"title": "   "}).status_code == 422
-    assert api.patch("/threads/t-none", json={"title": "x"}).status_code == 404
+    assert api.patch(f"/api/v1/threads/{thread_id}", json={"title": "   "}).status_code == 422
+    assert api.patch("/api/v1/threads/t-none", json={"title": "x"}).status_code == 404
 
 
 def test_delete_removes_the_conversation_only(tmp_path: Path) -> None:
@@ -200,16 +216,16 @@ def test_delete_removes_the_conversation_only(tmp_path: Path) -> None:
     api = TestClient(create_app(app.app, app.context, web_dist=tmp_path / "none"))
     thread_id = start(api, "Add 72 for dinner")
 
-    assert api.delete(f"/threads/{thread_id}").status_code == 204
+    assert api.delete(f"/api/v1/threads/{thread_id}").status_code == 204
 
-    assert api.get("/threads").json() == []
-    assert api.get(f"/threads/{thread_id}").status_code == 404
-    assert api.delete(f"/threads/{thread_id}").status_code == 404
+    assert api.get("/api/v1/threads").json() == []
+    assert api.get(f"/api/v1/threads/{thread_id}").status_code == 404
+    assert api.delete(f"/api/v1/threads/{thread_id}").status_code == 404
     assert len(app.repo.for_employee("E1001")) == 1
 
 
 def test_me_shows_the_employee_and_model(tmp_path: Path) -> None:
-    me = chats(tmp_path).get("/me").json()
+    me = chats(tmp_path).get("/api/v1/me").json()
 
     assert me == {
         "employee_id": "E1001",
