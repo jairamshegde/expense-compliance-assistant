@@ -1,13 +1,15 @@
-"""Expense tools.
+"""Expense tools: the agent's entry point to `ExpenseService`.
+
+A tool keeps the conversation side: it parses the model's arguments, asks the follow-up questions
+the policy rules need, and formats the result for the model. The service does the work.
 
 Identity comes from `ToolContext`, an injected argument: it is not part of the schema the model
 sees, so the model cannot choose whose expenses a tool reads or changes. The tool node supplies
 it from the session.
 """
 
+import dataclasses
 import datetime as dt
-import functools
-from collections.abc import Iterable
 from typing import Annotated, Any
 
 from langchain_core.tools import InjectedToolArg, tool
@@ -21,14 +23,8 @@ from expense_compliance.expenses.models import (
     ItemType,
     Meal,
 )
-from expense_compliance.expenses.repository import ExpenseRepository
-from expense_compliance.expenses.rules import (
-    RECEIPT_REQUIRED_FROM,
-    Finding,
-    check_expense,
-    overall_verdict,
-)
-from expense_compliance.retrieval.chunking import Policy, load_policy
+from expense_compliance.expenses.rules import RECEIPT_REQUIRED_FROM
+from expense_compliance.expenses.service import ExpenseService
 
 Result = dict[str, Any]
 
@@ -36,14 +32,14 @@ Result = dict[str, Any]
 class ToolContext:
     """Who the tools act for. Built by code from the session, never by the model."""
 
-    __slots__ = ("employee_id", "home_city", "repo", "today")
+    __slots__ = ("employee_id", "expenses", "home_city", "today")
 
     def __init__(
-        self, employee_id: str, home_city: str, repo: ExpenseRepository, today: dt.date
+        self, employee_id: str, home_city: str, expenses: ExpenseService, today: dt.date
     ) -> None:
         self.employee_id = employee_id
         self.home_city = home_city
-        self.repo = repo
+        self.expenses = expenses
         self.today = today
 
 
@@ -137,10 +133,8 @@ def add_expense(
         return _error(describe_validation_error(exc))
     except ValueError as exc:
         return _error(str(exc))
-    added = ctx.repo.add(draft)
-    earlier = [e for e in ctx.repo.for_employee(ctx.employee_id) if e.id < added.id]
-    findings = check_expense(added, ctx.home_city, earlier)
-    return {"added": public_record(added), "policy_check": _policy_check(findings)}
+    added, check = ctx.expenses.add(draft, ctx.home_city)
+    return {"added": public_record(added), "policy_check": dataclasses.asdict(check)}
 
 
 @tool
@@ -156,11 +150,11 @@ def list_expenses(
     start_date, end_date: only show expenses in this range, YYYY-MM-DD, inclusive.
     """
     try:
-        found = _in_range(ctx.repo.for_employee(ctx.employee_id), start_date, end_date)
+        start = _parse_date(start_date, "start_date")
+        end = _parse_date(end_date, "end_date")
     except ValueError as exc:
         return _error(str(exc))
-    if category:
-        found = [e for e in found if e.category == category]
+    found = ctx.expenses.find(ctx.employee_id, start, end, category or None)
     return {"expenses": [public_record(e) for e in found], "count": len(found)}
 
 
@@ -173,17 +167,11 @@ def total_expenses(
     start_date, end_date: only count expenses in this range, YYYY-MM-DD, inclusive.
     """
     try:
-        found = _in_range(ctx.repo.for_employee(ctx.employee_id), start_date, end_date)
+        start = _parse_date(start_date, "start_date")
+        end = _parse_date(end_date, "end_date")
     except ValueError as exc:
         return _error(str(exc))
-    by_category: dict[str, float] = {}
-    for e in found:
-        by_category[e.category] = by_category.get(e.category, 0) + e.amount
-    return {
-        "by_category": {k: round(v, 2) for k, v in sorted(by_category.items())},
-        "total": round(sum(e.amount for e in found), 2),
-        "count": len(found),
-    }
+    return dataclasses.asdict(ctx.expenses.totals(ctx.employee_id, start, end))
 
 
 @tool
@@ -191,7 +179,7 @@ def delete_expenses(expense_ids: list[int], ctx: Context) -> Result:
     """Delete some of the current employee's expenses by id. Use list_expenses first to find
     the ids. The user is asked to approve before anything is deleted.
     """
-    deleted = ctx.repo.delete(ctx.employee_id, expense_ids)
+    deleted = ctx.expenses.delete(ctx.employee_id, expense_ids)
     deleted_ids = {e.id for e in deleted}
     return {
         "deleted": [public_record(e) for e in deleted],
@@ -204,29 +192,6 @@ EXPENSE_TOOLS = [add_expense, list_expenses, total_expenses, delete_expenses]
 
 def _error(message: str) -> Result:
     return {"error": message}
-
-
-@functools.cache
-def _policy() -> Policy:
-    return load_policy()
-
-
-def _policy_check(findings: list[Finding]) -> Result:
-    """Findings with the cited section's title and text, taken from the policy document."""
-    sections = _policy().sections
-    return {
-        "verdict": overall_verdict(findings),
-        "findings": [
-            {
-                "section": f.section,
-                "verdict": f.verdict,
-                "message": f.message,
-                "title": sections[f.section].title,
-                "text": sections[f.section].text,
-            }
-            for f in findings
-        ],
-    }
 
 
 def public_record(expense: Expense) -> Result:
@@ -244,13 +209,3 @@ def _parse_date(value: str | None, name: str) -> dt.date | None:
         return dt.date.fromisoformat(value)
     except ValueError:
         raise ValueError(f"{name} must be a date in YYYY-MM-DD format.") from None
-
-
-def _in_range(
-    expenses: Iterable[Expense], start_date: str | None, end_date: str | None
-) -> list[Expense]:
-    start = _parse_date(start_date, "start_date")
-    end = _parse_date(end_date, "end_date")
-    return [
-        e for e in expenses if (start is None or e.date >= start) and (end is None or e.date <= end)
-    ]

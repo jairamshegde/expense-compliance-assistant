@@ -5,9 +5,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from expense_compliance.expenses.repository import JsonExpenseRepository
-from expense_compliance.retrieval.chunking import load_policy
-from expense_compliance.tools.expense_tools import (
+from expense_compliance.agents.expense.tools import (
     EXPENSE_TOOLS,
     ToolContext,
     add_expense,
@@ -15,6 +13,9 @@ from expense_compliance.tools.expense_tools import (
     list_expenses,
     total_expenses,
 )
+from expense_compliance.expenses.repository import JsonExpenseRepository
+from expense_compliance.expenses.service import ExpenseService
+from expense_compliance.retrieval.chunking import load_policy
 
 TODAY = dt.date(2026, 11, 20)
 
@@ -25,7 +26,9 @@ def repo(tmp_path: Path) -> JsonExpenseRepository:
 
 
 def ctx(repo: JsonExpenseRepository, employee_id: str = "E1001") -> ToolContext:
-    return ToolContext(employee_id=employee_id, home_city="Chicago", repo=repo, today=TODAY)
+    return ToolContext(
+        employee_id=employee_id, home_city="Chicago", expenses=ExpenseService(repo), today=TODAY
+    )
 
 
 def add(context: ToolContext, **args: Any) -> dict[str, Any]:
