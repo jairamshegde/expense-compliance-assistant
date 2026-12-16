@@ -6,7 +6,7 @@ message is sent; the title starts as that message and changes only when the user
 
 import datetime as dt
 from dataclasses import dataclass, replace
-from typing import Protocol
+from typing import Any, Protocol
 
 from psycopg.rows import class_row
 from psycopg_pool import AsyncConnectionPool
@@ -73,7 +73,7 @@ class MemoryThreadStore:
 class PostgresThreadStore:
     """The `threads` table, on the async pool the checkpointer also uses."""
 
-    def __init__(self, pool: AsyncConnectionPool) -> None:
+    def __init__(self, pool: AsyncConnectionPool[Any]) -> None:
         self._pool = pool
 
     async def touch(self, thread_id: str, title: str | None = None) -> None:

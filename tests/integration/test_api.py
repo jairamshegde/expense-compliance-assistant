@@ -199,6 +199,17 @@ def test_rename_changes_the_title_everywhere(tmp_path: Path) -> None:
     assert api.get(f"/api/v1/threads/{thread_id}").json()["title"] == "London trip"
 
 
+def test_renamed_title_survives_a_new_message(tmp_path: Path) -> None:
+    api = chats(tmp_path, "Hi.", "Sure.")
+    thread_id = start(api, "hello")
+    api.patch(f"/api/v1/threads/{thread_id}", json={"title": "Team dinner"})
+
+    api.post("/api/v1/chat", json={"thread_id": thread_id, "message": "And lunch?"})
+
+    assert api.get(f"/api/v1/threads/{thread_id}").json()["title"] == "Team dinner"
+    assert api.get("/api/v1/threads").json()[0]["title"] == "Team dinner"
+
+
 def test_rename_rejects_a_blank_title_and_an_unknown_thread(tmp_path: Path) -> None:
     api = chats(tmp_path, "Hi.")
     thread_id = start(api, "hello")

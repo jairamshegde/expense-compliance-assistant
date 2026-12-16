@@ -1,4 +1,4 @@
-"""Conversation logic on top of the graph's checkpoints: state, titles and thread lists.
+"""Conversation logic on top of the graph's checkpoints: state, titles and transcripts.
 
 No FastAPI here: routes turn a missing conversation into a 404.
 """
@@ -36,34 +36,15 @@ async def is_pending(graph: App, thread_id: str) -> bool:
     return bool((await graph.aget_state(thread_config(thread_id))).interrupts)
 
 
-def title_for(values: dict[str, Any], chosen: str | None) -> str:
-    """The title the user chose, otherwise the first message, cut to `TITLE_LENGTH`."""
-    if chosen:
-        return chosen
-    first = next((m.text for m in values.get("messages", []) if isinstance(m, HumanMessage)), "")
-    first = " ".join(first.split())
-    return first if len(first) <= TITLE_LENGTH else first[: TITLE_LENGTH - 1].rstrip() + "…"
+def title_from(text: str) -> str:
+    """A thread title from a message: whitespace collapsed, cut to `TITLE_LENGTH`."""
+    text = " ".join(text.split())
+    return text if len(text) <= TITLE_LENGTH else text[: TITLE_LENGTH - 1].rstrip() + "…"
 
 
-async def list_threads(graph: App, titles: dict[str, str]) -> list[dict[str, Any]]:
-    """Conversations, most recently updated first."""
-    updated: dict[str, str] = {}
-    async for saved in checkpointer(graph).alist(None):
-        thread_id = saved.config["configurable"]["thread_id"]
-        updated[thread_id] = max(updated.get(thread_id, ""), saved.checkpoint["ts"])
-    out = []
-    for thread_id, ts in sorted(updated.items(), key=lambda kv: kv[1], reverse=True):
-        state = await find_state(graph, thread_id)
-        if state is None:
-            continue
-        out.append(
-            {
-                "thread_id": thread_id,
-                "title": title_for(state.values, titles.get(thread_id)),
-                "updated_at": ts,
-            }
-        )
-    return out
+def first_message(values: dict[str, Any]) -> str:
+    """The user's first message in the conversation, or "" when there is none."""
+    return next((m.text for m in values.get("messages", []) if isinstance(m, HumanMessage)), "")
 
 
 def transcript(state: StateSnapshot) -> list[dict[str, str]]:

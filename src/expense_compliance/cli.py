@@ -1,5 +1,8 @@
 """Terminal client: streams replies, shows routing and tool steps, asks for delete approval.
 
+It keeps expenses in the JSON file and conversations in memory, even when DATABASE_URL is set:
+it runs the graph sync, and the Postgres checkpointer is async only.
+
 Run with `python -m expense_compliance.cli`.
 """
 
@@ -18,6 +21,7 @@ from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.conversations.events import stream_events
 from expense_compliance.core.config import get_settings
 from expense_compliance.core.observability import setup_tracing
+from expense_compliance.expenses.repository import JsonExpenseRepository
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.wiring import build_from_settings, seed_if_missing
 
@@ -107,7 +111,8 @@ def main() -> None:
     try:
         settings = get_settings()
         tracing = setup_tracing(settings)
-        app, context = build_from_settings(settings, InMemorySaver())
+        repo = JsonExpenseRepository(settings.expenses_file)
+        app, context = build_from_settings(settings, InMemorySaver(), repo)
     except (RuntimeError, LookupError) as exc:
         sys.exit(f"Setup error: {exc}")
 
