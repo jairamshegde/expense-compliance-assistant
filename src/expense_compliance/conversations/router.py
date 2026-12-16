@@ -72,9 +72,14 @@ async def rename(
 
 @router.delete("/threads/{thread_id}", status_code=204)
 async def delete(thread_id: str, graph: GraphDep, threads: ThreadsDep) -> Response:
-    """Deletes the conversation only. Expenses it added or deleted stay as they are."""
-    await _existing(graph, thread_id)
-    await checkpointer(graph).adelete_thread(thread_id)
+    """Deletes the conversation only. Expenses it added or deleted stay as they are.
+
+    A listed thread may have no messages, when its first run never saved one. It can still go.
+    """
+    if await find_state(graph, thread_id):
+        await checkpointer(graph).adelete_thread(thread_id)
+    elif not await threads.get(thread_id):
+        raise HTTPException(404, "Conversation not found.")
     await threads.delete(thread_id)
     return Response(status_code=204)
 

@@ -1,5 +1,6 @@
 """The web API with a scripted router and a fake agent model."""
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ from httpx import Response
 from langchain_core.messages import AIMessage
 
 from expense_compliance.api.main import create_app
+from expense_compliance.conversations.store import MemoryThreadStore
 from expense_compliance.conversations.sse import ERROR_MESSAGE
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 
@@ -233,6 +235,18 @@ def test_delete_removes_the_conversation_only(tmp_path: Path) -> None:
     assert api.get(f"/api/v1/threads/{thread_id}").status_code == 404
     assert api.delete(f"/api/v1/threads/{thread_id}").status_code == 404
     assert len(app.repo.for_employee("E1001")) == 1
+
+
+def test_delete_removes_a_listed_thread_that_has_no_messages(tmp_path: Path) -> None:
+    # A run that never wrote a checkpoint still leaves its row in the thread list.
+    threads = MemoryThreadStore()
+    asyncio.run(threads.touch("t-empty", "hello"))
+    app = App(tmp_path, ScriptedRouter(), [])
+    api = TestClient(create_app(app.app, app.context, web_dist=tmp_path / "none", threads=threads))
+
+    assert api.delete("/api/v1/threads/t-empty").status_code == 204
+
+    assert api.get("/api/v1/threads").json() == []
 
 
 def test_me_shows_the_employee_and_model(tmp_path: Path) -> None:
