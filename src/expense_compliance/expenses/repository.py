@@ -1,11 +1,11 @@
-"""Expense storage. The JSON file implementation is replaced by Postgres in M3."""
+"""Expense storage. The JSON file store serves the terminal client and offline tests."""
 
 import json
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
-from expense_compliance.models import Expense, ExpenseDraft
+from expense_compliance.expenses.models import Expense, ExpenseDraft
 
 
 class ExpenseRepository(Protocol):

@@ -2,12 +2,12 @@ from pathlib import Path
 
 import pytest
 
-from expense_compliance.config import ROOT, get_settings
+from expense_compliance.core.config import ROOT, get_settings
 
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("expense_compliance.config.load_dotenv", lambda: None)
+    monkeypatch.setattr("expense_compliance.core.config.load_dotenv", lambda: None)
     for name in (
         "LLM_PROVIDER",
         "MODEL",
@@ -121,3 +121,8 @@ def test_bad_policy_choices_fail(monkeypatch: pytest.MonkeyPatch, name: str, val
 
     with pytest.raises(RuntimeError, match=name):
         get_settings()
+
+
+def test_root_is_the_repository() -> None:
+    assert (ROOT / "pyproject.toml").exists()
+    assert (ROOT / "data" / "seed" / "team_expenses.json").exists()

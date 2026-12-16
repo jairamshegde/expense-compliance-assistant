@@ -6,8 +6,8 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import OpenAI
 
-from expense_compliance.config import Settings
-from expense_compliance.llm import (
+from expense_compliance.core.config import Settings
+from expense_compliance.core.llm import (
     ReasoningChatDeepSeek,
     make_chat_model,
     make_embeddings,

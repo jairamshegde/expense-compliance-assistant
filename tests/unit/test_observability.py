@@ -3,8 +3,8 @@ from typing import Any
 
 import pytest
 
-from expense_compliance import observability
-from expense_compliance.config import Settings
+from expense_compliance.core import observability
+from expense_compliance.core.config import Settings
 from tests.unit.test_llm import OPENAI
 
 

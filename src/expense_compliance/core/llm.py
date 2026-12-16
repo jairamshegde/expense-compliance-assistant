@@ -14,7 +14,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import OpenAI
 from pydantic import SecretStr
 
-from expense_compliance.config import Settings
+from expense_compliance.core.config import Settings
 
 PROVIDERS = ("openai", "deepseek")
 

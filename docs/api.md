@@ -3,7 +3,7 @@
 Start the server:
 
 ```bash
-uvicorn expense_compliance.api.app:create_app --factory --port 8000
+uvicorn expense_compliance.api.main:create_app --factory --port 8000
 ```
 
 FastAPI lists every endpoint and its request body at http://localhost:8000/docs.
@@ -11,11 +11,11 @@ FastAPI lists every endpoint and its request body at http://localhost:8000/docs.
 ## Streaming a reply
 
 ```bash
-curl -N -X POST localhost:8000/chat -H 'content-type: application/json' \
+curl -N -X POST localhost:8000/api/v1/chat -H 'content-type: application/json' \
   -d '{"message": "Add 4 for coffee at lunch today"}'
 ```
 
-`POST /chat` and `POST /resume` stream Server-Sent Events:
+`POST /api/v1/chat` and `POST /api/v1/resume` stream Server-Sent Events:
 
 | Event | Data |
 | --- | --- |
@@ -36,7 +36,7 @@ the conversation.
 When a run ends with `interrupt`, send the decision:
 
 ```bash
-curl -N -X POST localhost:8000/resume -H 'content-type: application/json' \
+curl -N -X POST localhost:8000/api/v1/resume -H 'content-type: application/json' \
   -d '{"thread_id": "<X-Thread-Id>", "decision": "approve"}'
 ```
 
@@ -47,11 +47,11 @@ for a new message while an approval waits, and for a resume with nothing to appr
 
 | Endpoint | Result |
 | --- | --- |
-| `GET /threads` | The conversations, newest first |
-| `GET /threads/{thread_id}` | The messages, their citations and any waiting approval |
-| `PATCH /threads/{thread_id}` | Renames the conversation. The body is `{"title": ...}`. |
-| `DELETE /threads/{thread_id}` | Deletes the conversation. Saved expenses stay. |
-| `GET /me` | The current employee's name and title, and the model |
+| `GET /api/v1/threads` | The conversations, newest first |
+| `GET /api/v1/threads/{thread_id}` | The messages, their citations and any waiting approval |
+| `PATCH /api/v1/threads/{thread_id}` | Renames the conversation. The body is `{"title": ...}`. |
+| `DELETE /api/v1/threads/{thread_id}` | Deletes the conversation. Saved expenses stay. |
+| `GET /api/v1/me` | The current employee's name and title, and the model |
 
 Every request acts for the `CURRENT_EMPLOYEE_ID` employee until sign-in arrives. The server keeps
 conversations in memory, so a restart clears them.

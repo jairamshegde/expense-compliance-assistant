@@ -2,7 +2,7 @@
 
 import datetime as dt
 
-from expense_compliance.models import Employee
+from expense_compliance.employees.models import Employee
 
 
 def system_prompt(employee: Employee, today: dt.date) -> str:

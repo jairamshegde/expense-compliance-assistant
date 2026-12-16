@@ -15,9 +15,9 @@ from langgraph.types import Command
 from openinference.instrumentation import using_session
 
 from expense_compliance.agents.expense.state import AgentContext
-from expense_compliance.api.events import stream_events
-from expense_compliance.config import get_settings
-from expense_compliance.observability import setup_tracing
+from expense_compliance.conversations.events import stream_events
+from expense_compliance.core.config import get_settings
+from expense_compliance.core.observability import setup_tracing
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.wiring import build_from_settings, seed_if_missing
 

@@ -6,7 +6,7 @@ from langchain_core.language_models import LanguageModelInput
 from langchain_core.messages import BaseMessage
 from langchain_core.runnables import Runnable
 
-from expense_compliance.config import Settings
+from expense_compliance.core.config import Settings
 from expense_compliance.retrieval.chunking import POLICY_FILE, parse_policy, section_chunks
 from expense_compliance.retrieval.context import ContextWriter, heading_context, with_context
 from expense_compliance.retrieval.embeddings import CachedEmbeddings

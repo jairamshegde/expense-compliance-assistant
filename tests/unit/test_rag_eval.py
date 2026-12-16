@@ -18,7 +18,7 @@ from evals.rag import (
 )
 from evals.run import load
 from expense_compliance.agents.policy.workflow import Citation, PolicyReply
-from expense_compliance.llm import make_chat_model
+from expense_compliance.core.llm import make_chat_model
 from tests.integration.fakes import FakeToolModel
 from tests.unit.test_llm import OPENAI
 

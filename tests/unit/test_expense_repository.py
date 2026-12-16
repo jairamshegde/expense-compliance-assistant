@@ -1,8 +1,8 @@
 import datetime as dt
 from pathlib import Path
 
-from expense_compliance.db.expenses import JsonExpenseRepository
-from expense_compliance.models import ExpenseDraft
+from expense_compliance.expenses.models import ExpenseDraft
+from expense_compliance.expenses.repository import JsonExpenseRepository
 
 
 def draft(employee_id: str = "E1001", amount: float = 18.0) -> ExpenseDraft:

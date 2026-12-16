@@ -1,10 +1,10 @@
-"""Employee lookup from the seed file. Replaced by the users table in M3."""
+"""Employee lookup from the seed file, until users arrive in M3.4."""
 
 import json
 from pathlib import Path
 
-from expense_compliance.config import DATA_DIR
-from expense_compliance.models import Employee
+from expense_compliance.core.config import DATA_DIR
+from expense_compliance.employees.models import Employee
 
 EMPLOYEES_FILE = DATA_DIR / "seed" / "employees.json"
 

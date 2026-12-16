@@ -22,7 +22,7 @@ from pydantic import ValidationError
 
 from expense_compliance.agents.expense.prompts import system_prompt
 from expense_compliance.agents.expense.state import AgentContext, ApprovalDecision, ExpenseState
-from expense_compliance.tools.expense_tools import (
+from expense_compliance.agents.expense.tools import (
     EXPENSE_TOOLS,
     ToolContext,
     add_expense,
@@ -30,6 +30,7 @@ from expense_compliance.tools.expense_tools import (
     describe_validation_error,
     public_record,
 )
+from expense_compliance.expenses.service import ExpenseService
 
 NEEDS_APPROVAL = {delete_expenses.name}
 TOOLS_BY_NAME = {t.name: t for t in EXPENSE_TOOLS}
@@ -66,7 +67,7 @@ def _tools(state: ExpenseState, runtime: Runtime[AgentContext]) -> dict[str, Any
     ctx = ToolContext(
         employee_id=employee.employee_id,
         home_city=employee.home_city,
-        repo=runtime.context.repo,
+        expenses=ExpenseService(runtime.context.repo),
         today=dt.date.today(),
     )
     messages = [_run(call, ctx, decision) for call in calls]
@@ -110,7 +111,8 @@ def _next(state: ExpenseState) -> str:
 
 
 def _ask_approval(calls: list[ToolCall], context: AgentContext) -> ApprovalDecision:
-    mine = {e.id: e for e in context.repo.for_employee(context.employee.employee_id)}
+    expenses = ExpenseService(context.repo).find(context.employee.employee_id)
+    mine = {e.id: e for e in expenses}
     deletes = []
     for call in calls:
         raw = call["args"].get("expense_ids")

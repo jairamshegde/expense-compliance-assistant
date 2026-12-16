@@ -21,7 +21,8 @@ request. A milestone is tagged when all its WPs are merged.
 ## Current state
 
 M0, M1 and M2 are complete. M3 is in progress: the API (M3.1) and the web client (M3.2) are done,
-and persistence (M3.3) is next.
+the code is grouped by feature module under a versioned `/api/v1` (ADR-0005), and persistence
+(M3.3) is next.
 
 ## Target architecture
 
@@ -89,9 +90,9 @@ with tests and CI.
   employee. M3 removes it: identity then comes only from the JWT.
 - `models.py`: the `Expense` schema and the `Category` literal. Field rules are in
   `docs/design-doc.md`, section 6.
-- `db/expenses.py`: an `ExpenseRepository` protocol with a JSON-file implementation. M3 replaces
+- `expenses/repository.py`: an `ExpenseRepository` protocol with a JSON-file implementation. M3 replaces
   the implementation without changing the interface.
-- `tools/expense_tools.py`, with structured results:
+- `agents/expense/tools.py`, with structured results:
   - `add_expense`
   - `list_expenses`
   - `total_expenses`: totals per category plus an overall total
@@ -111,7 +112,7 @@ with tests and CI.
 | `evals/datasets/e2e.jsonl` | End-to-end scenarios |
 
 - `data/README.md`: what each file contains, the default employee (E1001), and the record fields.
-- The policy-check answer key is independent of the code it grades: `policy_rules.py` (M2) is
+- The policy-check answer key is independent of the code it grades: `expenses/rules.py` (M2) is
   written from the policy document only.
 
 **Acceptance criteria**
@@ -338,7 +339,7 @@ explains the result and cites the section.
 - New expense fields that the agent fills from the user's words: `meal`, `has_alcohol`,
   `working_late`, `approved_by`, `item_type`. `add_expense` asks for `meal` on meals expenses.
   Seed expenses get the new fields once, checked by hand. See ADR-0004.
-- `policy_rules.py`: one function per rule, for every rule in ADR-0004, including the ones that
+- `expenses/rules.py`: one function per rule, for every rule in ADR-0004, including the ones that
   read earlier expenses (daily meal cap, monthly office supplies, duplicates). Each finding returns
   its section id, its verdict (`violation` or `needs_approval`) and the computed numbers.
 
@@ -383,7 +384,7 @@ streaming replies.
 ### M3.1 API and streaming
 
 - FastAPI app factory. Endpoints:
-  - `POST /chat` `{thread_id?, message}` and `POST /resume` `{thread_id, decision, reason?}`, both
+  - `POST /api/v1/chat` `{thread_id?, message}` and `POST /api/v1/resume` `{thread_id, decision, reason?}`, both
     returning Server-Sent Events
   - `GET /health`
 - The graph runs with `astream(stream_mode=["updates", "messages"], subgraphs=True)`. The runtime
@@ -446,13 +447,13 @@ streaming replies.
 
 ### M3.4 Authentication and tiers
 
-- `POST /auth/login`, rate-limited per IP address, and `POST /auth/logout`.
+- `POST /api/v1/auth/login`, rate-limited per IP address, and `POST /api/v1/auth/logout`.
 - The JWT uses HS256 with the claims `sub`, `tier`, `employee_id`, `sid`, `ver`, `iat`, `exp`. It
   is stored in an HttpOnly, Secure, SameSite=Lax cookie.
 - A `current_user` dependency verifies the signature, the expiry, and that `ver` matches the
   user's `token_version`.
 - Limits are checked before each turn. Usage is recorded from `usage_metadata` after each turn.
-- Thread ownership is checked on `/chat` and `/resume`. `POST /reset` gives the session a fresh
+- Thread ownership is checked on `/api/v1/chat` and `/api/v1/resume`. `POST /api/v1/reset` gives the session a fresh
   sandbox.
 - The presenter tier can switch between two seed employees, to demonstrate data isolation.
 - Web client: login form, reset sandbox, and limit messages.
@@ -486,7 +487,7 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
   on deploy.
 - The README gets the live URL and run instructions.
 - `docs/architecture.md`: the system diagram and the path of one request, from login through
-  JWT check, `/chat`, supervisor, agent, tool, approval and Postgres, back to the streamed reply.
+  JWT check, `/api/v1/chat`, supervisor, agent, tool, approval and Postgres, back to the streamed reply.
 
 **Acceptance criteria**
 

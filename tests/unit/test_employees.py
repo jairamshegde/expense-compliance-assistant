@@ -1,6 +1,6 @@
 import pytest
 
-from expense_compliance.db.employees import get_employee
+from expense_compliance.employees.repository import get_employee
 
 
 def test_get_employee() -> None:
