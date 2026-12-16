@@ -10,8 +10,8 @@ from httpx import Response
 from langchain_core.messages import AIMessage
 
 from expense_compliance.api.main import create_app
-from expense_compliance.conversations.store import MemoryThreadStore
 from expense_compliance.conversations.sse import ERROR_MESSAGE
+from expense_compliance.conversations.store import MemoryThreadStore
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 
 
