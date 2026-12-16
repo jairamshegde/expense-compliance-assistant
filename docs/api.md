@@ -53,5 +53,6 @@ for a new message while an approval waits, and for a resume with nothing to appr
 | `DELETE /api/v1/threads/{thread_id}` | Deletes the conversation. Saved expenses stay. |
 | `GET /api/v1/me` | The current employee's name and title, and the model |
 
-Every request acts for the `CURRENT_EMPLOYEE_ID` employee until sign-in arrives. The server keeps
-conversations in memory, so a restart clears them.
+Every request acts for the `CURRENT_EMPLOYEE_ID` employee until sign-in arrives. With
+`DATABASE_URL` set, conversations and their titles are kept in Postgres and survive a restart.
+Without it, the server keeps them in memory, so a restart clears them.

@@ -46,7 +46,7 @@ Code is grouped by feature. Each feature folder holds its own routes, service an
 
 ```
 src/expense_compliance/
-  core/            settings, chat model factory, tracing
+  core/            settings, database connections, chat model factory, tracing
   expenses/        expense model, policy rules, ExpenseService, storage
   employees/       employee lookup, GET /api/v1/me
   conversations/   chat, approval and thread routes, streamed events
@@ -80,6 +80,7 @@ in a later milestone.
 | Agents | Python, LangGraph, LangChain |
 | Models | OpenAI or DeepSeek chat models, OpenAI embeddings |
 | API | FastAPI with feature routers under `/api/v1`, Server-Sent Events, Pydantic |
+| Storage | Postgres 16, psycopg 3, plain SQL, Alembic; a JSON file when no database is set |
 | Web client | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, prompt-kit |
 | Tracing | Phoenix, OpenTelemetry |
 | Tests | pytest, Vitest, ruff, mypy, GitHub Actions |
@@ -100,13 +101,24 @@ in a later milestone.
    cd web && npm install && npm run build && cd ..
    ```
 
-3. Start the server:
+3. Start Postgres and create the tables. In `.env`, set
+   `DATABASE_URL=postgresql://expense:expense@localhost:5432/expense`, then:
+
+   ```bash
+   docker compose up -d
+   alembic upgrade head
+   ```
+
+   This step is optional. Without `DATABASE_URL`, the server keeps expenses in
+   `var/expenses.json` and conversations in memory, so a restart clears the conversations.
+
+4. Start the server:
 
    ```bash
    uvicorn expense_compliance.api.main:create_app --factory --port 8000
    ```
 
-4. Open http://localhost:8000.
+5. Open http://localhost:8000.
 
 | Also available | How |
 | --- | --- |
@@ -118,6 +130,8 @@ in a later milestone.
 
 ```bash
 pytest                              # offline, with fake models
+TEST_DATABASE_URL=postgresql://expense:expense@localhost:5432/expense_test pytest
+                                    # also the Postgres tests (marked db)
 cd web && npm test                  # web client unit tests
 python -m evals.run <suite>         # real LLM calls, see evals/README.md
 ```
@@ -125,7 +139,7 @@ python -m evals.run <suite>         # real LLM calls, see evals/README.md
 ## Tracing
 
 ```bash
-docker compose up -d   # Phoenix at http://localhost:6006
+docker compose up -d   # Postgres, and Phoenix at http://localhost:6006
 # in .env: PHOENIX_COLLECTOR_ENDPOINT=http://localhost:6006/v1/traces
 ```
 
