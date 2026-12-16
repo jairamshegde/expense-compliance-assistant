@@ -1,5 +1,6 @@
 """The web API with a scripted router and a fake agent model."""
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ from langchain_core.messages import AIMessage
 
 from expense_compliance.api.main import create_app
 from expense_compliance.conversations.sse import ERROR_MESSAGE
+from expense_compliance.conversations.store import MemoryThreadStore
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 
 
@@ -199,6 +201,17 @@ def test_rename_changes_the_title_everywhere(tmp_path: Path) -> None:
     assert api.get(f"/api/v1/threads/{thread_id}").json()["title"] == "London trip"
 
 
+def test_renamed_title_survives_a_new_message(tmp_path: Path) -> None:
+    api = chats(tmp_path, "Hi.", "Sure.")
+    thread_id = start(api, "hello")
+    api.patch(f"/api/v1/threads/{thread_id}", json={"title": "Team dinner"})
+
+    api.post("/api/v1/chat", json={"thread_id": thread_id, "message": "And lunch?"})
+
+    assert api.get(f"/api/v1/threads/{thread_id}").json()["title"] == "Team dinner"
+    assert api.get("/api/v1/threads").json()[0]["title"] == "Team dinner"
+
+
 def test_rename_rejects_a_blank_title_and_an_unknown_thread(tmp_path: Path) -> None:
     api = chats(tmp_path, "Hi.")
     thread_id = start(api, "hello")
@@ -222,6 +235,18 @@ def test_delete_removes_the_conversation_only(tmp_path: Path) -> None:
     assert api.get(f"/api/v1/threads/{thread_id}").status_code == 404
     assert api.delete(f"/api/v1/threads/{thread_id}").status_code == 404
     assert len(app.repo.for_employee("E1001")) == 1
+
+
+def test_delete_removes_a_listed_thread_that_has_no_messages(tmp_path: Path) -> None:
+    # A run that never wrote a checkpoint still leaves its row in the thread list.
+    threads = MemoryThreadStore()
+    asyncio.run(threads.touch("t-empty", "hello"))
+    app = App(tmp_path, ScriptedRouter(), [])
+    api = TestClient(create_app(app.app, app.context, web_dist=tmp_path / "none", threads=threads))
+
+    assert api.delete("/api/v1/threads/t-empty").status_code == 204
+
+    assert api.get("/api/v1/threads").json() == []
 
 
 def test_me_shows_the_employee_and_model(tmp_path: Path) -> None:

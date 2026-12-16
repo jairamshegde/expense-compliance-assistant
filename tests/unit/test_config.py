@@ -25,6 +25,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "RERANK",
         "POLICY_CONTEXT",
         "POLICY_MIN_RELEVANCE",
+        "DATABASE_URL",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -126,3 +127,12 @@ def test_bad_policy_choices_fail(monkeypatch: pytest.MonkeyPatch, name: str, val
 def test_root_is_the_repository() -> None:
     assert (ROOT / "pyproject.toml").exists()
     assert (ROOT / "data" / "seed" / "team_expenses.json").exists()
+
+
+def test_database_url_is_optional(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    assert get_settings().database_url is None
+
+    url = "postgresql://expense:expense@localhost:5432/expense"
+    monkeypatch.setenv("DATABASE_URL", url)
+    assert get_settings().database_url == url

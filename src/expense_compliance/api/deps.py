@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.conversations.store import ThreadStore
 from expense_compliance.orchestration.supervisor import App
 
 
@@ -19,10 +20,9 @@ def get_context(request: Request) -> AgentContext:
     return context
 
 
-def get_titles(request: Request) -> dict[str, str]:
-    """Titles the user chose. Others come from the first message."""
-    titles: dict[str, str] = request.app.state.titles
-    return titles
+def get_threads(request: Request) -> ThreadStore:
+    threads: ThreadStore = request.app.state.threads
+    return threads
 
 
 def get_model_name(request: Request) -> str | None:
@@ -32,5 +32,5 @@ def get_model_name(request: Request) -> str | None:
 
 GraphDep = Annotated[App, Depends(get_graph)]
 ContextDep = Annotated[AgentContext, Depends(get_context)]
-TitlesDep = Annotated[dict[str, str], Depends(get_titles)]
+ThreadsDep = Annotated[ThreadStore, Depends(get_threads)]
 ModelNameDep = Annotated[str | None, Depends(get_model_name)]

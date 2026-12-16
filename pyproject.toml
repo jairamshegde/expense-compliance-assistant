@@ -19,3 +19,4 @@ known-first-party = ["expense_compliance", "evals", "experiments"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["db: needs TEST_DATABASE_URL"]

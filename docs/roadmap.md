@@ -21,8 +21,9 @@ request. A milestone is tagged when all its WPs are merged.
 ## Current state
 
 M0, M1 and M2 are complete. M3 is in progress: the API (M3.1) and the web client (M3.2) are done,
-the code is grouped by feature module under a versioned `/api/v1` (ADR-0005), and persistence
-(M3.3) is next.
+the code is grouped by feature module under a versioned `/api/v1` (ADR-0005), and expenses and
+conversations are kept in Postgres when `DATABASE_URL` is set (M3.3, ADR-0006). Authentication and
+tiers (M3.4) are next.
 
 ## Target architecture
 
@@ -389,8 +390,8 @@ streaming replies.
   - `GET /health`
 - The graph runs with `astream(stream_mode=["updates", "messages"], subgraphs=True)`. The runtime
   context carries `employee_id`, `tier` and `sid`.
-- Until M3.3 and M3.4, the API uses the JSON expense store, an in-memory checkpointer and one
-  fixed user from config.
+- Until M3.3, the API used the JSON expense store and an in-memory checkpointer. Until M3.4, it
+  acts for one fixed user from config.
 
 | Event | Payload |
 |---|---|
@@ -429,16 +430,13 @@ streaming replies.
 ### M3.3 Persistence
 
 - `docker-compose.yml`: Postgres 16 and Phoenix, for local development.
-- Migrations create these tables:
-  - `users` (username, password_hash, tier, employee_id, token_version)
-  - `sandboxes` (sid, user_id, created_at)
-  - `expenses` (with sandbox_id)
-  - `threads` (thread_id, sid)
-  - `usage` (sid, user_id, day, requests, input_tokens, output_tokens)
-  - `approvals` (thread_id, sid, tool_call_id, decision, reason, expense_ids, decided_at)
-- A Postgres `ExpenseRepository`, and `AsyncPostgresSaver` as the checkpointer.
-- `scripts/seed_users.py`, with passwords from the `DEMO_PASSWORD` and `PRESENTER_PASSWORD`
-  environment variables. `scripts/seed_demo_data.py` copies the seed data into a sandbox.
+- Migrations create the tables the code uses now. The others arrive with their code: `users`,
+  `sandboxes` and `usage` in M3.4, `approvals` in M4.3.
+  - `expenses`
+  - `threads` (thread_id, title, created_at, updated_at)
+- A Postgres `ExpenseRepository`, a thread store, and `AsyncPostgresSaver` as the checkpointer.
+- Postgres is used when `DATABASE_URL` is set. Without it, the JSON store and memory stay, for the
+  terminal client, the evals and the offline tests.
 
 **Acceptance criteria**
 
@@ -447,6 +445,13 @@ streaming replies.
 
 ### M3.4 Authentication and tiers
 
+- Migrations add:
+  - `users` (username, password_hash, tier, employee_id, token_version)
+  - `sandboxes` (sid, user_id, created_at), and `sandbox_id` on `expenses`
+  - `sid` on `threads`
+  - `usage` (sid, user_id, day, requests, input_tokens, output_tokens)
+- `scripts/seed_users.py`, with passwords from the `DEMO_PASSWORD` and `PRESENTER_PASSWORD`
+  environment variables. `scripts/seed_demo_data.py` copies the seed data into a sandbox.
 - `POST /api/v1/auth/login`, rate-limited per IP address, and `POST /api/v1/auth/logout`.
 - The JWT uses HS256 with the claims `sub`, `tier`, `employee_id`, `sid`, `ver`, `iat`, `exp`. It
   is stored in an HttpOnly, Secure, SameSite=Lax cookie.
@@ -524,6 +529,8 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 
 ### M4.3 Audit trail
 
+- A migration adds `approvals` (thread_id, sid, tool_call_id, decision, reason, expense_ids,
+  decided_at).
 - Each approval decision and its reason is written to `approvals` after the interrupt,
   idempotent by `tool_call_id`.
 - Structured JSON logs carry a request id.
