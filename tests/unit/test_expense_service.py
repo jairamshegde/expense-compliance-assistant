@@ -1,5 +1,6 @@
 """The expense service on its own: no tools and no model."""
 
+import dataclasses
 import datetime as dt
 from pathlib import Path
 from typing import Any
@@ -63,6 +64,24 @@ def test_add_cites_the_section_text(service: ExpenseService) -> None:
     assert (finding.section, finding.verdict) == ("3.1", "violation")
     assert finding.title == "Meal limits"
     assert finding.text == load_policy().sections["3.1"].text
+
+
+def test_add_saves_nothing_when_a_cited_section_is_missing(
+    service: ExpenseService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy = load_policy()
+    sections = {k: v for k, v in policy.sections.items() if k != "3.1"}
+    monkeypatch.setattr(
+        "expense_compliance.expenses.service._policy",
+        lambda: dataclasses.replace(policy, sections=sections),
+    )
+
+    with pytest.raises(KeyError):
+        service.add(
+            draft(amount=72, city=HOME, meal="dinner", has_receipt=True, working_late=True), HOME
+        )
+
+    assert service.find("E1001") == []
 
 
 def test_add_compares_only_earlier_expenses(service: ExpenseService) -> None:

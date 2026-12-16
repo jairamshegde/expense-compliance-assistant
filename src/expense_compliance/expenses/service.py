@@ -45,10 +45,12 @@ class ExpenseService:
         self._repo = repo
 
     def add(self, draft: ExpenseDraft, home_city: str) -> tuple[Expense, PolicyCheck]:
-        """Saves the expense, then checks it against the employee's earlier expenses."""
-        added = self._repo.add(draft)
-        earlier = [e for e in self._repo.for_employee(draft.employee_id) if e.id < added.id]
-        findings = check_expense(added, home_city, earlier)
+        """Checks the expense against the employee's earlier expenses, then saves it.
+
+        The check and the citation lookup run first, so a failure saves nothing.
+        """
+        earlier = self._repo.for_employee(draft.employee_id)
+        findings = check_expense(draft, home_city, earlier)
         sections = _policy().sections
         cited = [
             CitedFinding(
@@ -60,6 +62,7 @@ class ExpenseService:
             )
             for f in findings
         ]
+        added = self._repo.add(draft)
         return added, PolicyCheck(verdict=overall_verdict(findings), findings=cited)
 
     def find(
