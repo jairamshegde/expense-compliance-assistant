@@ -10,9 +10,9 @@ import functools
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from expense_compliance.expenses.models import Expense, ExpenseDraft
+from expense_compliance.expenses.models import Category, Expense, ExpenseDraft
 from expense_compliance.expenses.repository import ExpenseRepository
-from expense_compliance.expenses.rules import check_expense, overall_verdict
+from expense_compliance.expenses.rules import CheckVerdict, Verdict, check_expense, overall_verdict
 from expense_compliance.retrieval.chunking import Policy, load_policy
 
 
@@ -21,7 +21,7 @@ class CitedFinding:
     """A broken or flagged rule, with the cited section's title and text from the policy."""
 
     section: str
-    verdict: str
+    verdict: Verdict
     message: str
     title: str
     text: str
@@ -29,7 +29,7 @@ class CitedFinding:
 
 @dataclass(frozen=True)
 class PolicyCheck:
-    verdict: str
+    verdict: CheckVerdict
     findings: list[CitedFinding]
 
 
@@ -70,7 +70,7 @@ class ExpenseService:
         employee_id: str,
         start: dt.date | None = None,
         end: dt.date | None = None,
-        category: str | None = None,
+        category: Category | None = None,
     ) -> list[Expense]:
         """The employee's expenses from `start` to `end`, both included."""
         return [
