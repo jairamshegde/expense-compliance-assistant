@@ -1,6 +1,9 @@
 import { parseEvents } from './sse'
 import type { Profile, StreamEvent, Thread, ThreadSummary } from './types'
 
+/** Every API route lives under this prefix. `/health` stays at the root. */
+export const API_BASE = '/api/v1'
+
 /** Posts to /chat or /resume and passes each event on as it arrives. The thread id comes from
  * the response header, before any event. Aborting the signal stops the request and the run. */
 export async function streamRun(
@@ -9,7 +12,7 @@ export async function streamRun(
   handlers: { onThread: (threadId: string) => void; onEvent: (event: StreamEvent) => void },
   signal: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -30,19 +33,19 @@ export async function streamRun(
   }
 }
 
-export const getProfile = () => getJson<Profile>('/me')
-export const listThreads = () => getJson<ThreadSummary[]>('/threads')
+export const getProfile = () => getJson<Profile>(`${API_BASE}/me`)
+export const listThreads = () => getJson<ThreadSummary[]>(`${API_BASE}/threads`)
 
 /** The saved conversation, or null when the server no longer has it. */
 export async function getThread(threadId: string): Promise<Thread | null> {
-  const response = await fetch(`/threads/${threadId}`)
+  const response = await fetch(`${API_BASE}/threads/${threadId}`)
   if (response.status === 404) return null
   if (!response.ok) throw new Error(await errorText(response))
   return response.json()
 }
 
 export async function renameThread(threadId: string, title: string): Promise<void> {
-  const response = await fetch(`/threads/${threadId}`, {
+  const response = await fetch(`${API_BASE}/threads/${threadId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title }),
@@ -51,7 +54,7 @@ export async function renameThread(threadId: string, title: string): Promise<voi
 }
 
 export async function deleteThread(threadId: string): Promise<void> {
-  const response = await fetch(`/threads/${threadId}`, { method: 'DELETE' })
+  const response = await fetch(`${API_BASE}/threads/${threadId}`, { method: 'DELETE' })
   if (!response.ok) throw new Error(await errorText(response))
 }
 

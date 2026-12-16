@@ -11,10 +11,7 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: {
     proxy: {
-      '/chat': api,
-      '/resume': api,
-      '/threads': api,
-      '/me': api,
+      '/api': api,
       '/health': api,
     },
   },
