@@ -43,7 +43,7 @@ guessing. For the same reason it rejects a dinner in the home city until the mod
 `working_late`, true or false, unless the department head approved it. There is no update tool, so
 a home-city dinner saved without the question can't be corrected later.
 
-**Rules.** `policy_rules.py` has one function per rule. Each takes the new expense, the employee
+**Rules.** `expenses/rules.py` has one function per rule. Each takes the new expense, the employee
 and the employee's expenses saved before it, and returns a list of findings. A finding has a
 section id, a verdict (`violation` or `needs_approval`) and a message with the computed numbers,
 such as "38.00 per person, dinner limit 25 (Tier 2)". The overall verdict of an expense is the

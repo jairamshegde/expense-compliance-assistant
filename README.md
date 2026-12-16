@@ -39,6 +39,24 @@ This assistant checks each expense the moment you record it, so you can fix it s
 - The **policy agent** answers from the policy document and returns the sections it used.
 - A **FastAPI** service streams each run to the **React** web client as Server-Sent Events.
 
+### Code layout
+
+Code is grouped by feature. Each feature folder holds its own routes, service and storage
+([ADR-0005](docs/adr/0005-module-layout.md)).
+
+```
+src/expense_compliance/
+  core/            settings, chat model factory, tracing
+  expenses/        expense model, policy rules, ExpenseService, storage
+  employees/       employee lookup, GET /api/v1/me
+  conversations/   chat, approval and thread routes, streamed events
+  agents/          expense and policy agents; the expense tools call ExpenseService
+  orchestration/   supervisor that routes each message
+  retrieval/       policy search
+  api/             app factory and route dependencies
+  wiring.py        picks the storage and models for the web API and the terminal
+```
+
 The [architecture decision records](docs/adr) explain each choice and the evals behind it. The
 [roadmap](docs/roadmap.md) shows what comes next.
 
@@ -61,7 +79,7 @@ in a later milestone.
 | --- | --- |
 | Agents | Python, LangGraph, LangChain |
 | Models | OpenAI or DeepSeek chat models, OpenAI embeddings |
-| API | FastAPI, Server-Sent Events, Pydantic |
+| API | FastAPI with feature routers under `/api/v1`, Server-Sent Events, Pydantic |
 | Web client | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, prompt-kit |
 | Tracing | Phoenix, OpenTelemetry |
 | Tests | pytest, Vitest, ruff, mypy, GitHub Actions |
@@ -85,7 +103,7 @@ in a later milestone.
 3. Start the server:
 
    ```bash
-   uvicorn expense_compliance.api.app:create_app --factory --port 8000
+   uvicorn expense_compliance.api.main:create_app --factory --port 8000
    ```
 
 4. Open http://localhost:8000.
