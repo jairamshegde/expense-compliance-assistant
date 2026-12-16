@@ -39,7 +39,7 @@ def create_app(
         seed_if_missing(settings.expenses_file)
         graph, context = build_from_settings(settings, InMemorySaver())
         model = settings.model
-    api = FastAPI(title="Halden & Co expense assistant")
+    api = FastAPI(title="Plyvant expense assistant")
     api.state.graph = graph
     api.state.context = context
     api.state.model = model

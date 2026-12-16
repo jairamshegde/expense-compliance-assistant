@@ -36,7 +36,7 @@ class DecisionsReranker:
         ]
         decision = self.client.decisions.create(
             model=DECISIONS_MODEL,
-            input=f"Employee's question: {query}\n\nPassages from Halden & Co's expense "
+            input=f"Employee's question: {query}\n\nPassages from Plyvant's expense "
             f"policy:\n\n{passages}",
             questions=questions,
         )

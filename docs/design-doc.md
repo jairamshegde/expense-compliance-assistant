@@ -4,7 +4,7 @@
 
 ## Problem statement
 
-Halden & Co, an enterprise client with 800 employees, loses finance time to
+Plyvant, an enterprise client with 800 employees, loses finance time to
 expense claims that break its travel and expense policy. About 1 in 5 submitted
 claims are out of policy, finance spends hours each week rejecting them, and
 employees submit late.

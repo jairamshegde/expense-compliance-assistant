@@ -4,7 +4,7 @@ Status: Accepted · Date: 2026-12-15
 
 ## Context
 
-Every new expense is checked against the Halden & Co policy when it is saved. Invariant 5 says
+Every new expense is checked against the Plyvant policy when it is saved. Invariant 5 says
 numbers come from code: the LLM never decides whether an expense breaks a rule.
 
 Many rules depend on facts that today live only in free text. The meal limits (3.1) need the

@@ -1,4 +1,4 @@
-# Halden & Co — Employee Expense Policy
+# Plyvant — Employee Expense Policy
 
 **Version 3.2 · Effective 1 July 2026 · Owner: Finance Department**
 
@@ -6,9 +6,9 @@
 
 ## 1. Purpose and scope
 
-1.1 This policy explains which business expenses Halden & Co reimburses, the limits that apply, and how to submit a claim.
+1.1 This policy explains which business expenses Plyvant reimburses, the limits that apply, and how to submit a claim.
 
-1.2 It applies to all Halden & Co employees, including part-time employees and contractors who have been told in writing that they may submit expenses.
+1.2 It applies to all Plyvant employees, including part-time employees and contractors who have been told in writing that they may submit expenses.
 
 1.3 All amounts in this policy are in US dollars (USD) and include taxes unless a section says otherwise.
 
@@ -18,9 +18,9 @@
 
 ## 2. Definitions
 
-2.1 **Home city.** The city where your regular Halden & Co office is. Your home city is recorded in the HR system.
+2.1 **Home city.** The city where your regular Plyvant office is. Your home city is recorded in the HR system.
 
-2.2 **Business travel.** A trip outside your home city for Halden & Co business.
+2.2 **Business travel.** A trip outside your home city for Plyvant business.
 
 2.3 **City tiers.** Some limits depend on where the expense happens.
 
@@ -29,7 +29,7 @@
 | Tier 1 | New York, San Francisco, London, Singapore, Tokyo |
 | Tier 2 | All other cities |
 
-2.4 **Business purpose.** A short statement of why the expense was needed for Halden & Co work, for example "dinner with Acme Freight to discuss the Q4 contract".
+2.4 **Business purpose.** A short statement of why the expense was needed for Plyvant work, for example "dinner with Acme Freight to discuss the Q4 contract".
 
 2.5 **Pre-approval.** Written approval, by email or in the expense system, given before the money is spent.
 
@@ -64,7 +64,7 @@
 - Flights shorter than 6 hours must be booked in economy class.
 - Flights of 6 hours or longer may be booked in premium economy.
 - Business class always requires pre-approval from a VP.
-- Book through the Halden Travel portal at least 14 days ahead when possible.
+- Book through the Plyvant Travel portal at least 14 days ahead when possible.
 
 4.2 **Ground transport.**
 
@@ -81,7 +81,7 @@
 
 5.1 Every client entertainment expense must include the client's name, their company, and the business purpose.
 
-5.2 **Per-person limit.** Client entertainment is limited to 150 per person in a Tier 1 city and 120 per person in a Tier 2 city. Halden & Co employees who attend count as people.
+5.2 **Per-person limit.** Client entertainment is limited to 150 per person in a Tier 1 city and 120 per person in a Tier 2 city. Plyvant employees who attend count as people.
 
 5.3 **Alcohol** is allowed at client entertainment, up to 2 drinks per person. It counts toward the per-person limit.
 
@@ -146,7 +146,7 @@ The following are never reimbursed:
 
 ## 12. Exceptions
 
-12.1 If you believe an expense should be reimbursed even though it breaks this policy, email finance-exceptions@halden.example within 5 business days of the expense. Explain what happened and why.
+12.1 If you believe an expense should be reimbursed even though it breaks this policy, email finance-exceptions@plyvant.example within 5 business days of the expense. Explain what happened and why.
 
 12.2 Only the Finance Director can approve an exception.
 

@@ -212,7 +212,7 @@ function Brand() {
     <div className="flex h-8 items-center justify-between pl-2">
       <div className="flex items-center gap-2 font-semibold">
         <ReceiptText className="size-5" />
-        <span>Halden & Co</span>
+        <span>Plyvant</span>
       </div>
       <SidebarTrigger className="text-muted-foreground" />
     </div>

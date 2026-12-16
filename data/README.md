@@ -1,6 +1,6 @@
 # Data
 
-Sample data for Halden & Co. Eval datasets live in `evals/datasets/`.
+Sample data for Plyvant. Eval datasets live in `evals/datasets/`.
 
 | File | Contents |
 |---|---|

@@ -66,7 +66,7 @@ def test_cache_key_reaches_the_request() -> None:
 
     payload = llm._get_request_payload([HumanMessage("hi")])  # type: ignore[attr-defined]
 
-    assert payload["prompt_cache_key"] == "halden-policy"
+    assert payload["prompt_cache_key"] == "plyvant-policy"
 
 
 def test_cache_key_needs_openai() -> None:

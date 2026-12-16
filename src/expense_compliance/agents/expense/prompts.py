@@ -6,7 +6,7 @@ from expense_compliance.employees.models import Employee
 
 
 def system_prompt(employee: Employee, today: dt.date) -> str:
-    return f"""You are the expense assistant for Halden & Co.
+    return f"""You are the expense assistant for Plyvant.
 You are helping {employee.name} ({employee.title}), whose home city is {employee.home_city}.
 Today is {today:%A}, {today.isoformat()}.
 

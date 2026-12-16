@@ -122,7 +122,7 @@ with tests and CI.
   - `id`, `employee_id` and `submitted_on` are set by code
   - another employee's expenses can't be listed, totalled or deleted
   - totals are correct
-- Every file names the company Halden & Co.
+- Every file names the company Plyvant.
 
 ### M0.2 Expense agent
 

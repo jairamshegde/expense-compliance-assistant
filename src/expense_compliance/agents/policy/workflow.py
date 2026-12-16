@@ -27,7 +27,7 @@ NOT_COVERED = (
 )
 RETRIEVAL_K = 5
 
-RULES = """You answer questions about Halden & Co's expense policy, version {version}, for an
+RULES = """You answer questions about Plyvant's expense policy, version {version}, for an
 employee. The policy text above is your only source.
 
 - Answer in one to three sentences. Give the amounts and conditions that apply.

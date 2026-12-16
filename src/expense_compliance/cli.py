@@ -116,7 +116,7 @@ def main() -> None:
     employee = context.employee
     config = new_conversation()
 
-    print(f"Halden & Co expense assistant, for {employee.name} ({employee.employee_id}).")
+    print(f"Plyvant expense assistant, for {employee.name} ({employee.employee_id}).")
     print("Type 'new' for a fresh conversation, 'quit' to exit.")
     if tracing:
         print(f"   Tracing to {settings.phoenix_endpoint}")

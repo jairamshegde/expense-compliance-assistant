@@ -6,7 +6,7 @@ A chat assistant for travel and expense policy. Several LangGraph agents share t
 every policy rule and every citation, and evals measure each part.
 
 > [!WARNING]
-> Halden & Co is a fictional company. Its policy, its employees and their expenses are sample data.
+> Plyvant is a fictional company. Its policy, its employees and their expenses are sample data.
 
 ![The web client saves a dinner in London and flags three policy sections](docs/images/web-client.png)
 

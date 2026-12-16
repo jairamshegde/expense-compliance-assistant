@@ -52,7 +52,7 @@ class DecisionsJudge:
     def __call__(self, question: str, reference: str, answer: str, policy: str) -> float:
         decision = self.client.decisions.create(
             model=DECISIONS_MODEL,
-            input=f"Employee's question about Halden & Co's expense policy: {question}\n\n"
+            input=f"Employee's question about Plyvant's expense policy: {question}\n\n"
             f"Policy sections:\n\n{policy}\n\n"
             f"Reference answer: {reference}\n\nAnswer to grade: {answer}",
             questions=[{"type": "predicate", "name": "correct", "instructions": PREDICATE}],

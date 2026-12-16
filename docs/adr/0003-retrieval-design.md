@@ -4,7 +4,7 @@ Status: Accepted · Date: 2026-12-10 · Context strategy added 2026-12-13
 
 ## Context
 
-The policy agent (M1.4) answers from one document: the Halden & Co expense policy, 43 sections,
+The policy agent (M1.4) answers from one document: the Plyvant expense policy, 43 sections,
 1,747 tokens. Answers must cite sections, and must say "not covered" when the policy is silent.
 
 The retrieval eval (`python -m evals.run retrieval`) scores each configuration on 34 labelled

@@ -43,7 +43,7 @@ from expense_compliance.retrieval.rerank import DecisionsReranker
 STRATEGIES = ("stuffing", "retrieval", "stuffing+cache_key")
 CITATION_TARGET = 0.90
 NOT_COVERED_TARGET = 1.0
-CACHE_KEY = "halden-policy"
+CACHE_KEY = "plyvant-policy"
 
 
 @dataclass(frozen=True)

@@ -23,7 +23,7 @@ class Route(BaseModel):
     )
 
 
-ROUTING_RULES = """You route messages for Halden & Co's employee expense assistant.
+ROUTING_RULES = """You route messages for Plyvant's employee expense assistant.
 You never answer requests yourself. You pick which specialist handles the message.
 
 - expense_agent: add, list, a single total, or delete expenses.
