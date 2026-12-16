@@ -1,5 +1,24 @@
-# Local services. Phoenix UI and trace collector: http://localhost:6006
+# Local services.
+# Postgres for the web API: postgresql://expense:expense@localhost:5432/expense
+#   (tests use the expense_test database, created on first start)
+# Phoenix UI and trace collector: http://localhost:6006
 services:
+  postgres:
+    image: postgres:16
+    ports:
+      - "127.0.0.1:5432:5432" # this machine only
+    environment:
+      POSTGRES_USER: expense
+      POSTGRES_PASSWORD: expense # Local only.
+      POSTGRES_DB: expense
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "expense"]
+      interval: 5s
+      retries: 10
+
   phoenix:
     image: arizephoenix/phoenix:version-22.1.0
     ports:
@@ -12,4 +31,5 @@ services:
       - phoenix-data:/mnt/data
 
 volumes:
+  postgres-data:
   phoenix-data:

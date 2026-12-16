@@ -36,6 +36,7 @@ class Settings:
     rerank: bool = True
     policy_context: str = "stuffing"
     policy_min_relevance: float | None = None  # Re-rank probability; no check when unset.
+    database_url: str | None = None  # Postgres for the web API; JSON and memory when unset.
 
 
 def get_settings() -> Settings:
@@ -65,6 +66,7 @@ def get_settings() -> Settings:
         context_cache=Path(
             os.getenv("CHUNK_CONTEXT_CACHE") or ROOT / "var" / "chunk_contexts.json"
         ),
+        database_url=os.getenv("DATABASE_URL") or None,
     )
 
 
