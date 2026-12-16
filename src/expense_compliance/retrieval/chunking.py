@@ -15,7 +15,7 @@ from functools import cache
 
 import tiktoken
 
-from expense_compliance.config import DATA_DIR
+from expense_compliance.core.config import DATA_DIR
 
 POLICY_FILE = DATA_DIR / "policy" / "expense_policy.md"
 ENCODING = "cl100k_base"

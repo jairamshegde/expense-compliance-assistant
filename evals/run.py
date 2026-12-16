@@ -20,8 +20,8 @@ from typing import Any
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 
-from expense_compliance.config import get_settings
-from expense_compliance.llm import make_chat_model, make_openai_client
+from expense_compliance.core.config import get_settings
+from expense_compliance.core.llm import make_chat_model, make_openai_client
 from expense_compliance.orchestration.router import Router, decide, make_router
 
 DATASETS = Path(__file__).parent / "datasets"

@@ -26,8 +26,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from expense_compliance.agents.expense.state import AgentContext, ApprovalDecision
 from expense_compliance.api.events import astream_events
-from expense_compliance.config import ROOT, get_settings
-from expense_compliance.observability import setup_tracing
+from expense_compliance.core.config import ROOT, get_settings
+from expense_compliance.core.observability import setup_tracing
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.wiring import build_from_settings, seed_if_missing
 

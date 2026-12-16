@@ -32,12 +32,12 @@ from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from evals.run import DATASETS, OUT_DIR, load
 from expense_compliance.agents.expense.graph import ExpenseGraph, build_expense_graph
 from expense_compliance.agents.expense.state import AgentContext
-from expense_compliance.config import DATA_DIR, get_settings
+from expense_compliance.core.config import DATA_DIR, get_settings
+from expense_compliance.core.llm import make_chat_model
+from expense_compliance.core.observability import setup_tracing
 from expense_compliance.db.employees import get_employee
 from expense_compliance.db.expenses import JsonExpenseRepository
-from expense_compliance.llm import make_chat_model
 from expense_compliance.models import Employee, Expense, ExpenseDraft
-from expense_compliance.observability import setup_tracing
 from expense_compliance.policy_rules import check_expense, overall_verdict
 
 SEED_FILE = DATA_DIR / "seed" / "team_expenses.json"

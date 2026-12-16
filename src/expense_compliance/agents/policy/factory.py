@@ -3,8 +3,8 @@
 from langchain_core.language_models import BaseChatModel
 
 from expense_compliance.agents.policy.workflow import PolicyAgent, PolicyAnswer, Retrieval, stuffing
-from expense_compliance.config import Settings
-from expense_compliance.llm import make_embeddings, make_openai_client
+from expense_compliance.core.config import Settings
+from expense_compliance.core.llm import make_embeddings, make_openai_client
 from expense_compliance.retrieval.chunking import POLICY_FILE, parse_policy
 from expense_compliance.retrieval.policy_index import build_policy_index
 from expense_compliance.retrieval.rerank import DecisionsReranker

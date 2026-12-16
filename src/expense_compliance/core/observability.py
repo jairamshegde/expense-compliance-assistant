@@ -3,7 +3,7 @@
 from openinference.instrumentation.langchain import LangChainInstrumentor
 from phoenix.otel import register
 
-from expense_compliance.config import Settings
+from expense_compliance.core.config import Settings
 
 PROJECT_NAME = "expense-compliance"
 

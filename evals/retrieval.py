@@ -24,9 +24,9 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 
 from evals.run import OUT_DIR, load
-from expense_compliance.config import get_settings
-from expense_compliance.llm import make_chat_model, make_embeddings, make_openai_client
-from expense_compliance.observability import setup_tracing
+from expense_compliance.core.config import get_settings
+from expense_compliance.core.llm import make_chat_model, make_embeddings, make_openai_client
+from expense_compliance.core.observability import setup_tracing
 from expense_compliance.retrieval.chunking import (
     POLICY_FILE,
     Chunk,

@@ -35,9 +35,9 @@ from evals.retrieval import covers, history_messages, table
 from evals.run import OUT_DIR, load
 from expense_compliance.agents.policy.factory import build_policy_agent
 from expense_compliance.agents.policy.workflow import PolicyReply, Retrieval
-from expense_compliance.config import Settings, get_settings
-from expense_compliance.llm import make_chat_model, make_openai_client
-from expense_compliance.observability import setup_tracing
+from expense_compliance.core.config import Settings, get_settings
+from expense_compliance.core.llm import make_chat_model, make_openai_client
+from expense_compliance.core.observability import setup_tracing
 from expense_compliance.retrieval.rerank import DecisionsReranker
 
 STRATEGIES = ("stuffing", "retrieval", "stuffing+cache_key")

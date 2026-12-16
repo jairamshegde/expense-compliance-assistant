@@ -17,10 +17,10 @@ from langgraph.checkpoint.memory import InMemorySaver
 from evals.run import Case, case_messages, check_case, load_routing_cases, passes
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.cli import seed_if_missing
-from expense_compliance.config import get_settings
+from expense_compliance.core.config import get_settings
+from expense_compliance.core.llm import make_chat_model
 from expense_compliance.db.employees import get_employee
 from expense_compliance.db.expenses import JsonExpenseRepository
-from expense_compliance.llm import make_chat_model
 from expense_compliance.orchestration import supervisor as router_design
 from expense_compliance.orchestration.router import Router, make_router
 from experiments.subagents_as_tools import graph as tools_design
