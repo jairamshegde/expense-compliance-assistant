@@ -13,9 +13,9 @@ from langgraph.types import Command
 
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.agents.policy.workflow import Citation, PolicyReply
-from expense_compliance.db.employees import get_employee
-from expense_compliance.db.expenses import JsonExpenseRepository
-from expense_compliance.models import ExpenseDraft
+from expense_compliance.employees.repository import get_employee
+from expense_compliance.expenses.models import ExpenseDraft
+from expense_compliance.expenses.repository import JsonExpenseRepository
 from expense_compliance.orchestration.supervisor import FALLBACK, NOT_AVAILABLE, build_app
 from tests.integration.fakes import FakeToolModel
 

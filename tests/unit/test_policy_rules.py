@@ -5,9 +5,9 @@ from typing import Any
 import pytest
 
 from expense_compliance.core.config import DATA_DIR
-from expense_compliance.db.employees import get_employee
-from expense_compliance.models import Expense, ExpenseDraft
-from expense_compliance.policy_rules import (
+from expense_compliance.employees.repository import get_employee
+from expense_compliance.expenses.models import Expense, ExpenseDraft
+from expense_compliance.expenses.rules import (
     CITED_SECTIONS,
     Finding,
     Rule,

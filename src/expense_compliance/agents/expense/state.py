@@ -7,8 +7,8 @@ from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel
 
-from expense_compliance.db.expenses import ExpenseRepository
-from expense_compliance.models import Employee
+from expense_compliance.employees.models import Employee
+from expense_compliance.expenses.repository import ExpenseRepository
 
 
 class ExpenseState(TypedDict):

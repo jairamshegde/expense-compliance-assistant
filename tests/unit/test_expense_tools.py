@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from expense_compliance.db.expenses import JsonExpenseRepository
+from expense_compliance.expenses.repository import JsonExpenseRepository
 from expense_compliance.retrieval.chunking import load_policy
 from expense_compliance.tools.expense_tools import (
     EXPENSE_TOOLS,

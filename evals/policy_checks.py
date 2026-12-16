@@ -35,10 +35,11 @@ from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.core.config import DATA_DIR, get_settings
 from expense_compliance.core.llm import make_chat_model
 from expense_compliance.core.observability import setup_tracing
-from expense_compliance.db.employees import get_employee
-from expense_compliance.db.expenses import JsonExpenseRepository
-from expense_compliance.models import Employee, Expense, ExpenseDraft
-from expense_compliance.policy_rules import check_expense, overall_verdict
+from expense_compliance.employees.models import Employee
+from expense_compliance.employees.repository import get_employee
+from expense_compliance.expenses.models import Expense, ExpenseDraft
+from expense_compliance.expenses.repository import JsonExpenseRepository
+from expense_compliance.expenses.rules import check_expense, overall_verdict
 
 SEED_FILE = DATA_DIR / "seed" / "team_expenses.json"
 RECALL_TARGET = 0.98

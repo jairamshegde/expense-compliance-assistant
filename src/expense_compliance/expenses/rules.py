@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from expense_compliance.models import Expense, ExpenseDraft
+from expense_compliance.expenses.models import Expense, ExpenseDraft
 
 Verdict = Literal["violation", "needs_approval"]
 Tier = Literal[1, 2]

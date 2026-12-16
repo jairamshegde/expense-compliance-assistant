@@ -13,9 +13,16 @@ from typing import Annotated, Any
 from langchain_core.tools import InjectedToolArg, tool
 from pydantic import ValidationError
 
-from expense_compliance.db.expenses import ExpenseRepository
-from expense_compliance.models import Approver, Category, Expense, ExpenseDraft, ItemType, Meal
-from expense_compliance.policy_rules import (
+from expense_compliance.expenses.models import (
+    Approver,
+    Category,
+    Expense,
+    ExpenseDraft,
+    ItemType,
+    Meal,
+)
+from expense_compliance.expenses.repository import ExpenseRepository
+from expense_compliance.expenses.rules import (
     RECEIPT_REQUIRED_FROM,
     Finding,
     check_expense,

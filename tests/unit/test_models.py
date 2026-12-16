@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from expense_compliance.core.config import DATA_DIR
-from expense_compliance.models import Expense
+from expense_compliance.expenses.models import Expense
 
 
 def record(**overrides: Any) -> dict[str, Any]:

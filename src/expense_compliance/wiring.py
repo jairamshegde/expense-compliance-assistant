@@ -10,8 +10,8 @@ from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.agents.policy.factory import build_policy_agent
 from expense_compliance.core.config import DATA_DIR, Settings
 from expense_compliance.core.llm import make_chat_model
-from expense_compliance.db.employees import get_employee
-from expense_compliance.db.expenses import JsonExpenseRepository
+from expense_compliance.employees.repository import get_employee
+from expense_compliance.expenses.repository import JsonExpenseRepository
 from expense_compliance.orchestration.router import make_router
 from expense_compliance.orchestration.supervisor import App, build_app
 

@@ -15,9 +15,9 @@ from langgraph.types import Command
 
 from expense_compliance.agents.expense.graph import build_expense_graph
 from expense_compliance.agents.expense.state import AgentContext
-from expense_compliance.db.employees import get_employee
-from expense_compliance.db.expenses import JsonExpenseRepository
-from expense_compliance.models import Expense, ExpenseDraft
+from expense_compliance.employees.repository import get_employee
+from expense_compliance.expenses.models import Expense, ExpenseDraft
+from expense_compliance.expenses.repository import JsonExpenseRepository
 from expense_compliance.retrieval.chunking import load_policy
 from tests.integration.fakes import FakeToolModel
 

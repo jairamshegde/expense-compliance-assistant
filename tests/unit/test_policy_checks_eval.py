@@ -17,9 +17,9 @@ from evals.policy_checks import (
     score_rules,
 )
 from expense_compliance.agents.expense.graph import build_expense_graph
-from expense_compliance.db.employees import get_employee
-from expense_compliance.models import Expense, ExpenseDraft
-from expense_compliance.policy_rules import check_expense
+from expense_compliance.employees.repository import get_employee
+from expense_compliance.expenses.models import Expense, ExpenseDraft
+from expense_compliance.expenses.rules import check_expense
 from tests.integration.fakes import FakeToolModel
 
 

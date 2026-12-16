@@ -7,8 +7,8 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from expense_compliance.agents.expense.state import AgentContext
-from expense_compliance.db.employees import get_employee
-from expense_compliance.db.expenses import JsonExpenseRepository
+from expense_compliance.employees.repository import get_employee
+from expense_compliance.expenses.repository import JsonExpenseRepository
 from experiments.subagents_as_tools.eval import FAKE_RESULTS, first_call, run_path
 from experiments.subagents_as_tools.graph import NOT_AVAILABLE, build_app
 from tests.integration.fakes import FakeToolModel
