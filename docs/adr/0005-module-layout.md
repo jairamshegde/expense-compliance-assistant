@@ -4,18 +4,17 @@ Status: Accepted · Date: 2026-12-16
 
 ## Context
 
-The web API was one 221-line `api/app.py`, whose `create_app()` held every route as a nested
-function, and the routes reached the graph, the run context and the conversation titles through
-closure variables. The routes sat at the root (`/chat`), in the same URL space as the web client
-that FastAPI serves at `/`.
+Routes need the graph, the run context and the conversation titles. Tests must be able to
+replace each of these without starting the whole app. The API and the web client that FastAPI
+serves at `/` share one URL space, so API paths must not clash with client pages.
 
 The next milestones add to the backend. Postgres and a startup step that opens connections come
 in M3.3. Login, logout, sandbox reset, a `current_user` check and usage limits come in M3.4. They
 need FastAPI dependencies and a clear home for each feature. Postgres must also replace the JSON
 store without changes outside the storage code.
 
-The expense business logic lived inside the agent's tools: `add_expense` checked fields, saved
-the expense and ran the policy rules. Only the LLM could reach that logic.
+The expense business logic (field checks, saving and the policy rules) must be reachable without
+the LLM: from a web form, a batch job and tests, as well as from the agent's tools.
 
 ## Options
 
@@ -34,7 +33,7 @@ really change.
 src/expense_compliance/
   core/            settings, chat model factory, tracing
   expenses/        models, policy rules, ExpenseService, storage contract and JSON store
-  employees/       model, lookup, GET /me
+  employees/       model, lookup, GET /api/v1/me
   conversations/   chat, resume and thread routes; request schemas; state helpers; events; SSE
   agents/          expense and policy agents; the expense tools
   orchestration/   supervisor and router
