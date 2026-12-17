@@ -11,6 +11,7 @@ from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
+from psycopg.conninfo import conninfo_to_dict
 
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.agents.policy.factory import build_policy_agent
@@ -47,6 +48,7 @@ class Storage:
     checkpointer: BaseCheckpointSaver[Any]
     repo: ExpenseRepository
     threads: ThreadStore
+    description: str
     database: Database | None = None
 
     async def open(self) -> None:
@@ -71,6 +73,7 @@ def make_storage(settings: Settings) -> Storage:
             checkpointer=db.checkpointer,
             repo=PostgresExpenseRepository(db.pool),
             threads=PostgresThreadStore(db.apool),
+            description=_describe_postgres(settings.database_url),
             database=db,
         )
     seed_if_missing(settings.expenses_file)
@@ -78,7 +81,14 @@ def make_storage(settings: Settings) -> Storage:
         checkpointer=InMemorySaver(),
         repo=JsonExpenseRepository(settings.expenses_file),
         threads=MemoryThreadStore(),
+        description=f"JSON file {settings.expenses_file}, conversations in memory",
     )
+
+
+def _describe_postgres(url: str) -> str:
+    """Host, port and database name: never the password."""
+    parts = conninfo_to_dict(url)
+    return f"Postgres at {parts.get('host')}:{parts.get('port', 5432)}/{parts.get('dbname')}"
 
 
 def build_from_settings(

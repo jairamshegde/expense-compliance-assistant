@@ -53,3 +53,21 @@ def test_storage_with_a_database_opens_nothing(settings: Settings) -> None:
     assert isinstance(storage.threads, PostgresThreadStore)
     assert storage.database is not None
     assert not settings.expenses_file.exists()
+
+
+def test_storage_without_a_database_says_where_it_keeps_data(settings: Settings) -> None:
+    storage = make_storage(settings)
+
+    assert str(settings.expenses_file) in storage.description
+    assert "memory" in storage.description
+
+
+def test_storage_with_a_database_names_it_without_the_password(settings: Settings) -> None:
+    async def build() -> Storage:
+        return make_storage(dataclasses.replace(settings, database_url=UNREACHABLE_URL))
+
+    storage = asyncio.run(build())
+
+    assert storage.description == "Postgres at localhost:1/expense"
+    assert "expense:expense" not in storage.description
+
