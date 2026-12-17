@@ -12,6 +12,7 @@ from typing import Any
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from psycopg.conninfo import conninfo_to_dict
+from psycopg.errors import UndefinedTable
 
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.agents.policy.factory import build_policy_agent
@@ -55,7 +56,13 @@ class Storage:
         """Connect, and fill an empty expense table from the seed data."""
         if self.database:
             await self.database.open()
-            seed_expenses_if_empty(self.database.pool, SEED_FILE)
+            try:
+                seed_expenses_if_empty(self.database.pool, SEED_FILE)
+            except UndefinedTable as e:
+                raise RuntimeError(
+                    "The database has no expenses table. Run `alembic upgrade head`, then start "
+                    "the API again."
+                ) from e
 
     async def close(self) -> None:
         if self.database:
