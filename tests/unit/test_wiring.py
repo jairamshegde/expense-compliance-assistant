@@ -4,6 +4,7 @@ import asyncio
 import dataclasses
 from pathlib import Path
 
+import psycopg
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -53,3 +54,42 @@ def test_storage_with_a_database_opens_nothing(settings: Settings) -> None:
     assert isinstance(storage.threads, PostgresThreadStore)
     assert storage.database is not None
     assert not settings.expenses_file.exists()
+
+
+def test_storage_without_a_database_says_where_it_keeps_data(settings: Settings) -> None:
+    storage = make_storage(settings)
+
+    assert str(settings.expenses_file) in storage.description
+    assert "memory" in storage.description
+
+
+def test_storage_with_a_database_names_it_without_the_password(settings: Settings) -> None:
+    async def build() -> Storage:
+        return make_storage(dataclasses.replace(settings, database_url=UNREACHABLE_URL))
+
+    storage = asyncio.run(build())
+
+    assert storage.description == "Postgres at localhost:1/expense"
+    assert "expense:expense" not in storage.description
+
+
+class _OpenedDatabase:
+    """Connects to nothing; the seed step is replaced in the test."""
+
+    pool = None
+
+    async def open(self) -> None:
+        pass
+
+
+def test_open_without_migrations_says_to_run_them(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def missing_table(*_: object) -> bool:
+        raise psycopg.errors.UndefinedTable('relation "expenses" does not exist')
+
+    monkeypatch.setattr("expense_compliance.wiring.seed_expenses_if_empty", missing_table)
+    storage = dataclasses.replace(make_storage(settings), database=_OpenedDatabase())  # type: ignore[arg-type]
+
+    with pytest.raises(RuntimeError, match="alembic upgrade head"):
+        asyncio.run(storage.open())

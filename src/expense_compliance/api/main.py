@@ -9,6 +9,7 @@ live in memory. Until authentication (roadmap M3.4), every request acts for the 
 employee. When `web/dist` exists, the built web client is served at `/`.
 """
 
+import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
@@ -27,6 +28,9 @@ from expense_compliance.wiring import build_from_settings, make_storage
 
 API_PREFIX = "/api/v1"
 WEB_DIST = ROOT / "web" / "dist"
+
+# Uvicorn's own logger, so the line shows with uvicorn's default log settings.
+logger = logging.getLogger("uvicorn.error")
 
 
 def create_app(
@@ -71,6 +75,7 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
     @asynccontextmanager
     async def lifespan(api: FastAPI) -> AsyncIterator[None]:
         storage = make_storage(settings)
+        logger.info("Storage: %s", storage.description)
         await storage.open()
         try:
             api.state.graph, api.state.context = build_from_settings(
