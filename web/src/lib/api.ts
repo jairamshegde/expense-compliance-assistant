@@ -4,6 +4,34 @@ import type { Profile, StreamEvent, Thread, ThreadSummary } from './types'
 /** Every API route lives under this prefix. `/health` stays at the root. */
 export const API_BASE = '/api/v1'
 
+/** `fetch`, plus a `window` event `unauthorized` on 401 so the app can show the login form. */
+async function apiFetch(...args: Parameters<typeof fetch>): Promise<Response> {
+  const response = await fetch(...args)
+  if (response.status === 401) window.dispatchEvent(new Event('unauthorized'))
+  return response
+}
+
+/** Logs in; the server sets the session cookie. Throws the server's message when refused. */
+export async function login(username: string, password: string): Promise<void> {
+  const response = await apiFetch(`${API_BASE}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  })
+  if (!response.ok) throw new Error(await errorText(response))
+}
+
+export async function logout(): Promise<void> {
+  await apiFetch(`${API_BASE}/auth/logout`, { method: 'POST' })
+}
+
+/** The published demo login, set at build time. Null when the build sets none. */
+export function demoCredentials(): { username: string; password: string } | null {
+  const username = import.meta.env.VITE_DEMO_USERNAME
+  const password = import.meta.env.VITE_DEMO_PASSWORD
+  return username && password ? { username, password } : null
+}
+
 /** Posts to /chat or /resume and passes each event on as it arrives. The thread id comes from
  * the response header, before any event. Aborting the signal stops the request and the run. */
 export async function streamRun(
@@ -12,7 +40,7 @@ export async function streamRun(
   handlers: { onThread: (threadId: string) => void; onEvent: (event: StreamEvent) => void },
   signal: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await apiFetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -33,19 +61,26 @@ export async function streamRun(
   }
 }
 
-export const getProfile = () => getJson<Profile>(`${API_BASE}/me`)
+/** The logged-in profile, or null when there is no valid session. */
+export async function getProfile(): Promise<Profile | null> {
+  const response = await apiFetch(`${API_BASE}/me`)
+  if (response.status === 401) return null
+  if (!response.ok) throw new Error(await errorText(response))
+  return response.json()
+}
+
 export const listThreads = () => getJson<ThreadSummary[]>(`${API_BASE}/threads`)
 
 /** The saved conversation, or null when the server no longer has it. */
 export async function getThread(threadId: string): Promise<Thread | null> {
-  const response = await fetch(`${API_BASE}/threads/${threadId}`)
+  const response = await apiFetch(`${API_BASE}/threads/${threadId}`)
   if (response.status === 404) return null
   if (!response.ok) throw new Error(await errorText(response))
   return response.json()
 }
 
 export async function renameThread(threadId: string, title: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/threads/${threadId}`, {
+  const response = await apiFetch(`${API_BASE}/threads/${threadId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title }),
@@ -54,12 +89,12 @@ export async function renameThread(threadId: string, title: string): Promise<voi
 }
 
 export async function deleteThread(threadId: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/threads/${threadId}`, { method: 'DELETE' })
+  const response = await apiFetch(`${API_BASE}/threads/${threadId}`, { method: 'DELETE' })
   if (!response.ok) throw new Error(await errorText(response))
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path)
+  const response = await apiFetch(path)
   if (!response.ok) throw new Error(await errorText(response))
   return response.json()
 }

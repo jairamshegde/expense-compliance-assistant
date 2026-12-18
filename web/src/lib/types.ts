@@ -34,4 +34,11 @@ export type Thread = {
   interrupt: PendingDeletes | null
 }
 
-export type Profile = { employee_id: string; name: string; title: string; model: string | null }
+export type Profile = {
+  username: string
+  tier: 'demo' | 'presenter'
+  employee_id: string
+  name: string
+  title: string
+  model: string | null
+}
