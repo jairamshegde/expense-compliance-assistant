@@ -2,65 +2,170 @@
 
 **Tell it what you spent. It checks the expense policy for you and shows the rule it used.**
 
-A chat assistant for travel and expense policy. Several LangGraph agents share the work. Code checks
-every policy rule and every citation, and evals measure each part.
+![The web client saves a dinner in London and flags three policy sections](docs/images/web-client.png)
 
 > [!WARNING]
 > Plyvant is a fictional company. Its policy, its employees and their expenses are sample data.
 
-![The web client saves a dinner in London and flags three policy sections](docs/images/web-client.png)
+## Quick start
 
-## What it does
+You need Conda (or Python 3.12), Node 24, Docker and an OpenAI API key.
 
-- **Records expenses from plain words.** "Add 75 for dinner in London last night" is enough.
-- **Checks each new expense against the policy.** Code applies the rules. The model only explains
-  the result.
-- **Asks when a missing fact changes the result.** For example, it asks about a receipt or about
-  working late.
-- **Answers policy questions with citations.** Code checks each cited section before you see the
-  answer.
-- **Says "not covered" when the policy has no answer.** It doesn't guess.
-- **Waits for your approval before it deletes anything.** You approve or reject in the chat.
-- **Streams replies in the web client.** You can stop a reply, and you can switch on the agent's
-  steps to see its tool calls.
+1. Install:
 
-## Why
+   ```bash
+   git clone https://github.com/jairamshegde/expense-compliance-assistant.git
+   cd expense-compliance-assistant
+   conda env create -f environment.yml
+   conda activate expense-compliance
+   pip install -e .
+   cp .env.example .env
+   ```
 
-Employees rarely know the expense policy when they spend. Finance finds the mistakes weeks later.
-This assistant checks each expense the moment you record it, so you can fix it straight away.
+2. In `.env`, fill in the variables marked **required** in [Configuration](#configuration).
 
-## How it works
+3. Start Postgres, create the tables and the two login accounts, build the web client and start
+   the server:
+
+   ```bash
+   docker compose up -d
+   alembic upgrade head
+   python scripts/seed_users.py
+   (cd web && npm install && npm run build)
+   uvicorn expense_compliance.api.main:create_app --factory --port 8000
+   ```
+
+4. Open http://localhost:8000 and log in as `demo` or `presenter` with the passwords from `.env`.
+   Use Chrome or Firefox: the session cookie is Secure, and they treat `localhost` as secure.
+
+## Configuration
+
+Set these in `.env`. [.env.example](.env.example) has every variable with a comment.
+
+**Web API**
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `DATABASE_URL` | required | Postgres. Locally: `postgresql://expense:expense@localhost:5432/expense` |
+| `JWT_SECRET` | required | Signs login tokens, at least 32 characters |
+| `DEMO_PASSWORD`, `PRESENTER_PASSWORD` | required | The two login accounts, at least 12 characters. Rerun `scripts/seed_users.py` after a change |
+| `MODEL_DEMO`, `MODEL_PRESENTER` | required | The chat model for each account type |
+| `API_KEY_DEMO`, `API_KEY_PRESENTER` | required | The provider key for each account type. No fallback to `OPENAI_API_KEY` |
+| `LLM_PROVIDER_DEMO`, `LLM_PROVIDER_PRESENTER` | `openai` | `openai` or `deepseek` |
+| `CURRENT_EMPLOYEE_ID` | `E1001` in `.env.example` | Required at startup. The web API takes the employee from the login |
+
+**Terminal client and evals**
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `openai` | `openai` or `deepseek` |
+| `MODEL` | required | A reasoning model |
+| `REASONING_EFFORT` | `medium` | `low`, `medium` or `high` |
+| `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` | none | The key for the chosen provider. OpenAI also serves the embeddings |
+| `EXPENSES_FILE` | `var/expenses.json` | Where the terminal client keeps expenses |
+
+**Policy search, tracing and tests**
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `POLICY_CONTEXT` | `stuffing` | `stuffing` (the whole policy in the prompt) or `retrieval` |
+| `RETRIEVAL_METHOD` | `vector` | `vector`, `hybrid` or `bm25`, for `retrieval` only |
+| `CHUNK_CONTEXT` | `llm` | `llm`, `heading` or `none` |
+| `RERANK` | `true` | Re-rank the top 10 search results |
+| `POLICY_MIN_RELEVANCE` | none | Below this re-rank score the answer is "not covered" |
+| `EMBEDDING_MODEL` | `text-embedding-3-small` | OpenAI embedding model |
+| `PHOENIX_COLLECTOR_ENDPOINT` | none (tracing off) | Locally: `http://localhost:6006/v1/traces` |
+| `TEST_DATABASE_URL` | none (db tests skipped) | A separate database; the tests empty its tables |
+
+**Web client** (`web/.env.local`, read at build time)
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD` | none (button hidden) | The "Try the demo" button on the login screen |
+
+## Usage
+
+**Record an expense.** Type it in plain words:
+
+> Add 75 for dinner in London last night
+
+It saves the expense, checks it against the policy and lists any rule it breaks, with the section.
+When a missing fact changes the result, such as a receipt, it asks first.
+
+**Ask a policy question.**
+
+> Is a client dinner of $180 for 3 people allowed?
+
+The answer cites the policy sections it used. When the policy has no answer, it says "not
+covered" instead of guessing.
+
+**Delete an expense.**
+
+> Delete my taxi expenses from last week
+
+It shows the expenses and waits. You approve or reject in the chat.
+
+| Account | Acts as | Limits |
+| --- | --- | --- |
+| `demo` | Priya Sharma | 7 messages per session, 3 logins per network per day |
+| `presenter` | Daniel Okafor; can switch to Mei Lin | none per session |
+
+Each login gets its own copy of the sample expenses. Settings, then "Reset sample data", restores
+them. Both accounts have a daily token limit.
+
+Also available:
+
+| What | How |
+| --- | --- |
+| Chat in the terminal | `python -m expense_compliance.cli` |
+| API reference | http://localhost:8000/docs and [docs/api.md](docs/api.md) |
+| Web client with live reload | `npm run dev` in `web/`, then http://localhost:5173 |
+| Traces of each conversation | http://localhost:6006, with `PHOENIX_COLLECTOR_ENDPOINT` set |
+
+## Architecture
 
 ![Architecture: web client, web API, a supervisor with expense and policy agents, models and data](docs/images/architecture.svg)
 
 - A **supervisor** reads each message and picks the agents that handle it.
-- The **expense agent** adds, lists, totals and deletes expenses through tools. A delete pauses the
-  graph until you decide.
-- The **policy agent** answers from the policy document and returns the sections it used.
+- The **expense agent** adds, lists, totals and deletes expenses through tools. Code applies the
+  policy rules; the model only explains the result. A delete pauses the graph until you decide.
+- The **policy agent** answers from the policy document. Code checks each cited section before you
+  see the answer.
 - A **FastAPI** service streams each run to the **React** web client as Server-Sent Events.
 
-### Code layout
-
-Code is grouped by feature. Each feature folder holds its own routes, service and storage
-([ADR-0005](docs/adr/0005-module-layout.md)).
+Code is grouped by feature ([ADR-0005](docs/adr/0005-module-layout.md)):
 
 ```
 src/expense_compliance/
   core/            settings, database connections, chat model factory, tracing
+  auth/            login, session tokens, the current user
+  sandboxes/       each login's private copy of the sample data
+  limits/          message cap, usage store, tier limits
   expenses/        expense model, policy rules, ExpenseService, storage
   employees/       employee lookup, GET /api/v1/me
   conversations/   chat, approval and thread routes, streamed events
-  agents/          expense and policy agents; the expense tools call ExpenseService
+  agents/          expense and policy agents and their tools
   orchestration/   supervisor that routes each message
   retrieval/       policy search
   api/             app factory and route dependencies
   wiring.py        picks the storage and models for the web API and the terminal
+web/               React client
+evals/             eval suites and datasets
 ```
 
-The [architecture decision records](docs/adr) explain each choice and the evals behind it. The
-[roadmap](docs/roadmap.md) shows what comes next.
+Built with Python, LangGraph and LangChain; OpenAI or DeepSeek models; FastAPI and Pydantic;
+Postgres 16, psycopg 3 and Alembic; React 19, TypeScript, Vite, Tailwind CSS and shadcn/ui;
+Phoenix and OpenTelemetry for tracing.
 
-## Results
+## Tests and evals
+
+```bash
+pytest                              # offline, with fake models
+TEST_DATABASE_URL=postgresql://expense:expense@localhost:5432/expense_test pytest
+                                    # also the Postgres tests
+cd web && npm test                  # web client
+python -m evals.run <suite>         # real LLM calls, see evals/README.md
+```
 
 | What the eval checks | Result |
 | --- | --- |
@@ -73,82 +178,13 @@ The [architecture decision records](docs/adr) explain each choice and the evals 
 These cases also shaped the prompts and rules, so the scores are optimistic. Held-out cases come
 in a later milestone.
 
-## Built with
+## Contributing, license and links
 
-| Part | Tools |
-| --- | --- |
-| Agents | Python, LangGraph, LangChain |
-| Models | OpenAI or DeepSeek chat models, OpenAI embeddings |
-| API | FastAPI with feature routers under `/api/v1`, Server-Sent Events, Pydantic |
-| Storage | Postgres 16, psycopg 3, plain SQL, Alembic; a JSON file when no database is set |
-| Web client | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, prompt-kit |
-| Tracing | Phoenix, OpenTelemetry |
-| Tests | pytest, Vitest, ruff, mypy, GitHub Actions |
-
-## Quick start
-
-1. Create the Python environment and add your API keys to `.env`:
-
-   ```bash
-   conda env create -f environment.yml
-   conda activate expense-compliance
-   cp .env.example .env
-   ```
-
-2. Build the web client:
-
-   ```bash
-   cd web && npm install && npm run build && cd ..
-   ```
-
-3. Start Postgres, create the tables and the two login accounts. In `.env`, set
-   `DATABASE_URL=postgresql://expense:expense@localhost:5432/expense`, `JWT_SECRET`,
-   `DEMO_PASSWORD` and `PRESENTER_PASSWORD` (see `.env.example`). Set each tier's model and key
-   too: `MODEL_DEMO`, `API_KEY_DEMO`, `MODEL_PRESENTER` and `API_KEY_PRESENTER`. Create one
-   OpenAI project per tier, a key in each, and a monthly hard limit (for example $3) on the demo
-   project. Then:
-
-   ```bash
-   docker compose up -d
-   alembic upgrade head
-   python scripts/seed_users.py
-   ```
-
-   The web server needs Postgres. The terminal client does not: it keeps expenses in
-   `var/expenses.json`.
-
-4. Start the server:
-
-   ```bash
-   uvicorn expense_compliance.api.main:create_app --factory --port 8000
-   ```
-
-5. Open http://localhost:8000 and log in as `demo` or `presenter`. The session cookie is
-   Secure, so use a browser that treats `localhost` as secure (Chrome, Firefox). To show a
-   "Try the demo" button, copy `web/.env.example` to `web/.env.local`, fill it in and rebuild.
-
-| Also available | How |
-| --- | --- |
-| Chat in the terminal | `python -m expense_compliance.cli` |
-| API docs | http://localhost:8000/docs and [docs/api.md](docs/api.md) |
-| Web client with live reload | `npm run dev` in `web/`, then http://localhost:5173 |
-
-## Tests and evals
-
-```bash
-pytest                              # offline, with fake models
-TEST_DATABASE_URL=postgresql://expense:expense@localhost:5432/expense_test pytest
-                                    # also the Postgres tests (marked db)
-cd web && npm test                  # web client unit tests
-python -m evals.run <suite>         # real LLM calls, see evals/README.md
-```
-
-## Tracing
-
-```bash
-docker compose up -d   # Postgres, and Phoenix at http://localhost:6006
-# in .env: PHOENIX_COLLECTOR_ENDPOINT=http://localhost:6006/v1/traces
-```
-
-Phoenix shows each conversation as one session. Each turn shows the router, the agents, the tools
-and the LLM calls.
+- **Contributing:** branch off `main`, one change per pull request. Before you push, run the CI
+  checks: `ruff check .`, `ruff format --check .`, `mypy src`, `pytest`, and in `web/`
+  `npm run typecheck`, `npm run lint`, `npm test`. The pull request checklist asks whether this
+  README needs an update.
+- **License:** [MIT](LICENSE).
+- **Docs:** [design doc](docs/design-doc.md), [architecture decisions](docs/adr),
+  [API reference](docs/api.md), [evals](evals/README.md), [roadmap](docs/roadmap.md).
+- **Issues:** [GitHub issues](https://github.com/jairamshegde/expense-compliance-assistant/issues).
