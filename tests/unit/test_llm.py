@@ -104,3 +104,13 @@ def test_openai_client_needs_an_openai_key() -> None:
     assert isinstance(make_openai_client(DEEPSEEK), OpenAI)
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         make_openai_client(replace(DEEPSEEK, openai_api_key=None))
+
+
+def test_max_output_tokens_reach_the_model() -> None:
+    openai = make_chat_model(replace(OPENAI, max_output_tokens=800))
+    deepseek = make_chat_model(replace(DEEPSEEK, max_output_tokens=800))
+
+    assert isinstance(openai, ChatOpenAI)
+    assert openai.max_tokens == 800
+    assert isinstance(deepseek, ReasoningChatDeepSeek)
+    assert deepseek.max_tokens == 800

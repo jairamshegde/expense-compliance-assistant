@@ -19,7 +19,12 @@ ERROR_MESSAGE = "Something went wrong. Please try again."
 
 
 def stream_response(
-    graph: App, run_input: Any, thread_id: str, context: AgentContext
+    graph: App,
+    run_input: Any,
+    thread_id: str,
+    context: AgentContext,
+    *,
+    step_limit: int | None = None,
 ) -> StreamingResponse:
     """A failed run ends with `error`, then `done`. When the client disconnects, the server
     stops reading the stream, which cancels the run."""
@@ -29,7 +34,7 @@ def stream_response(
         with using_session(thread_id):
             try:
                 async for name, payload in astream_events(
-                    graph, run_input, thread_config(thread_id), context
+                    graph, run_input, thread_config(thread_id, step_limit), context
                 ):
                     yield _sse(name, payload)
             except Exception:

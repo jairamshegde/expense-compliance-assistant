@@ -27,6 +27,12 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "POLICY_MIN_RELEVANCE",
         "DATABASE_URL",
         "JWT_SECRET",
+        "LLM_PROVIDER_DEMO",
+        "MODEL_DEMO",
+        "API_KEY_DEMO",
+        "LLM_PROVIDER_PRESENTER",
+        "MODEL_PRESENTER",
+        "API_KEY_PRESENTER",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -145,3 +151,18 @@ def test_jwt_secret_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setenv("JWT_SECRET", "x" * 32)
     assert get_settings().jwt_secret == "x" * 32
+
+
+def test_tier_models_are_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    monkeypatch.setenv("MODEL_DEMO", "gpt-demo")
+    monkeypatch.setenv("API_KEY_DEMO", "sk-demo")
+    monkeypatch.setenv("LLM_PROVIDER_PRESENTER", "deepseek")
+    monkeypatch.setenv("MODEL_PRESENTER", "deepseek-pro")
+
+    settings = get_settings()
+
+    assert settings.tier_models == {
+        "demo": ("openai", "gpt-demo", "sk-demo"),
+        "presenter": ("deepseek", "deepseek-pro", None),
+    }

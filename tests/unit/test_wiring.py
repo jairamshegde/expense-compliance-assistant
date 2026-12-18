@@ -13,7 +13,7 @@ from expense_compliance.conversations.store import PostgresThreadStore
 from expense_compliance.core.config import Settings
 from expense_compliance.expenses.postgres import PostgresExpenseRepository
 from expense_compliance.sandboxes.store import PostgresSandboxStore
-from expense_compliance.wiring import Storage, make_storage, require_jwt_secret
+from expense_compliance.wiring import Storage, make_storage, require_jwt_secret, tier_settings
 
 # Nothing listens here, so the test fails if make_storage tries to connect.
 UNREACHABLE_URL = "postgresql://expense:expense@localhost:1/expense"
@@ -95,3 +95,39 @@ def test_jwt_secret_is_required(settings: Settings, secret: str | None) -> None:
 
 def test_jwt_secret_of_32_characters_is_accepted(settings: Settings) -> None:
     assert require_jwt_secret(dataclasses.replace(settings, jwt_secret="x" * 32)) == "x" * 32
+
+
+def test_tier_settings_use_the_tier_key(settings: Settings) -> None:
+    settings = dataclasses.replace(
+        settings,
+        openai_api_key="sk-main",
+        tier_models={
+            "demo": ("openai", "gpt-demo", "sk-demo"),
+            "presenter": ("deepseek", "deepseek-pro", "ds-presenter"),
+        },
+    )
+
+    demo = tier_settings(settings, "demo")
+    presenter = tier_settings(settings, "presenter")
+
+    assert (demo.llm_provider, demo.model) == ("openai", "gpt-demo")
+    assert demo.openai_api_key == "sk-demo"
+    assert demo.deepseek_api_key is None
+    assert (demo.reasoning_effort, demo.max_output_tokens) == ("low", 800)
+    assert (presenter.llm_provider, presenter.model) == ("deepseek", "deepseek-pro")
+    assert presenter.deepseek_api_key == "ds-presenter"
+    assert (presenter.reasoning_effort, presenter.max_output_tokens) == ("high", 4000)
+
+
+@pytest.mark.parametrize(("missing", "message"), [(1, "Set MODEL_DEMO."), (2, "Set API_KEY_DEMO.")])
+def test_tier_key_is_required(settings: Settings, missing: int, message: str) -> None:
+    demo = ["openai", "gpt-demo", "sk-demo"]
+    demo[missing] = None  # type: ignore[call-overload]
+    settings = dataclasses.replace(
+        settings,
+        openai_api_key="sk-main",
+        tier_models={"demo": tuple(demo)},  # type: ignore[dict-item]
+    )
+
+    with pytest.raises(RuntimeError, match=message):
+        tier_settings(settings, "demo")

@@ -10,7 +10,7 @@ from langgraph.types import Command, StateSnapshot
 
 from expense_compliance.agents.expense.state import ApprovalDecision
 from expense_compliance.api.deps import ContextDep, GraphDep, OwnerDep, ThreadsDep
-from expense_compliance.auth.dependencies import current_user
+from expense_compliance.auth.dependencies import CurrentUserDep, current_user
 from expense_compliance.conversations.schemas import ChatRequest, RenameRequest, ResumeRequest
 from expense_compliance.conversations.service import (
     checkpointer,
@@ -21,6 +21,7 @@ from expense_compliance.conversations.service import (
 )
 from expense_compliance.conversations.sse import stream_response
 from expense_compliance.conversations.store import Owner, Thread, ThreadStore
+from expense_compliance.core.config import TIER_LIMITS
 from expense_compliance.orchestration.supervisor import App
 
 # Every route needs a login, including those that never build the agent context.
@@ -34,6 +35,7 @@ async def chat(
     context: ContextDep,
     threads: ThreadsDep,
     owner: OwnerDep,
+    user: CurrentUserDep,
 ) -> StreamingResponse:
     thread_id = request.thread_id or str(uuid.uuid4())
     if request.thread_id:
@@ -42,7 +44,9 @@ async def chat(
         raise HTTPException(409, "Approve or reject the pending deletion first.")
     await threads.touch(owner, thread_id, title_from(request.message))
     run_input = {"messages": [HumanMessage(request.message)]}
-    return stream_response(graph, run_input, thread_id, context)
+    return stream_response(
+        graph, run_input, thread_id, context, step_limit=TIER_LIMITS[user.tier].step_limit
+    )
 
 
 @router.post("/resume")
@@ -52,6 +56,7 @@ async def resume(
     context: ContextDep,
     threads: ThreadsDep,
     owner: OwnerDep,
+    user: CurrentUserDep,
 ) -> StreamingResponse:
     await _owned(threads, owner, request.thread_id)
     if not await is_pending(graph, request.thread_id):
@@ -59,7 +64,9 @@ async def resume(
     await threads.touch(owner, request.thread_id)
     decision = ApprovalDecision(decision=request.decision, reason=request.reason)
     run_input: Command[Any] = Command(resume=decision.model_dump())
-    return stream_response(graph, run_input, request.thread_id, context)
+    return stream_response(
+        graph, run_input, request.thread_id, context, step_limit=TIER_LIMITS[user.tier].step_limit
+    )
 
 
 @router.get("/threads")

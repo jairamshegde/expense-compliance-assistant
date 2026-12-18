@@ -15,8 +15,9 @@ from expense_compliance.orchestration.supervisor import App
 from expense_compliance.sandboxes.store import SandboxStore
 
 
-def get_graph(request: Request) -> App:
-    graph: App = request.app.state.graph
+def get_graph(request: Request, user: CurrentUserDep) -> App:
+    """The graph of the user's tier: its model, key and reasoning effort."""
+    graph: App = request.app.state.graphs[user.tier]
     return graph
 
 
@@ -37,8 +38,8 @@ def get_threads(request: Request) -> ThreadStore:
     return threads
 
 
-def get_model_name(request: Request) -> str | None:
-    model: str | None = request.app.state.model
+def get_model_name(request: Request, user: CurrentUserDep) -> str | None:
+    model: str | None = request.app.state.models.get(user.tier)
     return model
 
 
