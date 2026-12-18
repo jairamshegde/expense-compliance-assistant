@@ -114,3 +114,11 @@ def test_max_output_tokens_reach_the_model() -> None:
     assert openai.max_tokens == 800
     assert isinstance(deepseek, ReasoningChatDeepSeek)
     assert deepseek.max_tokens == 800
+
+
+def test_deepseek_streams_its_usage() -> None:
+    """A custom base URL turns stream usage off, so the token ceiling would see nothing."""
+    deepseek = make_chat_model(DEEPSEEK)
+
+    assert isinstance(deepseek, ReasoningChatDeepSeek)
+    assert deepseek.stream_usage is True

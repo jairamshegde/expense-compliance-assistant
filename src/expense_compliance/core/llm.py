@@ -66,6 +66,8 @@ def make_chat_model(settings: Settings, *, for_routing: bool = False) -> BaseCha
             reasoning_effort=None if for_routing else settings.reasoning_effort,
             extra_body={"thinking": {"type": thinking}},
             max_tokens=settings.max_output_tokens,
+            # Off by default for a custom base URL; the daily token ceiling needs it.
+            stream_usage=True,
         )
     raise RuntimeError(
         f"Unknown LLM_PROVIDER {settings.llm_provider!r}. Use one of: {', '.join(PROVIDERS)}."
