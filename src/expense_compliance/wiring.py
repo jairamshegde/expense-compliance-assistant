@@ -23,10 +23,11 @@ from expense_compliance.core.config import DATA_DIR, Settings
 from expense_compliance.core.database import Database
 from expense_compliance.core.llm import make_chat_model
 from expense_compliance.employees.repository import get_employee
-from expense_compliance.expenses.postgres import PostgresExpenseRepository
+from expense_compliance.expenses.postgres import PostgresExpenseRepository, load_seed_rows
 from expense_compliance.expenses.repository import ExpenseRepository
 from expense_compliance.orchestration.router import make_router
 from expense_compliance.orchestration.supervisor import App, build_app
+from expense_compliance.sandboxes.store import PostgresSandboxStore, SandboxStore
 
 SEED_FILE = DATA_DIR / "seed" / "team_expenses.json"
 MIN_JWT_SECRET = 32
@@ -43,12 +44,13 @@ def seed_if_missing(path: Path, seed: Path = SEED_FILE) -> bool:
 
 @dataclass
 class Storage:
-    """Where the web API keeps users, expenses, conversations and thread titles."""
+    """Where the web API keeps users, sandboxes, expenses, conversations and thread titles."""
 
     checkpointer: BaseCheckpointSaver[Any]
     expenses_for: Callable[[str], ExpenseRepository]  # A sandbox id gives its expenses.
     threads: ThreadStore
     users: UserStore
+    sandboxes: SandboxStore
     description: str
     database: Database
 
@@ -79,6 +81,7 @@ def make_storage(settings: Settings) -> Storage:
         expenses_for=lambda sid: PostgresExpenseRepository(db.pool, sid),
         threads=PostgresThreadStore(db.apool),
         users=PostgresUserStore(db.apool),
+        sandboxes=PostgresSandboxStore(db.apool, load_seed_rows(SEED_FILE)),
         description=_describe_postgres(settings.database_url),
         database=db,
     )

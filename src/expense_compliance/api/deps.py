@@ -12,6 +12,7 @@ from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.store import Owner, ThreadStore
 from expense_compliance.employees.repository import get_employee
 from expense_compliance.orchestration.supervisor import App
+from expense_compliance.sandboxes.store import SandboxStore
 
 
 def get_graph(request: Request) -> App:
@@ -46,6 +47,11 @@ def get_users(request: Request) -> UserStore:
     return users
 
 
+def get_sandboxes(request: Request) -> SandboxStore:
+    sandboxes: SandboxStore = request.app.state.sandboxes
+    return sandboxes
+
+
 def get_jwt_secret(request: Request) -> str:
     secret: str = request.app.state.jwt_secret
     return secret
@@ -62,5 +68,6 @@ ThreadsDep = Annotated[ThreadStore, Depends(get_threads)]
 OwnerDep = Annotated[Owner, Depends(get_owner)]
 ModelNameDep = Annotated[str | None, Depends(get_model_name)]
 UsersDep = Annotated[UserStore, Depends(get_users)]
+SandboxesDep = Annotated[SandboxStore, Depends(get_sandboxes)]
 JwtSecretDep = Annotated[str, Depends(get_jwt_secret)]
 LoginAttemptsDep = Annotated[LoginAttempts, Depends(get_login_attempts)]

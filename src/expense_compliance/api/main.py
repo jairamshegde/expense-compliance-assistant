@@ -27,6 +27,7 @@ from expense_compliance.core.observability import setup_tracing
 from expense_compliance.employees.router import router as employees_router
 from expense_compliance.expenses.repository import ExpenseRepository
 from expense_compliance.orchestration.supervisor import App
+from expense_compliance.sandboxes.store import SandboxStore
 from expense_compliance.wiring import build_graph, make_storage, require_jwt_secret
 
 API_PREFIX = "/api/v1"
@@ -40,19 +41,21 @@ def create_app(
     graph: App | None = None,
     repo: ExpenseRepository | None = None,
     users: UserStore | None = None,
+    sandboxes: SandboxStore | None = None,
     jwt_secret: str | None = None,
     model: str | None = None,
     web_dist: Path = WEB_DIST,
     threads: ThreadStore | None = None,
 ) -> FastAPI:
-    """The web app. Tests pass a graph, repo, users and secret; otherwise built from settings."""
+    """The web app. Tests pass a graph and its stores and secret; otherwise built from settings."""
     if graph is not None:
-        if repo is None or users is None or jwt_secret is None:
-            raise ValueError("Pass repo, users and jwt_secret with graph.")
+        if repo is None or users is None or sandboxes is None or jwt_secret is None:
+            raise ValueError("Pass repo, users, sandboxes and jwt_secret with graph.")
         api = FastAPI(title="Plyvant expense assistant")
         api.state.graph = graph
         api.state.expenses_for = lambda sid: repo  # One store for every session in tests.
         api.state.users = users
+        api.state.sandboxes = sandboxes
         api.state.jwt_secret = jwt_secret
         api.state.threads = threads or MemoryThreadStore()
         api.state.model = model
@@ -94,6 +97,7 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
             api.state.graph = build_graph(settings, storage.checkpointer)
             api.state.expenses_for = storage.expenses_for
             api.state.users = storage.users
+            api.state.sandboxes = storage.sandboxes
             api.state.threads = storage.threads
             yield
         finally:

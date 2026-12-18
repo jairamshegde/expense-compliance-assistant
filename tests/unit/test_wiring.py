@@ -12,6 +12,7 @@ from expense_compliance.auth.store import PostgresUserStore
 from expense_compliance.conversations.store import PostgresThreadStore
 from expense_compliance.core.config import Settings
 from expense_compliance.expenses.postgres import PostgresExpenseRepository
+from expense_compliance.sandboxes.store import PostgresSandboxStore
 from expense_compliance.wiring import Storage, make_storage, require_jwt_secret
 
 # Nothing listens here, so the test fails if make_storage tries to connect.
@@ -44,6 +45,7 @@ def test_storage_with_a_database_opens_nothing(settings: Settings) -> None:
     storage = asyncio.run(build())
 
     assert isinstance(storage.expenses_for("s1"), PostgresExpenseRepository)
+    assert isinstance(storage.sandboxes, PostgresSandboxStore)
     assert isinstance(storage.checkpointer, AsyncPostgresSaver)
     assert isinstance(storage.threads, PostgresThreadStore)
     assert isinstance(storage.users, PostgresUserStore)

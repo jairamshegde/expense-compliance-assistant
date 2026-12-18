@@ -7,10 +7,11 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
-from expense_compliance.auth.tokens import issue_token
+from expense_compliance.auth.tokens import issue_token, read_token
 from tests.integration.fakes_auth import (
     DEMO_PASSWORD,
     SECRET,
+    MemorySandboxStore,
     MemoryUserStore,
     api_client,
     demo_users,
@@ -160,3 +161,17 @@ def test_me_shows_username_and_tier(tmp_path: Path) -> None:
     me = api.get("/api/v1/me").json()
 
     assert (me["username"], me["tier"], me["employee_id"]) == ("demo", "demo", "E1001")
+
+
+def test_login_creates_a_sandbox(tmp_path: Path) -> None:
+    app = App(tmp_path, ScriptedRouter(), [])
+    sandboxes = MemorySandboxStore()
+    api = api_client(app.app, app.repo, sandboxes=sandboxes, web_dist=tmp_path / "none")
+
+    first = read_token(log_in(api).cookies["session"], SECRET)["sid"]
+    second = read_token(log_in(api).cookies["session"], SECRET)["sid"]
+
+    assert [user for user, _ in sandboxes.created] == [1, 1]
+    ip_hash = sandboxes.created[0][1]
+    assert len(ip_hash) == 64 and "testclient" not in ip_hash
+    assert first != second

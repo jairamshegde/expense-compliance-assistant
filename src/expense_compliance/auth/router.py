@@ -1,17 +1,17 @@
 """Login and logout. The session is a signed token in an HttpOnly cookie."""
 
-import uuid
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from expense_compliance.api.deps import JwtSecretDep, LoginAttemptsDep, UsersDep
+from expense_compliance.api.deps import JwtSecretDep, LoginAttemptsDep, SandboxesDep, UsersDep
 from expense_compliance.auth.dependencies import COOKIE_NAME
 from expense_compliance.auth.passwords import DUMMY_HASH, verify_password
 from expense_compliance.auth.schemas import LoginRequest
 from expense_compliance.auth.tokens import issue_token
 from expense_compliance.core.config import TOKEN_LIFETIME
+from expense_compliance.sandboxes.store import ip_hash
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -27,6 +27,7 @@ async def login(
     users: UsersDep,
     secret: JwtSecretDep,
     attempts: LoginAttemptsDep,
+    sandboxes: SandboxesDep,
 ) -> dict[str, Any]:
     ip = request.client.host if request.client else "unknown"
     now = datetime.now(UTC)
@@ -38,7 +39,9 @@ async def login(
     if not verify_password(user.password_hash if user else DUMMY_HASH, body.password) or not user:
         attempts.failed(ip, now)
         raise HTTPException(401, WRONG)
-    token = issue_token(user, str(uuid.uuid4()), secret, now)
+    # Each login gets its own copy of the sample data.
+    sid = await sandboxes.create(user.id, ip_hash(ip, secret))
+    token = issue_token(user, sid, secret, now)
     lifetime = int(TOKEN_LIFETIME[user.tier].total_seconds())
     response.set_cookie(
         COOKIE_NAME,
