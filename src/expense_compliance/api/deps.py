@@ -9,9 +9,10 @@ from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.auth.dependencies import CurrentUserDep
 from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.store import UserStore
-from expense_compliance.conversations.store import ThreadStore
+from expense_compliance.conversations.store import Owner, ThreadStore
 from expense_compliance.employees.repository import get_employee
 from expense_compliance.orchestration.supervisor import App
+from expense_compliance.sandboxes.store import SandboxStore
 
 
 def get_graph(request: Request) -> App:
@@ -20,8 +21,15 @@ def get_graph(request: Request) -> App:
 
 
 def get_context(request: Request, user: CurrentUserDep) -> AgentContext:
-    """Who the agent acts for: the employee in the verified token, never the request body."""
-    return AgentContext(employee=get_employee(user.employee_id), repo=request.app.state.repo)
+    """Who the agent acts for: the employee in the verified token, never the request body,
+    with the expenses of the token's sandbox."""
+    repo = request.app.state.expenses_for(user.sid)
+    return AgentContext(employee=get_employee(user.employee_id), repo=repo)
+
+
+def get_owner(user: CurrentUserDep) -> Owner:
+    """The owner of the threads this request may see: the session's sandbox and employee."""
+    return Owner(user.sid, user.employee_id)
 
 
 def get_threads(request: Request) -> ThreadStore:
@@ -39,6 +47,11 @@ def get_users(request: Request) -> UserStore:
     return users
 
 
+def get_sandboxes(request: Request) -> SandboxStore:
+    sandboxes: SandboxStore = request.app.state.sandboxes
+    return sandboxes
+
+
 def get_jwt_secret(request: Request) -> str:
     secret: str = request.app.state.jwt_secret
     return secret
@@ -52,7 +65,9 @@ def get_login_attempts(request: Request) -> LoginAttempts:
 GraphDep = Annotated[App, Depends(get_graph)]
 ContextDep = Annotated[AgentContext, Depends(get_context)]
 ThreadsDep = Annotated[ThreadStore, Depends(get_threads)]
+OwnerDep = Annotated[Owner, Depends(get_owner)]
 ModelNameDep = Annotated[str | None, Depends(get_model_name)]
 UsersDep = Annotated[UserStore, Depends(get_users)]
+SandboxesDep = Annotated[SandboxStore, Depends(get_sandboxes)]
 JwtSecretDep = Annotated[str, Depends(get_jwt_secret)]
 LoginAttemptsDep = Annotated[LoginAttempts, Depends(get_login_attempts)]

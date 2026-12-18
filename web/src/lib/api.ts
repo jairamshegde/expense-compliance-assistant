@@ -25,6 +25,22 @@ export async function logout(): Promise<void> {
   await apiFetch(`${API_BASE}/auth/logout`, { method: 'POST' })
 }
 
+/** Deletes the session's conversations and restores the sample expenses. */
+export async function resetSandbox(): Promise<void> {
+  const response = await apiFetch(`${API_BASE}/reset`, { method: 'POST' })
+  if (!response.ok) throw new Error(await errorText(response))
+}
+
+/** The presenter acts as another employee; the server sets a new session cookie. */
+export async function switchEmployee(employeeId: string): Promise<void> {
+  const response = await apiFetch(`${API_BASE}/auth/employee`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ employee_id: employeeId }),
+  })
+  if (!response.ok) throw new Error(await errorText(response))
+}
+
 /** The published demo login, set at build time. Null when the build sets none. */
 export function demoCredentials(): { username: string; password: string } | null {
   const username = import.meta.env.VITE_DEMO_USERNAME

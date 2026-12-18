@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteThread, demoCredentials, getProfile, listThreads, login } from './api'
+import { deleteThread, demoCredentials, getProfile, listThreads, login, resetSandbox, switchEmployee } from './api'
 
 describe('api client', () => {
   const fetchMock = vi.fn()
@@ -95,5 +95,31 @@ describe('api client', () => {
     vi.stubEnv('VITE_DEMO_PASSWORD', 'secret-pass')
 
     expect(demoCredentials()).toEqual({ username: 'demo', password: 'secret-pass' })
+  })
+
+  it('resets the sample data', async () => {
+    stubFetch(null, 204)
+
+    await resetSandbox()
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/reset', { method: 'POST' })
+  })
+
+  it('switches the employee', async () => {
+    stubFetch('{}')
+
+    await switchEmployee('E1003')
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/employee', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ employee_id: 'E1003' }),
+    })
+  })
+
+  it("throws the server's message when the switch is refused", async () => {
+    stubFetch(JSON.stringify({ detail: 'Only the presenter account can switch employees.' }), 403)
+
+    await expect(switchEmployee('E1003')).rejects.toThrow('Only the presenter account can switch employees.')
   })
 })

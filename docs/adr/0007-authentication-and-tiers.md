@@ -53,8 +53,15 @@ password gets a 429 until the window passes.
 **The web API requires Postgres.** The terminal client and the evals keep the JSON file and
 memory.
 
-The next two pull requests add per-login sandboxes and thread owners, then the per-tier models,
-API keys and limits, and a manual fallback provider for the presenter.
+**Each login gets a sandbox, and each conversation an owner.** Login creates a `sandboxes` row
+and copies the seed expenses into it with new ids; every expense query is limited to the token's
+`sid`. A conversation belongs to one `sid` and one employee; any other owner gets 404. `POST
+/api/v1/reset` deletes the session's conversations and checkpoints and refills its expenses under
+the same `sid`. The presenter can switch between E1002 and E1003 in the same sandbox, which shows
+that data is separated by employee too.
+
+The next pull request adds the per-tier models, API keys and limits, and a manual fallback
+provider for the presenter.
 
 ## Consequences
 

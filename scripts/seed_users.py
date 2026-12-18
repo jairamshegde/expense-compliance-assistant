@@ -19,7 +19,7 @@ MIN_PASSWORD = 12
 # (username, password variable, tier, employee)
 ACCOUNTS: list[tuple[str, str, Tier, str]] = [
     ("demo", "DEMO_PASSWORD", "demo", "E1001"),
-    ("presenter", "PRESENTER_PASSWORD", "presenter", "E1001"),
+    ("presenter", "PRESENTER_PASSWORD", "presenter", "E1002"),
 ]
 
 

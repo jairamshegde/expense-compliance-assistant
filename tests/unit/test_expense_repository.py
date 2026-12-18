@@ -1,7 +1,6 @@
 """The expense storage contract, run on the JSON file store and on Postgres."""
 
 import datetime as dt
-import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -9,9 +8,9 @@ import pytest
 from psycopg_pool import ConnectionPool
 
 from expense_compliance.expenses.models import ExpenseDraft
-from expense_compliance.expenses.postgres import PostgresExpenseRepository, seed_expenses_if_empty
+from expense_compliance.expenses.postgres import PostgresExpenseRepository
 from expense_compliance.expenses.repository import ExpenseRepository, JsonExpenseRepository
-from expense_compliance.wiring import SEED_FILE
+from tests.conftest import make_sandbox
 
 # Opens another repository on the same storage, to check that data persists.
 Reopen = Callable[[], ExpenseRepository]
@@ -42,7 +41,8 @@ def reopen(request: pytest.FixtureRequest, tmp_path: Path) -> Reopen:
     if request.param == "json":
         return lambda: JsonExpenseRepository(tmp_path / "expenses.json")
     pool = request.getfixturevalue("pool")
-    return lambda: PostgresExpenseRepository(pool)
+    sid = make_sandbox(request.getfixturevalue("db_url"))
+    return lambda: PostgresExpenseRepository(pool, sid)
 
 
 def test_new_store_is_empty(reopen: Reopen) -> None:
@@ -72,24 +72,25 @@ def test_delete_removes_only_the_employees_own_expenses(reopen: Reopen) -> None:
     assert repo.for_employee("E1002") == [theirs]
 
 
-# Postgres seed
+# Postgres sandboxes
 
 
 @pytest.mark.db
-def test_seed_runs_once_and_keeps_ids(pool: ConnectionPool) -> None:
-    assert seed_expenses_if_empty(pool, SEED_FILE) is True
-    assert seed_expenses_if_empty(pool, SEED_FILE) is False
+def test_sandboxes_are_isolated(pool: ConnectionPool, db_url: str) -> None:
+    a = PostgresExpenseRepository(pool, make_sandbox(db_url))
+    b = PostgresExpenseRepository(pool, make_sandbox(db_url))
 
-    repo = PostgresExpenseRepository(pool)
-    rows = json.loads(SEED_FILE.read_text())
-    assert repo.for_employee("E1011")[0].id == 1
-    with pool.connection() as conn:
-        count = conn.execute("select count(*) from expenses").fetchone()
-    assert count is not None and count[0] == len(rows)
+    added = a.add(draft())
+
+    assert b.for_employee("E1001") == []
+    assert a.for_employee("E1001") == [added]
 
 
 @pytest.mark.db
-def test_add_after_seed_continues_ids(pool: ConnectionPool) -> None:
-    seed_expenses_if_empty(pool, SEED_FILE)
+def test_delete_ignores_other_sandboxes(pool: ConnectionPool, db_url: str) -> None:
+    a = PostgresExpenseRepository(pool, make_sandbox(db_url))
+    b = PostgresExpenseRepository(pool, make_sandbox(db_url))
+    mine = a.add(draft())
 
-    assert PostgresExpenseRepository(pool).add(draft()).id == 372
+    assert b.delete("E1001", [mine.id]) == []
+    assert a.for_employee("E1001") == [mine]

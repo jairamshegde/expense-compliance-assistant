@@ -12,6 +12,7 @@ from expense_compliance.auth.store import PostgresUserStore
 from expense_compliance.conversations.store import PostgresThreadStore
 from expense_compliance.core.config import Settings
 from expense_compliance.expenses.postgres import PostgresExpenseRepository
+from expense_compliance.sandboxes.store import PostgresSandboxStore
 from expense_compliance.wiring import Storage, make_storage, require_jwt_secret
 
 # Nothing listens here, so the test fails if make_storage tries to connect.
@@ -43,7 +44,8 @@ def test_storage_with_a_database_opens_nothing(settings: Settings) -> None:
 
     storage = asyncio.run(build())
 
-    assert isinstance(storage.repo, PostgresExpenseRepository)
+    assert isinstance(storage.expenses_for("s1"), PostgresExpenseRepository)
+    assert isinstance(storage.sandboxes, PostgresSandboxStore)
     assert isinstance(storage.checkpointer, AsyncPostgresSaver)
     assert isinstance(storage.threads, PostgresThreadStore)
     assert isinstance(storage.users, PostgresUserStore)
@@ -75,7 +77,7 @@ def test_open_without_migrations_says_to_run_them(
     def missing_table(*_: object) -> bool:
         raise psycopg.errors.UndefinedTable('relation "expenses" does not exist')
 
-    monkeypatch.setattr("expense_compliance.wiring.seed_expenses_if_empty", missing_table)
+    monkeypatch.setattr("expense_compliance.wiring.check_tables", missing_table)
 
     async def open_storage() -> None:
         storage = make_storage(dataclasses.replace(settings, database_url=UNREACHABLE_URL))

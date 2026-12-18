@@ -1,22 +1,25 @@
 """Login and logout. The session is a signed token in an HttpOnly cookie."""
 
-import uuid
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from expense_compliance.api.deps import JwtSecretDep, LoginAttemptsDep, UsersDep
-from expense_compliance.auth.dependencies import COOKIE_NAME
+from expense_compliance.api.deps import JwtSecretDep, LoginAttemptsDep, SandboxesDep, UsersDep
+from expense_compliance.auth.dependencies import COOKIE_NAME, LOG_IN, CurrentUserDep
+from expense_compliance.auth.models import User
 from expense_compliance.auth.passwords import DUMMY_HASH, verify_password
-from expense_compliance.auth.schemas import LoginRequest
+from expense_compliance.auth.schemas import EmployeeRequest, LoginRequest
 from expense_compliance.auth.tokens import issue_token
-from expense_compliance.core.config import TOKEN_LIFETIME
+from expense_compliance.core.config import PRESENTER_EMPLOYEES, TOKEN_LIFETIME
+from expense_compliance.sandboxes.store import ip_hash
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 WRONG = "Wrong username or password."
 TOO_MANY = "Too many failed logins. Try again in 15 minutes."
+PRESENTER_ONLY = "Only the presenter account can switch employees."
+CHOOSE = f"Choose one of: {', '.join(PRESENTER_EMPLOYEES)}."
 
 
 @router.post("/login")
@@ -27,6 +30,7 @@ async def login(
     users: UsersDep,
     secret: JwtSecretDep,
     attempts: LoginAttemptsDep,
+    sandboxes: SandboxesDep,
 ) -> dict[str, Any]:
     ip = request.client.host if request.client else "unknown"
     now = datetime.now(UTC)
@@ -38,18 +42,31 @@ async def login(
     if not verify_password(user.password_hash if user else DUMMY_HASH, body.password) or not user:
         attempts.failed(ip, now)
         raise HTTPException(401, WRONG)
-    token = issue_token(user, str(uuid.uuid4()), secret, now)
-    lifetime = int(TOKEN_LIFETIME[user.tier].total_seconds())
-    response.set_cookie(
-        COOKIE_NAME,
-        token,
-        max_age=lifetime,
-        path="/",
-        secure=True,
-        httponly=True,
-        samesite="lax",
-    )
-    return {"username": user.username, "tier": user.tier, "employee_id": user.employee_id}
+    # Each login gets its own copy of the sample data.
+    sid = await sandboxes.create(user.id, ip_hash(ip, secret))
+    _set_session(response, user, issue_token(user, sid, secret, now))
+    return _account(user, user.employee_id)
+
+
+@router.post("/employee")
+async def switch_employee(
+    body: EmployeeRequest,
+    response: Response,
+    current: CurrentUserDep,
+    users: UsersDep,
+    secret: JwtSecretDep,
+) -> dict[str, Any]:
+    """The presenter acts as another employee. Same session, so the same sandbox."""
+    if current.tier != "presenter":
+        raise HTTPException(403, PRESENTER_ONLY)
+    if body.employee_id not in PRESENTER_EMPLOYEES:
+        raise HTTPException(422, CHOOSE)
+    user = await users.get(current.user_id)
+    if user is None:
+        raise HTTPException(401, LOG_IN)
+    now = datetime.now(UTC)
+    _set_session(response, user, issue_token(user, current.sid, secret, now, body.employee_id))
+    return _account(user, body.employee_id)
 
 
 @router.post("/logout", status_code=204)
@@ -58,3 +75,19 @@ async def logout() -> Response:
     response = Response(status_code=204)
     response.delete_cookie(COOKIE_NAME, path="/", secure=True, httponly=True, samesite="lax")
     return response
+
+
+def _set_session(response: Response, user: User, token: str) -> None:
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        max_age=int(TOKEN_LIFETIME[user.tier].total_seconds()),
+        path="/",
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def _account(user: User, employee_id: str) -> dict[str, Any]:
+    return {"username": user.username, "tier": user.tier, "employee_id": employee_id}

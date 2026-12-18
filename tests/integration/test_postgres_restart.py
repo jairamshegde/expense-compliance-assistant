@@ -14,6 +14,7 @@ from expense_compliance.employees.repository import get_employee
 from expense_compliance.expenses.models import ExpenseDraft
 from expense_compliance.expenses.postgres import PostgresExpenseRepository
 from expense_compliance.orchestration.supervisor import App, build_app
+from tests.conftest import make_sandbox
 from tests.integration.fakes import FakeToolModel
 from tests.integration.test_supervisor import FakePolicyAgent, ScriptedRouter, plan
 
@@ -40,10 +41,12 @@ def app_on(db: Database, router: ScriptedRouter, replies: list[AIMessage]) -> Ap
 
 @pytest.mark.db
 def test_paused_delete_resumes_after_restart(db_url: str) -> None:
+    sid = make_sandbox(db_url)
+
     async def main() -> None:
         before = Database(db_url)
         await before.open()
-        repo = PostgresExpenseRepository(before.pool)
+        repo = PostgresExpenseRepository(before.pool, sid)
         coffee = repo.add(COFFEE)
         delete = {"name": "delete_expenses", "args": {"expense_ids": [coffee.id]}, "id": "c1"}
         app = app_on(
@@ -58,7 +61,7 @@ def test_paused_delete_resumes_after_restart(db_url: str) -> None:
 
         after = Database(db_url)
         await after.open()
-        repo = PostgresExpenseRepository(after.pool)
+        repo = PostgresExpenseRepository(after.pool, sid)
         # A resume does not route, so the new router has no plans.
         app = app_on(after, ScriptedRouter(), [AIMessage("Deleted.")])
         context = AgentContext(employee=get_employee("E1001"), repo=repo)

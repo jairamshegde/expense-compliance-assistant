@@ -9,9 +9,10 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from langchain_core.messages import AIMessage
 
+from expense_compliance.auth.tokens import read_token
 from expense_compliance.conversations.sse import ERROR_MESSAGE
-from expense_compliance.conversations.store import MemoryThreadStore
-from tests.integration.fakes_auth import api_client, log_in
+from expense_compliance.conversations.store import MemoryThreadStore, Owner
+from tests.integration.fakes_auth import SECRET, api_client, log_in
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 
 
@@ -125,11 +126,20 @@ def test_delete_pauses_then_resumes_on_approve(tmp_path: Path) -> None:
 
 
 def test_resume_without_a_pending_approval_is_rejected(tmp_path: Path) -> None:
+    api = client(tmp_path, ScriptedRouter(plan(reply="Hi.")), [])
+    thread_id = api.post("/api/v1/chat", json={"message": "hello"}).headers["x-thread-id"]
+
+    response = api.post("/api/v1/resume", json={"thread_id": thread_id, "decision": "approve"})
+
+    assert response.status_code == 409
+
+
+def test_resume_on_an_unknown_thread_is_not_found(tmp_path: Path) -> None:
     api = client(tmp_path, ScriptedRouter(), [])
 
     response = api.post("/api/v1/resume", json={"thread_id": "t-none", "decision": "approve"})
 
-    assert response.status_code == 409
+    assert response.status_code == 404
 
 
 def test_unknown_thread_is_not_found(tmp_path: Path) -> None:
@@ -240,9 +250,10 @@ def test_delete_removes_the_conversation_only(tmp_path: Path) -> None:
 def test_delete_removes_a_listed_thread_that_has_no_messages(tmp_path: Path) -> None:
     # A run that never wrote a checkpoint still leaves its row in the thread list.
     threads = MemoryThreadStore()
-    asyncio.run(threads.touch("t-empty", "hello"))
     app = App(tmp_path, ScriptedRouter(), [])
     api = log_in(api_client(app.app, app.repo, web_dist=tmp_path / "none", threads=threads))
+    sid = read_token(api.cookies["session"], SECRET)["sid"]
+    asyncio.run(threads.touch(Owner(sid, "E1001"), "t-empty", "hello"))
 
     assert api.delete("/api/v1/threads/t-empty").status_code == 204
 
@@ -259,6 +270,7 @@ def test_me_shows_the_employee_and_model(tmp_path: Path) -> None:
         "name": "Priya Sharma",
         "title": "Account Executive",
         "model": "gpt-test",
+        "employees": [],
     }
 
 

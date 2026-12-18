@@ -41,4 +41,6 @@ export type Profile = {
   name: string
   title: string
   model: string | null
+  /** The employees this account can switch to. Empty except for the presenter. */
+  employees: { employee_id: string; name: string }[]
 }

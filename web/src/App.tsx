@@ -9,7 +9,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from '@/com
 import { Switch } from '@/components/ui/switch'
 import { useChat } from '@/hooks/use-chat'
 import { useTheme } from '@/hooks/use-theme'
-import { deleteThread, getProfile, listThreads, logout, renameThread } from '@/lib/api'
+import { deleteThread, getProfile, listThreads, logout, renameThread, resetSandbox, switchEmployee } from '@/lib/api'
 import type { Profile, ThreadSummary } from '@/lib/types'
 
 export default function App() {
@@ -67,6 +67,17 @@ export default function App() {
           void deleteThread(id).finally(refreshThreads)
         }}
         onSettings={() => setSettingsOpen(true)}
+        onSwitchEmployee={(id) => {
+          newChat()
+          void switchEmployee(id).finally(loadSession)
+        }}
+        onLogout={() => {
+          void logout().finally(() => {
+            setProfile(null)
+            setThreads([])
+            newChat()
+          })
+        }}
       />
       <SidebarInset className="flex h-svh flex-col">
         <header className="flex h-14 shrink-0 items-center gap-1 px-3">
@@ -92,15 +103,10 @@ export default function App() {
         theme={theme}
         onThemeChange={setTheme}
         model={profile.model}
-        username={profile.username}
-        tier={profile.tier}
-        onLogout={() => {
+        onReset={() => {
           setSettingsOpen(false)
-          void logout().finally(() => {
-            setProfile(null)
-            setThreads([])
-            newChat()
-          })
+          newChat()
+          void resetSandbox().finally(refreshThreads)
         }}
       />
     </SidebarProvider>

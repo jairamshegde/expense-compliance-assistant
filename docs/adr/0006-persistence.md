@@ -44,8 +44,8 @@ opens both and imports no feature module. Each store lives in its feature folder
 `expenses/postgres.py` and `conversations/store.py`.
 
 **The graph is built at startup, inside the server's event loop.** `AsyncPostgresSaver` keeps the
-loop it was created in, so `create_app` builds the stores and the graph in the FastAPI lifespan,
-which also seeds an empty `expenses` table from the sample data.
+loop it was created in, so `create_app` builds the stores and the graph in the FastAPI lifespan.
+(It also seeded an empty `expenses` table until ADR-0007 gave each login its own copy.)
 
 ## Consequences
 
@@ -58,4 +58,5 @@ which also seeds an empty `expenses` table from the sample data.
   needs a migration and nothing else.
 - **The terminal client stays on JSON and memory.** It runs the graph sync, and the Postgres
   checkpointer is async only.
-- **Seed ids are kept.** The seed loads ids 1 to 371, then moves the id sequence past them.
+- **Seed ids were kept.** The shared seed loaded ids 1 to 371. Since ADR-0007, each login's copy
+  gets new ids.

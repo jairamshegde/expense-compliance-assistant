@@ -15,6 +15,8 @@ CHUNK_CONTEXTS = ("llm", "heading", "none")
 RETRIEVAL_METHODS = ("vector", "hybrid", "bm25")
 # How the policy agent selects context. Stuffing is the baseline that retrieval must beat (M1.5).
 POLICY_CONTEXTS = ("stuffing", "retrieval")
+# The employees the presenter account can act as; it starts as the first.
+PRESENTER_EMPLOYEES = ("E1002", "E1003")
 # How long a login lasts, per tier.
 TOKEN_LIFETIME: dict[str, timedelta] = {"demo": timedelta(hours=1), "presenter": timedelta(hours=8)}
 _TRUE = {"true", "1", "yes", "on"}
