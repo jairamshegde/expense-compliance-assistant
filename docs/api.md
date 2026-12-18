@@ -90,7 +90,8 @@ curl -N -b cookies.txt -X POST localhost:8000/api/v1/resume -H 'content-type: ap
 ```
 
 Use `"decision": "reject"` and an optional `"reason"` to keep the expense. The server returns 409
-for a new message while an approval waits, and for a resume with nothing to approve.
+for a new message while an approval waits, for a resume with nothing to approve, and for a
+message or resume while the same session still has a reply being written.
 
 ## Conversations
 

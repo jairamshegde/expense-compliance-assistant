@@ -10,7 +10,14 @@ from langchain_core.messages import HumanMessage
 from langgraph.types import Command, StateSnapshot
 
 from expense_compliance.agents.expense.state import ApprovalDecision
-from expense_compliance.api.deps import ContextDep, GraphDep, OwnerDep, ThreadsDep, UsageDep
+from expense_compliance.api.deps import (
+    ContextDep,
+    GraphDep,
+    OwnerDep,
+    RunningDep,
+    ThreadsDep,
+    UsageDep,
+)
 from expense_compliance.auth.dependencies import CurrentUserDep, current_user
 from expense_compliance.auth.models import CurrentUser
 from expense_compliance.conversations.schemas import ChatRequest, RenameRequest, ResumeRequest
@@ -26,6 +33,7 @@ from expense_compliance.conversations.store import Owner, Thread, ThreadStore
 from expense_compliance.core.config import TIER_LIMITS
 from expense_compliance.limits.cap import check_message
 from expense_compliance.limits.checks import ceiling_limit, today, turn_limit
+from expense_compliance.limits.running import RunningSessions
 from expense_compliance.limits.store import UsageStore
 from expense_compliance.orchestration.supervisor import App
 
@@ -42,6 +50,7 @@ async def chat(
     owner: OwnerDep,
     user: CurrentUserDep,
     usage: UsageDep,
+    running: RunningDep,
 ) -> StreamingResponse:
     check_message(request.message)
     thread_id = request.thread_id or str(uuid.uuid4())
@@ -51,7 +60,12 @@ async def chat(
         raise HTTPException(409, "Approve or reject the pending deletion first.")
     if hit := await turn_limit(user, usage, today()):
         return limit_response(hit)
-    await threads.touch(owner, thread_id, title_from(request.message))
+    _start(running, user)
+    try:
+        await threads.touch(owner, thread_id, title_from(request.message))
+    except BaseException:
+        running.finish(user.sid)
+        raise
     run_input = {"messages": [HumanMessage(request.message)]}
     return stream_response(
         graph,
@@ -59,7 +73,7 @@ async def chat(
         thread_id,
         context,
         step_limit=TIER_LIMITS[user.tier].step_limit,
-        on_done=_recorder(usage, user, turns=1),
+        on_done=_recorder(usage, user, running, turns=1),
     )
 
 
@@ -72,6 +86,7 @@ async def resume(
     owner: OwnerDep,
     user: CurrentUserDep,
     usage: UsageDep,
+    running: RunningDep,
 ) -> StreamingResponse:
     check_message(request.reason)
     await _owned(threads, owner, request.thread_id)
@@ -79,7 +94,12 @@ async def resume(
         raise HTTPException(409, "Nothing in this conversation is waiting for approval.")
     if hit := await ceiling_limit(user, usage, today()):
         return limit_response(hit)
-    await threads.touch(owner, request.thread_id)
+    _start(running, user)
+    try:
+        await threads.touch(owner, request.thread_id)
+    except BaseException:
+        running.finish(user.sid)
+        raise
     decision = ApprovalDecision(decision=request.decision, reason=request.reason)
     run_input: Command[Any] = Command(resume=decision.model_dump())
     return stream_response(
@@ -88,7 +108,7 @@ async def resume(
         request.thread_id,
         context,
         step_limit=TIER_LIMITS[user.tier].step_limit,
-        on_done=_recorder(usage, user, turns=0),
+        on_done=_recorder(usage, user, running, turns=0),
     )
 
 
@@ -143,13 +163,24 @@ async def thread(
     }
 
 
+def _start(running: RunningSessions, user: CurrentUser) -> None:
+    if not running.start(user.sid):
+        raise HTTPException(409, "Wait for the current reply to finish.")
+
+
 def _recorder(
-    usage: UsageStore, user: CurrentUser, turns: int
+    usage: UsageStore, user: CurrentUser, running: RunningSessions, turns: int
 ) -> Callable[[int, int], Awaitable[None]]:
-    """Records a run's tokens; a chat message also counts as one turn, a resume does not."""
+    """Records a run's tokens and frees the session for its next run.
+
+    A chat message also counts as one turn, a resume does not.
+    """
 
     async def record(input_tokens: int, output_tokens: int) -> None:
-        await usage.record(user.sid, user.user_id, today(), turns, input_tokens, output_tokens)
+        try:
+            await usage.record(user.sid, user.user_id, today(), turns, input_tokens, output_tokens)
+        finally:
+            running.finish(user.sid)
 
     return record
 

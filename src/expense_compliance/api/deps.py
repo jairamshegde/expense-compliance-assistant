@@ -11,6 +11,7 @@ from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.store import Owner, ThreadStore
 from expense_compliance.employees.repository import get_employee
+from expense_compliance.limits.running import RunningSessions
 from expense_compliance.limits.store import UsageStore
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.sandboxes.store import SandboxStore
@@ -59,6 +60,11 @@ def get_usage(request: Request) -> UsageStore:
     return usage
 
 
+def get_running(request: Request) -> RunningSessions:
+    running: RunningSessions = request.app.state.running
+    return running
+
+
 def get_jwt_secret(request: Request) -> str:
     secret: str = request.app.state.jwt_secret
     return secret
@@ -77,5 +83,6 @@ ModelNameDep = Annotated[str | None, Depends(get_model_name)]
 UsersDep = Annotated[UserStore, Depends(get_users)]
 SandboxesDep = Annotated[SandboxStore, Depends(get_sandboxes)]
 UsageDep = Annotated[UsageStore, Depends(get_usage)]
+RunningDep = Annotated[RunningSessions, Depends(get_running)]
 JwtSecretDep = Annotated[str, Depends(get_jwt_secret)]
 LoginAttemptsDep = Annotated[LoginAttempts, Depends(get_login_attempts)]

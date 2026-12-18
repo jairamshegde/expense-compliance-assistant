@@ -26,6 +26,7 @@ from expense_compliance.core.config import ROOT, TIERS, Settings, get_settings
 from expense_compliance.core.observability import setup_tracing
 from expense_compliance.employees.router import router as employees_router
 from expense_compliance.expenses.repository import ExpenseRepository
+from expense_compliance.limits.running import RunningSessions
 from expense_compliance.limits.store import UsageStore
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.sandboxes.router import router as sandboxes_router
@@ -71,6 +72,7 @@ def create_app(
         api.state.jwt_secret = jwt_secret
         api.state.models = {tier: m for tier, (_, m, _) in settings.tier_models.items()}
     api.state.login_attempts = LoginAttempts()
+    api.state.running = RunningSessions()
 
     @api.get("/health")
     async def health() -> dict[str, str]:

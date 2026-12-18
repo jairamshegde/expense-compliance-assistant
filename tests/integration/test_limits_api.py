@@ -203,3 +203,17 @@ def test_demo_login_refused_at_the_daily_ceiling(tmp_path: Path) -> None:
 
     assert (response.status_code, response.json()["detail"]) == (429, DEMO_DAILY)
     assert sandboxes.created == []
+
+
+def test_a_second_run_in_the_same_session_waits(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path, hi(2))
+    running = api.app.state.running  # type: ignore[attr-defined]
+    assert running.start(sid(api))
+
+    busy = api.post("/api/v1/chat", json={"message": "hello"})
+
+    assert busy.status_code == 409
+    assert busy.json()["detail"] == "Wait for the current reply to finish."
+    running.finish(sid(api))
+    assert names(api.post("/api/v1/chat", json={"message": "hello"}))[-1] == "done"
+    assert names(api.post("/api/v1/chat", json={"message": "hello"}))[-1] == "done"
