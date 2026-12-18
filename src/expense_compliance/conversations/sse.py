@@ -5,6 +5,7 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 
+import anyio
 from fastapi.responses import StreamingResponse
 from openinference.instrumentation import using_session
 
@@ -51,10 +52,13 @@ def stream_response(
             yield _sse("done", {})
         finally:
             if on_done is not None:
-                try:
-                    await on_done(counter.input_tokens, counter.output_tokens)
-                except Exception:
-                    logger.exception("Could not record usage on thread %s", thread_id)
+                # Shielded: a client that disconnects cancels the stream, and the usage of a
+                # stopped run must still be saved.
+                with anyio.CancelScope(shield=True):
+                    try:
+                        await on_done(counter.input_tokens, counter.output_tokens)
+                    except Exception:
+                        logger.exception("Could not record usage on thread %s", thread_id)
 
     headers = {"X-Thread-Id": thread_id, "Cache-Control": "no-cache"}
     return StreamingResponse(body(), media_type="text/event-stream", headers=headers)
