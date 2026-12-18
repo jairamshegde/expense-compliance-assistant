@@ -1,0 +1,46 @@
+"""Sandboxes in Postgres: one per login, filled with a copy of the seed expenses."""
+
+import hashlib
+import hmac
+import uuid
+from typing import Any, Protocol
+
+from psycopg_pool import AsyncConnectionPool
+
+from expense_compliance.expenses.postgres import copy_seed
+
+
+def ip_hash(ip: str, key: str) -> str:
+    """A keyed hash of a client IP address, so the raw address is never stored."""
+    return hmac.new(key.encode(), ip.encode(), hashlib.sha256).hexdigest()
+
+
+class SandboxStore(Protocol):
+    async def create(self, user_id: int, ip_hash: str) -> str:
+        """A new sandbox with the seed expenses copied in. Returns its sid."""
+        ...
+
+    async def refill(self, sid: str) -> None:
+        """Delete the sandbox's expenses and copy the seed in again. The sid stays."""
+        ...
+
+
+class PostgresSandboxStore:
+    def __init__(self, pool: AsyncConnectionPool[Any], seed_rows: list[dict[str, Any]]) -> None:
+        self._pool = pool
+        self._seed_rows = seed_rows
+
+    async def create(self, user_id: int, ip_hash: str) -> str:
+        sid = str(uuid.uuid4())
+        async with self._pool.connection() as conn, conn.transaction():
+            await conn.execute(
+                "INSERT INTO sandboxes (sid, user_id, ip_hash) VALUES (%s, %s, %s)",
+                (sid, user_id, ip_hash),
+            )
+            await copy_seed(conn, sid, self._seed_rows)
+        return sid
+
+    async def refill(self, sid: str) -> None:
+        async with self._pool.connection() as conn, conn.transaction():
+            await conn.execute("DELETE FROM expenses WHERE sandbox_id = %s", (sid,))
+            await copy_seed(conn, sid, self._seed_rows)

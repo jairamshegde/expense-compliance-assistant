@@ -4,9 +4,12 @@ Every query is limited to one sandbox: the private copy of the data for one logi
 comes from `migrations/`; `wiring.py` decides when this store is used.
 """
 
+import json
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
+from psycopg import AsyncConnection
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
@@ -49,3 +52,20 @@ class PostgresExpenseRepository:
         with self._pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(query, params)
             return [Expense.model_validate(row) for row in cur.fetchall()]
+
+
+def load_seed_rows(path: Path) -> list[dict[str, Any]]:
+    """The seed expenses, checked against the model, without their ids."""
+    return [
+        Expense.model_validate(row).model_dump(include=set(COLUMNS))
+        for row in json.loads(path.read_text())
+    ]
+
+
+async def copy_seed(
+    conn: AsyncConnection[Any], sandbox_id: str, rows: list[dict[str, Any]]
+) -> None:
+    """Insert the seed rows into a sandbox. Each copy gets new ids."""
+    insert = _INSERT.removesuffix(f" {_RETURNING}")
+    async with conn.cursor() as cur:
+        await cur.executemany(insert, [{**row, "sandbox_id": sandbox_id} for row in rows])
