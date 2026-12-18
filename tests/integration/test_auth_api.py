@@ -1,0 +1,162 @@
+"""Login, logout and the session cookie on every API route."""
+
+import dataclasses
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+
+from expense_compliance.auth.tokens import issue_token
+from tests.integration.fakes_auth import (
+    DEMO_PASSWORD,
+    SECRET,
+    MemoryUserStore,
+    api_client,
+    demo_users,
+    log_in,
+)
+from tests.integration.test_api import DINNER, call
+from tests.integration.test_supervisor import App, ScriptedRouter, plan
+
+WRONG = "Wrong username or password."
+LOG_IN = "Log in to continue."
+
+
+def setup(
+    tmp_path: Path, users: MemoryUserStore | None = None, replies: list[AIMessage] | None = None
+) -> tuple[TestClient, MemoryUserStore]:
+    users = users or demo_users()
+    app = App(tmp_path, ScriptedRouter(plan("expense_agent")), replies or [])
+    return api_client(app.app, app.repo, users, web_dist=tmp_path / "none"), users
+
+
+def login(api: TestClient, password: str = DEMO_PASSWORD, username: str = "demo") -> int:
+    response = api.post("/api/v1/auth/login", json={"username": username, "password": password})
+    return response.status_code
+
+
+def test_login_sets_a_secure_http_only_cookie(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path)
+
+    response = api.post("/api/v1/auth/login", json={"username": "demo", "password": DEMO_PASSWORD})
+
+    assert response.status_code == 200
+    assert response.json() == {"username": "demo", "tier": "demo", "employee_id": "E1001"}
+    cookie = response.headers["set-cookie"]
+    for part in ("session=", "HttpOnly", "Secure", "SameSite=lax", "Max-Age=3600", "Path=/"):
+        assert part in cookie
+
+
+def test_wrong_password_is_401(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path)
+
+    response = api.post("/api/v1/auth/login", json={"username": "demo", "password": "nope"})
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == WRONG
+
+
+def test_unknown_user_gets_the_same_message(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path)
+
+    response = api.post("/api/v1/auth/login", json={"username": "nobody", "password": "nope"})
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == WRONG
+
+
+def test_routes_need_a_login(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path)
+
+    for response in (
+        api.get("/api/v1/me"),
+        api.get("/api/v1/threads"),
+        api.post("/api/v1/chat", json={"message": "hi"}),
+    ):
+        assert response.status_code == 401
+        assert response.json()["detail"] == LOG_IN
+
+
+def test_garbage_cookie_is_401(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path)
+    api.cookies.set("session", "abc")
+
+    assert api.get("/api/v1/me").status_code == 401
+
+
+def test_expired_token_is_401(tmp_path: Path) -> None:
+    api, users = setup(tmp_path)
+    user = users.users[1]
+    api.cookies.set(
+        "session", issue_token(user, "sid-1", SECRET, datetime.now(UTC) - timedelta(hours=2))
+    )
+
+    assert api.get("/api/v1/me").status_code == 401
+
+
+def test_stale_version_is_401(tmp_path: Path) -> None:
+    api, users = setup(tmp_path)
+    log_in(api)
+    assert api.get("/api/v1/me").status_code == 200
+
+    users.users[1] = dataclasses.replace(users.users[1], token_version=1)
+
+    assert api.get("/api/v1/me").status_code == 401
+
+
+def test_deleted_user_is_401(tmp_path: Path) -> None:
+    api, users = setup(tmp_path)
+    log_in(api)
+
+    del users.users[1]
+
+    assert api.get("/api/v1/me").status_code == 401
+
+
+def test_failed_login_limit_is_per_ip(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path)
+    for _ in range(10):
+        assert login(api, "wrong") == 401
+
+    blocked = api.post("/api/v1/auth/login", json={"username": "demo", "password": DEMO_PASSWORD})
+
+    assert blocked.status_code == 429
+    assert blocked.json()["detail"] == "Too many failed logins. Try again in 15 minutes."
+    other = TestClient(api.app, base_url="https://testserver", client=("10.0.0.2", 50000))
+    assert login(other) == 200
+
+
+def test_logout_clears_the_cookie(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path)
+    log_in(api)
+
+    assert api.post("/api/v1/auth/logout").status_code == 204
+
+    assert api.get("/api/v1/me").status_code == 401
+
+
+def test_employee_id_in_body_is_ignored(tmp_path: Path) -> None:
+    app = App(
+        tmp_path,
+        ScriptedRouter(plan("expense_agent")),
+        [call("add_expense", DINNER, "c1"), AIMessage("Saved.")],
+    )
+    api = log_in(api_client(app.app, app.repo, web_dist=tmp_path / "none"))
+
+    response = api.post(
+        "/api/v1/chat", json={"message": "Add 72 for dinner", "employee_id": "E1002"}
+    )
+
+    assert response.status_code == 200
+    assert [e.employee_id for e in app.repo.for_employee("E1001")] == ["E1001"]
+    assert app.repo.for_employee("E1002") == []
+
+
+def test_me_shows_username_and_tier(tmp_path: Path) -> None:
+    api, _ = setup(tmp_path)
+    log_in(api)
+
+    me = api.get("/api/v1/me").json()
+
+    assert (me["username"], me["tier"], me["employee_id"]) == ("demo", "demo", "E1001")

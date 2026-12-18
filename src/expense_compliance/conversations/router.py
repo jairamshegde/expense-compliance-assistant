@@ -3,13 +3,14 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command, StateSnapshot
 
 from expense_compliance.agents.expense.state import ApprovalDecision
 from expense_compliance.api.deps import ContextDep, GraphDep, ThreadsDep
+from expense_compliance.auth.dependencies import current_user
 from expense_compliance.conversations.schemas import ChatRequest, RenameRequest, ResumeRequest
 from expense_compliance.conversations.service import (
     checkpointer,
@@ -22,7 +23,8 @@ from expense_compliance.conversations.service import (
 from expense_compliance.conversations.sse import stream_response
 from expense_compliance.orchestration.supervisor import App
 
-router = APIRouter(tags=["conversations"])
+# Every route needs a login, including those that never build the agent context.
+router = APIRouter(tags=["conversations"], dependencies=[Depends(current_user)])
 
 
 @router.post("/chat")

@@ -9,15 +9,15 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from langchain_core.messages import AIMessage
 
-from expense_compliance.api.main import create_app
 from expense_compliance.conversations.sse import ERROR_MESSAGE
 from expense_compliance.conversations.store import MemoryThreadStore
+from tests.integration.fakes_auth import api_client, log_in
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 
 
 def client(tmp_path: Path, router: ScriptedRouter, replies: list[AIMessage]) -> TestClient:
     app = App(tmp_path, router, replies)
-    return TestClient(create_app(app.app, app.context))
+    return log_in(api_client(app.app, app.repo))
 
 
 def events(response: Response) -> list[tuple[str, dict[str, Any]]]:
@@ -60,7 +60,7 @@ def test_health_stays_at_the_root(tmp_path: Path) -> None:
 
 def test_old_root_paths_are_gone(tmp_path: Path) -> None:
     app = App(tmp_path, ScriptedRouter(), [])
-    api = TestClient(create_app(app.app, app.context, web_dist=tmp_path / "no-dist"))
+    api = log_in(api_client(app.app, app.repo, web_dist=tmp_path / "no-dist"))
 
     assert api.post("/chat", json={"message": "hi"}).status_code == 404
     assert api.get("/threads").status_code == 404
@@ -170,7 +170,7 @@ def test_direct_reply_comes_as_one_token(tmp_path: Path) -> None:
 def chats(tmp_path: Path, *replies: str, model: str | None = "gpt-test") -> TestClient:
     routes = [plan(reply=r) for r in replies]
     app = App(tmp_path, ScriptedRouter(*routes), [])
-    return TestClient(create_app(app.app, app.context, model=model, web_dist=tmp_path / "none"))
+    return log_in(api_client(app.app, app.repo, model=model, web_dist=tmp_path / "none"))
 
 
 def start(api: TestClient, message: str) -> str:
@@ -226,7 +226,7 @@ def test_delete_removes_the_conversation_only(tmp_path: Path) -> None:
         ScriptedRouter(plan("expense_agent")),
         [call("add_expense", DINNER, "c1"), AIMessage("Saved.")],
     )
-    api = TestClient(create_app(app.app, app.context, web_dist=tmp_path / "none"))
+    api = log_in(api_client(app.app, app.repo, web_dist=tmp_path / "none"))
     thread_id = start(api, "Add 72 for dinner")
 
     assert api.delete(f"/api/v1/threads/{thread_id}").status_code == 204
@@ -242,7 +242,7 @@ def test_delete_removes_a_listed_thread_that_has_no_messages(tmp_path: Path) -> 
     threads = MemoryThreadStore()
     asyncio.run(threads.touch("t-empty", "hello"))
     app = App(tmp_path, ScriptedRouter(), [])
-    api = TestClient(create_app(app.app, app.context, web_dist=tmp_path / "none", threads=threads))
+    api = log_in(api_client(app.app, app.repo, web_dist=tmp_path / "none", threads=threads))
 
     assert api.delete("/api/v1/threads/t-empty").status_code == 204
 
@@ -253,6 +253,8 @@ def test_me_shows_the_employee_and_model(tmp_path: Path) -> None:
     me = chats(tmp_path).get("/api/v1/me").json()
 
     assert me == {
+        "username": "demo",
+        "tier": "demo",
         "employee_id": "E1001",
         "name": "Priya Sharma",
         "title": "Account Executive",
@@ -265,7 +267,7 @@ def test_built_web_client_is_served_at_the_root(tmp_path: Path) -> None:
     dist.mkdir()
     (dist / "index.html").write_text("<html>chat</html>")
     app = App(tmp_path, ScriptedRouter(), [])
-    api = TestClient(create_app(app.app, app.context, web_dist=dist))
+    api = log_in(api_client(app.app, app.repo, web_dist=dist))
 
     assert api.get("/").text == "<html>chat</html>"
     assert api.get("/health").json() == {"status": "ok"}

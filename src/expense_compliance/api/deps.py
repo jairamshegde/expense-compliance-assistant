@@ -6,9 +6,11 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.auth.dependencies import CurrentUserDep
 from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.store import ThreadStore
+from expense_compliance.employees.repository import get_employee
 from expense_compliance.orchestration.supervisor import App
 
 
@@ -17,9 +19,9 @@ def get_graph(request: Request) -> App:
     return graph
 
 
-def get_context(request: Request) -> AgentContext:
-    context: AgentContext = request.app.state.context
-    return context
+def get_context(request: Request, user: CurrentUserDep) -> AgentContext:
+    """Who the agent acts for: the employee in the verified token, never the request body."""
+    return AgentContext(employee=get_employee(user.employee_id), repo=request.app.state.repo)
 
 
 def get_threads(request: Request) -> ThreadStore:
