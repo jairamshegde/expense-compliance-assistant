@@ -20,12 +20,14 @@ type Props = {
   state: ChatState
   showSteps: boolean
   firstName: string
+  /** Chat messages left in this session; null when there is no limit. */
+  turnsLeft: number | null
   onSend: (text: string) => void
   onStop: () => void
   onDecide: (decision: 'approve' | 'reject', reason?: string) => void
 }
 
-export function ChatView({ state, showSteps, firstName, onSend, onStop, onDecide }: Props) {
+export function ChatView({ state, showSteps, firstName, turnsLeft, onSend, onStop, onDecide }: Props) {
   const [input, setInput] = useState('')
   const waitingForApproval = pendingApproval(state) !== null
   const lastIndex = state.entries.length - 1
@@ -38,14 +40,21 @@ export function ChatView({ state, showSteps, firstName, onSend, onStop, onDecide
   }
 
   const composer = (
-    <Composer
-      value={input}
-      onChange={setInput}
-      streaming={state.streaming}
-      blocked={waitingForApproval}
-      onSubmit={() => send(input)}
-      onStop={onStop}
-    />
+    <>
+      <Composer
+        value={input}
+        onChange={setInput}
+        streaming={state.streaming}
+        blocked={waitingForApproval}
+        onSubmit={() => send(input)}
+        onStop={onStop}
+      />
+      {turnsLeft !== null && (
+        <p className="text-muted-foreground mt-2 text-center text-xs">
+          {turnsLeft === 1 ? '1 message left' : `${turnsLeft} messages left`} in this demo session
+        </p>
+      )}
+    </>
   )
 
   if (state.entries.length === 0) {

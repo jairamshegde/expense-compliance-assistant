@@ -23,7 +23,14 @@ export default function App() {
   const refreshThreads = useCallback(() => {
     listThreads().then(setThreads).catch(() => setThreads([]))
   }, [])
-  const chat = useChat(refreshThreads)
+  // After each run: the new or renamed thread, and the messages left.
+  const refreshAfterRun = useCallback(() => {
+    refreshThreads()
+    getProfile()
+      .then((p) => p && setProfile(p))
+      .catch(() => {})
+  }, [refreshThreads])
+  const chat = useChat(refreshAfterRun)
   const { newChat } = chat
 
   const loadSession = useCallback(() => {
@@ -95,6 +102,7 @@ export default function App() {
           onStop={chat.stop}
           onDecide={chat.decide}
           firstName={profile.name.split(' ')[0]}
+          turnsLeft={profile.turns_left}
         />
       </SidebarInset>
       <SettingsDialog

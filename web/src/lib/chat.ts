@@ -16,6 +16,7 @@ export type Item =
   | { type: 'citations'; citations: Citation[] }
   | { type: 'approval'; pending: PendingDeletes; decision?: 'approve' | 'reject' }
   | { type: 'error'; message: string }
+  | { type: 'limit'; message: string }
   | { type: 'stopped' }
 
 export type Entry =
@@ -110,6 +111,8 @@ function applyEvent(items: Item[], event: StreamEvent): Item[] {
       return [...items, { type: 'approval', pending: event.data }]
     case 'error':
       return [...items, { type: 'error', message: event.data.message }]
+    case 'limit':
+      return [...items, { type: 'limit', message: event.data.message }]
     case 'done':
       return items
   }

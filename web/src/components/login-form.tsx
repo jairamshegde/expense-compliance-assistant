@@ -42,6 +42,7 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: () => void }) {
         <div className="max-w-md space-y-3">
           <h1 className="text-2xl font-semibold">Expense assistant</h1>
           <p>Checks employee expenses against company policy before they are submitted.</p>
+          <p className="text-muted-foreground text-sm">The demo gives you 7 messages per session.</p>
         </div>
         <Button asChild variant="outline" className="w-fit">
           <a href={REPOSITORY} target="_blank" rel="noreferrer">

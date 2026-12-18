@@ -70,6 +70,18 @@ describe('chatReducer', () => {
     expect(state.entries[1]).toEqual({ role: 'assistant', items: [{ type: 'stopped' }, { type: 'error', message: 'Oops' }] })
   })
 
+  it('shows a hit limit as a notice, not an error', () => {
+    const message = "You've used all 7 messages in this demo session. Log in again to start a new one."
+    const state = run(
+      emptyChat,
+      { type: 'send', text: 'q' },
+      { type: 'event', event: { name: 'limit', data: { which: 'turns', message } } },
+      { type: 'event', event: { name: 'done', data: {} } },
+    )
+
+    expect(state.entries[1]).toEqual({ role: 'assistant', items: [{ type: 'limit', message }] })
+  })
+
   it('loads a saved conversation with its citations and pending approval', () => {
     const thread: Thread = {
       thread_id: 't1',
