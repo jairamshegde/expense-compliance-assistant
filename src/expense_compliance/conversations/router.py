@@ -22,6 +22,7 @@ from expense_compliance.conversations.service import (
 from expense_compliance.conversations.sse import stream_response
 from expense_compliance.conversations.store import Owner, Thread, ThreadStore
 from expense_compliance.core.config import TIER_LIMITS
+from expense_compliance.limits.cap import check_message
 from expense_compliance.orchestration.supervisor import App
 
 # Every route needs a login, including those that never build the agent context.
@@ -37,6 +38,7 @@ async def chat(
     owner: OwnerDep,
     user: CurrentUserDep,
 ) -> StreamingResponse:
+    check_message(request.message)
     thread_id = request.thread_id or str(uuid.uuid4())
     if request.thread_id:
         await _owned(threads, owner, thread_id)
@@ -58,6 +60,7 @@ async def resume(
     owner: OwnerDep,
     user: CurrentUserDep,
 ) -> StreamingResponse:
+    check_message(request.reason)
     await _owned(threads, owner, request.thread_id)
     if not await is_pending(graph, request.thread_id):
         raise HTTPException(409, "Nothing in this conversation is waiting for approval.")

@@ -283,3 +283,19 @@ def test_built_web_client_is_served_at_the_root(tmp_path: Path) -> None:
 
     assert api.get("/").text == "<html>chat</html>"
     assert api.get("/health").json() == {"status": "ok"}
+
+
+def test_long_message_is_refused_before_the_model(tmp_path: Path) -> None:
+    router = ScriptedRouter(plan(reply="Hi."))
+    api = client(tmp_path, router, [])
+    long = " a" * 201
+
+    chat = api.post("/api/v1/chat", json={"message": long})
+    resume = api.post(
+        "/api/v1/resume", json={"thread_id": "t-any", "decision": "reject", "reason": long}
+    )
+
+    assert (chat.status_code, chat.json()["detail"]) == (422, "Keep your message under 200 tokens.")
+    assert resume.status_code == 422
+    assert router.prompts == []
+    assert api.get("/api/v1/threads").json() == []
