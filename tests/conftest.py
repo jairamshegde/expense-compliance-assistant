@@ -34,6 +34,6 @@ def db_url(migrated_db_url: str) -> Iterator[str]:
                 "select table_name from information_schema.tables where table_schema = 'public'"
             )
         }
-        tables = ["expenses", "threads", *(t for t in CHECKPOINT_TABLES if t in present)]
+        tables = ["expenses", "threads", "users", *(t for t in CHECKPOINT_TABLES if t in present)]
         conn.execute(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY")
     yield migrated_db_url
