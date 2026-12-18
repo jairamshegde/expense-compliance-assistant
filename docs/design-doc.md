@@ -197,3 +197,9 @@ employee's expenses.
 | 2026-12-17 | Logout clears the cookie only; a password change ends sessions | The demo account is shared, so ending all its sessions on logout would log out every visitor |
 | 2026-12-17 | 10 failed logins per IP address in 15 minutes, counted in memory | Stops password guessing; one process, so a restart clearing the count is accepted |
 | 2026-12-17 | The login screen has a short intro and a "Try the demo" button, not a separate landing page | Visitors need to know what the app does and the demo login; a landing page adds a screen to maintain |
+| 2026-12-18 | Each login gets a sandbox: a copy of the seed expenses with new ids | Visitors cannot see or break each other's data, and every visitor starts from the same sample |
+| 2026-12-18 | Reset refills the sandbox under the same session id | The turn limit counts per session, so a reset cannot be used to get more turns |
+| 2026-12-18 | Another owner's conversation returns 404, not 403 | A 403 would confirm that the id exists |
+| 2026-12-18 | The client IP is stored as an HMAC keyed with `JWT_SECRET` | Per-IP login counts need a stable value; raw addresses are personal data and never stored |
+| 2026-12-18 | Migrations 0003 and 0004 delete expenses, threads and checkpoints from before owners | Those rows belong to no one, and nothing is deployed yet |
+| 2026-12-18 | `demo` acts as Priya Sharma; `presenter` switches between Daniel Okafor and Mei Lin | The demo never shares an employee with the presenter, and the switch shows isolation by employee |

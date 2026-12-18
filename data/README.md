@@ -9,11 +9,15 @@ Sample data for Plyvant. Eval datasets live in `evals/datasets/`.
 | `seed/team_expenses.json` | 371 expenses for all employees, 1 August to 16 November 2026. |
 | `seed/expenses_e1001.json` | The 76 expenses in `team_expenses.json` that belong to E1001. |
 
-## Default employee
+## Who the assistant acts for
 
-Until login exists, the assistant acts for **E1001, Priya Sharma**, Account Executive in Sales,
-based in Chicago (a Tier 2 city). Her manager is E1004. `CURRENT_EMPLOYEE_ID` is required, and `.env.example`
-sets it to E1001.
+| Client | Employee |
+|---|---|
+| Web, `demo` login | **E1001, Priya Sharma**, Account Executive in Sales, Chicago (a Tier 2 city). Her manager is E1004. |
+| Web, `presenter` login | **E1002, Daniel Okafor**, Account Executive, New York. Can switch to **E1003, Mei Lin**, Sales Engineer, San Francisco. |
+| Terminal client | `CURRENT_EMPLOYEE_ID`, required; `.env.example` sets it to E1001. |
+
+Each web login works on its own copy of `team_expenses.json`.
 
 ## Expense record
 
