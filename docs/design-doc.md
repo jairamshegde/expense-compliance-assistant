@@ -191,3 +191,9 @@ employee's expenses.
 | 2026-12-13 | Answer correctness is judged by one Decisions API predicate, checked against hand labels first | Yes/no probability, no free text to parse; code still owns the pass/fail gates |
 | 2026-12-13 | M6 agentic retrieval is on hold until the corpus outgrows the whole-policy prompt | The policy agent doesn't search; a second document or the ADR-0003 cost crossover restarts it |
 | 2026-12-13 | Escalation to Finance (M9.3) uses `covered: false` and rejected citations | Signals the whole-policy workflow produces; a relevance threshold only exists with retrieval |
+| 2026-12-17 | Login sets a signed JWT in an HttpOnly, Secure, SameSite=Lax cookie | No token in JavaScript storage; no database read per request. See ADR-0007 |
+| 2026-12-17 | The web API requires Postgres; the terminal client and evals keep JSON | A no-database API mode would need every new store written twice |
+| 2026-12-17 | Passwords use argon2, not bcrypt | bcrypt reads only the first 72 bytes of a password |
+| 2026-12-17 | Logout clears the cookie only; a password change ends sessions | The demo account is shared, so ending all its sessions on logout would log out every visitor |
+| 2026-12-17 | 10 failed logins per IP address in 15 minutes, counted in memory | Stops password guessing; one process, so a restart clearing the count is accepted |
+| 2026-12-17 | The login screen has a short intro and a "Try the demo" button, not a separate landing page | Visitors need to know what the app does and the demo login; a landing page adds a screen to maintain |
