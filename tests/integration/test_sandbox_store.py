@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
@@ -98,3 +99,24 @@ def test_refill_restores_the_seed_and_keeps_the_sid(db_url: str) -> None:
     assert count(db_url, other) == 371
     with psycopg.connect(db_url) as conn:
         assert conn.execute("SELECT 1 FROM sandboxes WHERE sid = %s", [mine]).fetchone()
+
+
+def test_logins_today_counts_one_network(db_url: str) -> None:
+    uid = user_id(db_url)  # Its sandbox has hash "test".
+    today = datetime.now(UTC).date()
+
+    async def body(store: PostgresSandboxStore) -> None:
+        for _ in range(3):
+            await store.create(uid, "h")
+        await store.create(uid, "g")
+        old = await store.create(uid, "h")
+        with psycopg.connect(db_url, autocommit=True) as conn:
+            conn.execute(
+                "UPDATE sandboxes SET created_at = now() - interval '1 day' WHERE sid = %s", (old,)
+            )
+
+        assert await store.logins_today(uid, "h", today) == 3
+        assert await store.logins_today(uid, "g", today) == 1
+        assert await store.logins_today(uid, "h", today - timedelta(days=1)) == 1
+
+    run(db_url, body)

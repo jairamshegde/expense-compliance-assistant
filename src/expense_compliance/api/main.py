@@ -26,6 +26,7 @@ from expense_compliance.core.config import ROOT, TIERS, Settings, get_settings
 from expense_compliance.core.observability import setup_tracing
 from expense_compliance.employees.router import router as employees_router
 from expense_compliance.expenses.repository import ExpenseRepository
+from expense_compliance.limits.store import UsageStore
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.sandboxes.router import router as sandboxes_router
 from expense_compliance.sandboxes.store import SandboxStore
@@ -43,6 +44,7 @@ def create_app(
     repo: ExpenseRepository | None = None,
     users: UserStore | None = None,
     sandboxes: SandboxStore | None = None,
+    usage: UsageStore | None = None,
     jwt_secret: str | None = None,
     model: str | None = None,
     web_dist: Path = WEB_DIST,
@@ -50,13 +52,14 @@ def create_app(
 ) -> FastAPI:
     """The web app. Tests pass a graph and its stores and secret; otherwise built from settings."""
     if graph is not None:
-        if repo is None or users is None or sandboxes is None or jwt_secret is None:
-            raise ValueError("Pass repo, users, sandboxes and jwt_secret with graph.")
+        if None in (repo, users, sandboxes, usage, jwt_secret):
+            raise ValueError("Pass repo, users, sandboxes, usage and jwt_secret with graph.")
         api = FastAPI(title="Plyvant expense assistant")
         api.state.graphs = {tier: graph for tier in TIERS}  # One graph serves both in tests.
         api.state.expenses_for = lambda sid: repo  # One store for every session in tests.
         api.state.users = users
         api.state.sandboxes = sandboxes
+        api.state.usage = usage
         api.state.jwt_secret = jwt_secret
         api.state.threads = threads or MemoryThreadStore()
         api.state.models = dict.fromkeys(TIERS, model)
@@ -100,6 +103,7 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
             api.state.expenses_for = storage.expenses_for
             api.state.users = storage.users
             api.state.sandboxes = storage.sandboxes
+            api.state.usage = storage.usage
             api.state.threads = storage.threads
             yield
         finally:

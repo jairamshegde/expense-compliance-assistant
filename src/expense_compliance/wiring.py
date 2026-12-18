@@ -26,6 +26,7 @@ from expense_compliance.core.llm import make_chat_model
 from expense_compliance.employees.repository import get_employee
 from expense_compliance.expenses.postgres import PostgresExpenseRepository, load_seed_rows
 from expense_compliance.expenses.repository import ExpenseRepository
+from expense_compliance.limits.store import PostgresUsageStore, UsageStore
 from expense_compliance.orchestration.router import make_router
 from expense_compliance.orchestration.supervisor import App, build_app
 from expense_compliance.sandboxes.store import PostgresSandboxStore, SandboxStore
@@ -45,13 +46,14 @@ def seed_if_missing(path: Path, seed: Path = SEED_FILE) -> bool:
 
 @dataclass
 class Storage:
-    """Where the web API keeps users, sandboxes, expenses, conversations and thread titles."""
+    """Where the web API keeps users, sandboxes, expenses, conversations, titles and usage."""
 
     checkpointer: BaseCheckpointSaver[Any]
     expenses_for: Callable[[str], ExpenseRepository]  # A sandbox id gives its expenses.
     threads: ThreadStore
     users: UserStore
     sandboxes: SandboxStore
+    usage: UsageStore
     description: str
     database: Database
 
@@ -83,6 +85,7 @@ def make_storage(settings: Settings) -> Storage:
         threads=PostgresThreadStore(db.apool),
         users=PostgresUserStore(db.apool),
         sandboxes=PostgresSandboxStore(db.apool, load_seed_rows(SEED_FILE)),
+        usage=PostgresUsageStore(db.apool),
         description=_describe_postgres(settings.database_url),
         database=db,
     )
@@ -91,7 +94,7 @@ def make_storage(settings: Settings) -> Storage:
 def check_tables(pool: ConnectionPool) -> None:
     """Raises UndefinedTable when the newest migration's table is missing."""
     with pool.connection() as conn:
-        conn.execute("SELECT 1 FROM sandboxes LIMIT 0")
+        conn.execute("SELECT 1 FROM usage LIMIT 0")
 
 
 def require_jwt_secret(settings: Settings) -> str:

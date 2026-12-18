@@ -3,8 +3,10 @@
 import hashlib
 import hmac
 import uuid
+from datetime import date
 from typing import Any, Protocol
 
+from psycopg.rows import tuple_row
 from psycopg_pool import AsyncConnectionPool
 
 from expense_compliance.expenses.postgres import copy_seed
@@ -22,6 +24,10 @@ class SandboxStore(Protocol):
 
     async def refill(self, sid: str) -> None:
         """Delete the sandbox's expenses and copy the seed in again. The sid stays."""
+        ...
+
+    async def logins_today(self, user_id: int, ip_hash: str, day: date) -> int:
+        """Sandboxes this account created from this network on that UTC day."""
         ...
 
 
@@ -44,3 +50,14 @@ class PostgresSandboxStore:
         async with self._pool.connection() as conn, conn.transaction():
             await conn.execute("DELETE FROM expenses WHERE sandbox_id = %s", (sid,))
             await copy_seed(conn, sid, self._seed_rows)
+
+    async def logins_today(self, user_id: int, ip_hash: str, day: date) -> int:
+        async with self._pool.connection() as conn:
+            # Rows by position, whatever row factory the pool uses.
+            cur = await conn.cursor(row_factory=tuple_row).execute(
+                "SELECT count(*) FROM sandboxes WHERE user_id = %s AND ip_hash = %s "
+                "AND (created_at AT TIME ZONE 'UTC')::date = %s",
+                (user_id, ip_hash, day),
+            )
+            row = await cur.fetchone()
+        return int(row[0]) if row else 0
