@@ -27,6 +27,7 @@ from expense_compliance.core.observability import setup_tracing
 from expense_compliance.employees.router import router as employees_router
 from expense_compliance.expenses.repository import ExpenseRepository
 from expense_compliance.orchestration.supervisor import App
+from expense_compliance.sandboxes.router import router as sandboxes_router
 from expense_compliance.sandboxes.store import SandboxStore
 from expense_compliance.wiring import build_graph, make_storage, require_jwt_secret
 
@@ -75,6 +76,7 @@ def create_app(
     api.include_router(auth_router, prefix=API_PREFIX)
     api.include_router(conversations_router, prefix=API_PREFIX)
     api.include_router(employees_router, prefix=API_PREFIX)
+    api.include_router(sandboxes_router, prefix=API_PREFIX)
     if web_dist.is_dir():
         # After the API routes, so they take precedence.
         api.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
