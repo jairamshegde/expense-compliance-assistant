@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut, MoreHorizontal, PanelLeft, Pencil, ReceiptText, Settings, SquarePen, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, LogOut, MoreHorizontal, PanelLeft, Pencil, ReceiptText, Settings, SquarePen, Trash2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +37,8 @@ import { groupByDate } from '@/lib/groups'
 import { initials } from '@/lib/initials'
 import type { Profile, ThreadSummary } from '@/lib/types'
 
+const TIER_LABEL = { demo: 'Demo', presenter: 'Presenter' } as const
+
 type Props = {
   threads: ThreadSummary[]
   activeId: string | null
@@ -46,9 +48,22 @@ type Props = {
   onRename: (threadId: string, title: string) => void
   onDelete: (threadId: string) => void
   onSettings: () => void
+  onSwitchEmployee: (employeeId: string) => void
+  onLogout: () => void
 }
 
-export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRename, onDelete, onSettings }: Props) {
+export function AppSidebar({
+  threads,
+  activeId,
+  profile,
+  onNewChat,
+  onOpen,
+  onRename,
+  onDelete,
+  onSettings,
+  onSwitchEmployee,
+  onLogout,
+}: Props) {
   const [editing, setEditing] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<ThreadSummary | null>(null)
   const { state, isMobile } = useSidebar()
@@ -138,7 +153,7 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{profile?.name}</span>
-                    <span className="text-muted-foreground truncate text-xs">{profile?.title}</span>
+                    <span className="text-muted-foreground truncate text-xs">{profile ? TIER_LABEL[profile.tier] : ''}</span>
                   </div>
                   <MoreHorizontal className="ml-auto" />
                 </SidebarMenuButton>
@@ -149,14 +164,21 @@ export function AppSidebar({ threads, activeId, profile, onNewChat, onOpen, onRe
                 sideOffset={menuBeside ? 8 : 4}
                 className="w-56"
               >
+                {profile?.employees
+                  .filter((e) => e.employee_id !== profile.employee_id)
+                  .map((e) => (
+                    <DropdownMenuItem key={e.employee_id} onSelect={() => onSwitchEmployee(e.employee_id)}>
+                      <ArrowLeftRight />
+                      Switch to {e.name}
+                    </DropdownMenuItem>
+                  ))}
                 <DropdownMenuItem onSelect={onSettings}>
                   <Settings />
                   Settings
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled>
+                <DropdownMenuItem onSelect={onLogout}>
                   <LogOut />
                   Log out
-                  <span className="text-muted-foreground ml-auto text-xs">Coming with sign-in</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
