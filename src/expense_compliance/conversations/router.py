@@ -1,6 +1,7 @@
 """Conversation routes: send a message, answer an approval, and manage threads."""
 
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -9,8 +10,9 @@ from langchain_core.messages import HumanMessage
 from langgraph.types import Command, StateSnapshot
 
 from expense_compliance.agents.expense.state import ApprovalDecision
-from expense_compliance.api.deps import ContextDep, GraphDep, OwnerDep, ThreadsDep
+from expense_compliance.api.deps import ContextDep, GraphDep, OwnerDep, ThreadsDep, UsageDep
 from expense_compliance.auth.dependencies import CurrentUserDep, current_user
+from expense_compliance.auth.models import CurrentUser
 from expense_compliance.conversations.schemas import ChatRequest, RenameRequest, ResumeRequest
 from expense_compliance.conversations.service import (
     checkpointer,
@@ -19,10 +21,12 @@ from expense_compliance.conversations.service import (
     title_from,
     transcript,
 )
-from expense_compliance.conversations.sse import stream_response
+from expense_compliance.conversations.sse import limit_response, stream_response
 from expense_compliance.conversations.store import Owner, Thread, ThreadStore
 from expense_compliance.core.config import TIER_LIMITS
 from expense_compliance.limits.cap import check_message
+from expense_compliance.limits.checks import ceiling_limit, today, turn_limit
+from expense_compliance.limits.store import UsageStore
 from expense_compliance.orchestration.supervisor import App
 
 # Every route needs a login, including those that never build the agent context.
@@ -37,6 +41,7 @@ async def chat(
     threads: ThreadsDep,
     owner: OwnerDep,
     user: CurrentUserDep,
+    usage: UsageDep,
 ) -> StreamingResponse:
     check_message(request.message)
     thread_id = request.thread_id or str(uuid.uuid4())
@@ -44,10 +49,17 @@ async def chat(
         await _owned(threads, owner, thread_id)
     if request.thread_id and await is_pending(graph, thread_id):
         raise HTTPException(409, "Approve or reject the pending deletion first.")
+    if hit := await turn_limit(user, usage, today()):
+        return limit_response(hit)
     await threads.touch(owner, thread_id, title_from(request.message))
     run_input = {"messages": [HumanMessage(request.message)]}
     return stream_response(
-        graph, run_input, thread_id, context, step_limit=TIER_LIMITS[user.tier].step_limit
+        graph,
+        run_input,
+        thread_id,
+        context,
+        step_limit=TIER_LIMITS[user.tier].step_limit,
+        on_done=_recorder(usage, user, turns=1),
     )
 
 
@@ -59,16 +71,24 @@ async def resume(
     threads: ThreadsDep,
     owner: OwnerDep,
     user: CurrentUserDep,
+    usage: UsageDep,
 ) -> StreamingResponse:
     check_message(request.reason)
     await _owned(threads, owner, request.thread_id)
     if not await is_pending(graph, request.thread_id):
         raise HTTPException(409, "Nothing in this conversation is waiting for approval.")
+    if hit := await ceiling_limit(user, usage, today()):
+        return limit_response(hit)
     await threads.touch(owner, request.thread_id)
     decision = ApprovalDecision(decision=request.decision, reason=request.reason)
     run_input: Command[Any] = Command(resume=decision.model_dump())
     return stream_response(
-        graph, run_input, request.thread_id, context, step_limit=TIER_LIMITS[user.tier].step_limit
+        graph,
+        run_input,
+        request.thread_id,
+        context,
+        step_limit=TIER_LIMITS[user.tier].step_limit,
+        on_done=_recorder(usage, user, turns=0),
     )
 
 
@@ -121,6 +141,17 @@ async def thread(
         "citations": state.values.get("citations", []),
         "interrupt": state.interrupts[0].value if state.interrupts else None,
     }
+
+
+def _recorder(
+    usage: UsageStore, user: CurrentUser, turns: int
+) -> Callable[[int, int], Awaitable[None]]:
+    """Records a run's tokens; a chat message also counts as one turn, a resume does not."""
+
+    async def record(input_tokens: int, output_tokens: int) -> None:
+        await usage.record(user.sid, user.user_id, today(), turns, input_tokens, output_tokens)
+
+    return record
 
 
 async def _owned(threads: ThreadStore, owner: Owner, thread_id: str) -> Thread:
