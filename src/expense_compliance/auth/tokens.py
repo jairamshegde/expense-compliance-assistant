@@ -16,11 +16,14 @@ class InvalidToken(Exception):
     """The token is malformed, tampered with, expired or missing a claim."""
 
 
-def issue_token(user: User, sid: str, secret: str, now: datetime) -> str:
+def issue_token(
+    user: User, sid: str, secret: str, now: datetime, employee_id: str | None = None
+) -> str:
+    """A token for the user's session. `employee_id` replaces the account's own employee."""
     claims = {
         "sub": str(user.id),
         "tier": user.tier,
-        "employee_id": user.employee_id,
+        "employee_id": employee_id or user.employee_id,
         "sid": sid,
         "ver": user.token_version,
         "iat": now,

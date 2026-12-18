@@ -270,6 +270,7 @@ def test_me_shows_the_employee_and_model(tmp_path: Path) -> None:
         "name": "Priya Sharma",
         "title": "Account Executive",
         "model": "gpt-test",
+        "employees": [],
     }
 
 

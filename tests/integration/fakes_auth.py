@@ -13,8 +13,10 @@ from expense_compliance.orchestration.supervisor import App as Graph
 
 SECRET = "s" * 32
 DEMO_PASSWORD = "demo-password"
+PRESENTER_PASSWORD = "presenter-password"
 # Hashing is slow on purpose; hash once for every test.
 _DEMO_HASH = hash_password(DEMO_PASSWORD)
+_PRESENTER_HASH = hash_password(PRESENTER_PASSWORD)
 
 
 class MemoryUserStore:
@@ -45,6 +47,14 @@ class MemorySandboxStore:
 
 def demo_users() -> MemoryUserStore:
     return MemoryUserStore(User(1, "demo", _DEMO_HASH, "demo", "E1001", 0))
+
+
+def both_users() -> MemoryUserStore:
+    """The demo account and the presenter, who starts as E1002."""
+    return MemoryUserStore(
+        User(1, "demo", _DEMO_HASH, "demo", "E1001", 0),
+        User(2, "presenter", _PRESENTER_HASH, "presenter", "E1002", 0),
+    )
 
 
 def api_client(

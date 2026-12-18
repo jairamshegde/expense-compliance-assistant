@@ -85,3 +85,9 @@ def test_read_token_rejects_missing_claim() -> None:
 
     with pytest.raises(InvalidToken):
         read_token(token, SECRET)
+
+
+def test_token_can_name_another_employee() -> None:
+    token = issue_token(USER, "sid-1", SECRET, datetime.now(UTC), employee_id="E1003")
+
+    assert read_token(token, SECRET)["employee_id"] == "E1003"

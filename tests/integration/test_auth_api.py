@@ -10,10 +10,12 @@ from langchain_core.messages import AIMessage
 from expense_compliance.auth.tokens import issue_token, read_token
 from tests.integration.fakes_auth import (
     DEMO_PASSWORD,
+    PRESENTER_PASSWORD,
     SECRET,
     MemorySandboxStore,
     MemoryUserStore,
     api_client,
+    both_users,
     demo_users,
     log_in,
 )
@@ -175,3 +177,69 @@ def test_login_creates_a_sandbox(tmp_path: Path) -> None:
     ip_hash = sandboxes.created[0][1]
     assert len(ip_hash) == 64 and "testclient" not in ip_hash
     assert first != second
+
+
+# Presenter employee switch
+
+
+def two_accounts(tmp_path: Path) -> tuple[TestClient, MemorySandboxStore]:
+    app = App(tmp_path, ScriptedRouter(plan(reply="Hi.")), [])
+    sandboxes = MemorySandboxStore()
+    api = api_client(
+        app.app, app.repo, both_users(), sandboxes=sandboxes, web_dist=tmp_path / "none"
+    )
+    return api, sandboxes
+
+
+def test_demo_cannot_switch_employee(tmp_path: Path) -> None:
+    api, _ = two_accounts(tmp_path)
+    log_in(api)
+
+    response = api.post("/api/v1/auth/employee", json={"employee_id": "E1003"})
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Only the presenter account can switch employees."
+
+
+def test_presenter_cannot_switch_to_another_employee(tmp_path: Path) -> None:
+    api, _ = two_accounts(tmp_path)
+    log_in(api, "presenter", PRESENTER_PASSWORD)
+
+    response = api.post("/api/v1/auth/employee", json={"employee_id": "E1001"})
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Choose one of: E1002, E1003."
+
+
+def test_switch_keeps_the_sandbox_and_scopes_threads(tmp_path: Path) -> None:
+    api, sandboxes = two_accounts(tmp_path)
+    log_in(api, "presenter", PRESENTER_PASSWORD)
+    sid = read_token(api.cookies["session"], SECRET)["sid"]
+    api.post("/api/v1/chat", json={"message": "hello"})
+
+    switched = api.post("/api/v1/auth/employee", json={"employee_id": "E1003"})
+
+    assert switched.status_code == 200
+    assert switched.json()["employee_id"] == "E1003"
+    me = api.get("/api/v1/me").json()
+    assert (me["employee_id"], me["name"]) == ("E1003", "Mei Lin")
+    assert api.get("/api/v1/threads").json() == []
+    assert read_token(api.cookies["session"], SECRET)["sid"] == sid
+    assert len(sandboxes.created) == 1
+
+    api.post("/api/v1/auth/employee", json={"employee_id": "E1002"})
+
+    assert [t["title"] for t in api.get("/api/v1/threads").json()] == ["hello"]
+
+
+def test_me_lists_employees_for_the_presenter_only(tmp_path: Path) -> None:
+    api, _ = two_accounts(tmp_path)
+
+    log_in(api)
+    assert api.get("/api/v1/me").json()["employees"] == []
+
+    log_in(api, "presenter", PRESENTER_PASSWORD)
+    assert api.get("/api/v1/me").json()["employees"] == [
+        {"employee_id": "E1002", "name": "Daniel Okafor"},
+        {"employee_id": "E1003", "name": "Mei Lin"},
+    ]
