@@ -203,3 +203,7 @@ employee's expenses.
 | 2026-12-18 | The client IP is stored as an HMAC keyed with `JWT_SECRET` | Per-IP login counts need a stable value; raw addresses are personal data and never stored |
 | 2026-12-18 | Migrations 0003 and 0004 delete expenses, threads and checkpoints from before owners | Those rows belong to no one, and nothing is deployed yet |
 | 2026-12-18 | `demo` acts as Priya Sharma; `presenter` switches between Daniel Okafor and Mei Lin | The demo never shares an employee with the presenter, and the switch shows isolation by employee |
+| 2026-12-18 | Usage is counted from every model call of a run, with its own callback | LangChain's usage handler skips a response without a model name, which would under-count the daily ceiling |
+| 2026-12-18 | A failed or stopped run still counts as a turn | Otherwise breaking runs on purpose would give free turns |
+| 2026-12-18 | Usage days are UTC dates | One day boundary for every visitor and for the per-IP login count |
+| 2026-12-18 | The presenter's fallback provider ships in its own pull request | It needs a third graph and a live DeepSeek run first; the limits do not depend on it |

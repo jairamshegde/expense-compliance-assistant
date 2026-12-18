@@ -60,8 +60,16 @@ and copies the seed expenses into it with new ids; every expense query is limite
 the same `sid`. The presenter can switch between E1002 and E1003 in the same sandbox, which shows
 that data is separated by employee too.
 
-The next pull request adds the per-tier models, API keys and limits, and a manual fallback
-provider for the presenter.
+**Each tier runs on its own graph, model and API key, with its own limits.** `API_KEY_DEMO` and
+`API_KEY_PRESENTER` belong to separate OpenAI projects, and the API does not start without both;
+there is no fallback to another key. The owner sets a monthly hard limit on the demo project, so
+the demo's worst case is a known amount. Every user message is capped at 200 tokens before any
+model call. A `usage` table counts chat messages and tokens per session and UTC day, recorded
+from every model call of a run, also when the run fails or is stopped. The demo gets 7 messages
+per session and 3 logins per IP address per day; each account has a daily token ceiling. A
+reached limit answers with a `limit` event, not an error.
+
+The next pull request adds a manual fallback provider for the presenter.
 
 ## Consequences
 
