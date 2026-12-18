@@ -15,12 +15,12 @@ from expense_compliance.conversations.schemas import ChatRequest, RenameRequest,
 from expense_compliance.conversations.service import (
     checkpointer,
     find_state,
-    first_message,
     is_pending,
     title_from,
     transcript,
 )
 from expense_compliance.conversations.sse import stream_response
+from expense_compliance.conversations.store import Owner, Thread, ThreadStore
 from expense_compliance.orchestration.supervisor import App
 
 # Every route needs a login, including those that never build the agent context.
@@ -36,6 +36,8 @@ async def chat(
     owner: OwnerDep,
 ) -> StreamingResponse:
     thread_id = request.thread_id or str(uuid.uuid4())
+    if request.thread_id:
+        await _owned(threads, owner, thread_id)
     if request.thread_id and await is_pending(graph, thread_id):
         raise HTTPException(409, "Approve or reject the pending deletion first.")
     await threads.touch(owner, thread_id, title_from(request.message))
@@ -51,6 +53,7 @@ async def resume(
     threads: ThreadsDep,
     owner: OwnerDep,
 ) -> StreamingResponse:
+    await _owned(threads, owner, request.thread_id)
     if not await is_pending(graph, request.thread_id):
         raise HTTPException(409, "Nothing in this conversation is waiting for approval.")
     await threads.touch(owner, request.thread_id)
@@ -75,6 +78,7 @@ async def rename(
     title = " ".join(request.title.split())
     if not title:
         raise HTTPException(422, "The title can't be blank.")
+    await _owned(threads, owner, thread_id)
     await _existing(graph, thread_id)
     await threads.rename(owner, thread_id, title)
     return {"thread_id": thread_id, "title": title}
@@ -86,10 +90,9 @@ async def delete(thread_id: str, graph: GraphDep, threads: ThreadsDep, owner: Ow
 
     A listed thread may have no messages, when its first run never saved one. It can still go.
     """
+    await _owned(threads, owner, thread_id)
     if await find_state(graph, thread_id):
         await checkpointer(graph).adelete_thread(thread_id)
-    elif not await threads.get(owner, thread_id):
-        raise HTTPException(404, "Conversation not found.")
     await threads.delete(owner, thread_id)
     return Response(status_code=204)
 
@@ -99,15 +102,23 @@ async def thread(
     thread_id: str, graph: GraphDep, threads: ThreadsDep, owner: OwnerDep
 ) -> dict[str, Any]:
     """The conversation so far and any pending approval, for a client that reloads."""
+    saved = await _owned(threads, owner, thread_id)
     state = await _existing(graph, thread_id)
-    saved = await threads.get(owner, thread_id)
     return {
         "thread_id": thread_id,
-        "title": saved.title if saved else title_from(first_message(state.values)),
+        "title": saved.title,
         "messages": transcript(state),
         "citations": state.values.get("citations", []),
         "interrupt": state.interrupts[0].value if state.interrupts else None,
     }
+
+
+async def _owned(threads: ThreadStore, owner: Owner, thread_id: str) -> Thread:
+    """The owner's thread. Another owner's thread is 404 too, so its id is not confirmed."""
+    thread = await threads.get(owner, thread_id)
+    if thread is None:
+        raise HTTPException(404, "Conversation not found.")
+    return thread
 
 
 async def _existing(graph: App, thread_id: str) -> StateSnapshot:

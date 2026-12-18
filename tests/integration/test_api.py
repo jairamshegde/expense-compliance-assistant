@@ -126,11 +126,20 @@ def test_delete_pauses_then_resumes_on_approve(tmp_path: Path) -> None:
 
 
 def test_resume_without_a_pending_approval_is_rejected(tmp_path: Path) -> None:
+    api = client(tmp_path, ScriptedRouter(plan(reply="Hi.")), [])
+    thread_id = api.post("/api/v1/chat", json={"message": "hello"}).headers["x-thread-id"]
+
+    response = api.post("/api/v1/resume", json={"thread_id": thread_id, "decision": "approve"})
+
+    assert response.status_code == 409
+
+
+def test_resume_on_an_unknown_thread_is_not_found(tmp_path: Path) -> None:
     api = client(tmp_path, ScriptedRouter(), [])
 
     response = api.post("/api/v1/resume", json={"thread_id": "t-none", "decision": "approve"})
 
-    assert response.status_code == 409
+    assert response.status_code == 404
 
 
 def test_unknown_thread_is_not_found(tmp_path: Path) -> None:
