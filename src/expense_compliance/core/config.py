@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -14,6 +15,8 @@ CHUNK_CONTEXTS = ("llm", "heading", "none")
 RETRIEVAL_METHODS = ("vector", "hybrid", "bm25")
 # How the policy agent selects context. Stuffing is the baseline that retrieval must beat (M1.5).
 POLICY_CONTEXTS = ("stuffing", "retrieval")
+# How long a login lasts, per tier.
+TOKEN_LIFETIME: dict[str, timedelta] = {"demo": timedelta(hours=1), "presenter": timedelta(hours=8)}
 _TRUE = {"true", "1", "yes", "on"}
 _FALSE = {"false", "0", "no", "off"}
 
