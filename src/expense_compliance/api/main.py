@@ -3,10 +3,10 @@
     uvicorn expense_compliance.api.main:create_app --factory
 
 Each feature module brings its own router, mounted under `/api/v1`. `/health` stays at the root
-for hosting health checks. With `DATABASE_URL` set, expenses, conversations and their titles
-live in Postgres and survive a restart; without it, expenses use the JSON file and conversations
-live in memory. Until authentication (roadmap M3.4), every request acts for the configured
-employee. When `web/dist` exists, the built web client is served at `/`.
+for hosting health checks. Users, expenses, conversations and their titles live in Postgres
+(`DATABASE_URL`); the API does not start without it or without `JWT_SECRET`. Every `/api/v1`
+route except login acts for the user in the signed session cookie. When `web/dist` exists, the
+built web client is served at `/`.
 """
 
 import logging
@@ -17,14 +17,17 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.auth.limits import LoginAttempts
+from expense_compliance.auth.router import router as auth_router
+from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.router import router as conversations_router
 from expense_compliance.conversations.store import MemoryThreadStore, ThreadStore
 from expense_compliance.core.config import ROOT, Settings, get_settings
 from expense_compliance.core.observability import setup_tracing
 from expense_compliance.employees.router import router as employees_router
+from expense_compliance.expenses.repository import ExpenseRepository
 from expense_compliance.orchestration.supervisor import App
-from expense_compliance.wiring import build_from_settings, make_storage
+from expense_compliance.wiring import build_graph, make_storage, require_jwt_secret
 
 API_PREFIX = "/api/v1"
 WEB_DIST = ROOT / "web" / "dist"
@@ -35,28 +38,38 @@ logger = logging.getLogger("uvicorn.error")
 
 def create_app(
     graph: App | None = None,
-    context: AgentContext | None = None,
+    repo: ExpenseRepository | None = None,
+    users: UserStore | None = None,
+    jwt_secret: str | None = None,
     model: str | None = None,
     web_dist: Path = WEB_DIST,
     threads: ThreadStore | None = None,
 ) -> FastAPI:
-    """The web app. Tests pass a graph and context; otherwise they are built from settings."""
-    if graph is not None and context is not None:
+    """The web app. Tests pass a graph, repo, users and secret; otherwise built from settings."""
+    if graph is not None:
+        if repo is None or users is None or jwt_secret is None:
+            raise ValueError("Pass repo, users and jwt_secret with graph.")
         api = FastAPI(title="Plyvant expense assistant")
         api.state.graph = graph
-        api.state.context = context
+        api.state.repo = repo
+        api.state.users = users
+        api.state.jwt_secret = jwt_secret
         api.state.threads = threads or MemoryThreadStore()
         api.state.model = model
     else:
         settings = get_settings()
+        jwt_secret = require_jwt_secret(settings)  # Before anything starts.
         setup_tracing(settings)
         api = FastAPI(title="Plyvant expense assistant", lifespan=_lifespan(settings))
+        api.state.jwt_secret = jwt_secret
         api.state.model = settings.model
+    api.state.login_attempts = LoginAttempts()
 
     @api.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    api.include_router(auth_router, prefix=API_PREFIX)
     api.include_router(conversations_router, prefix=API_PREFIX)
     api.include_router(employees_router, prefix=API_PREFIX)
     if web_dist.is_dir():
@@ -78,9 +91,9 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
         logger.info("Storage: %s", storage.description)
         await storage.open()
         try:
-            api.state.graph, api.state.context = build_from_settings(
-                settings, storage.checkpointer, storage.repo
-            )
+            api.state.graph = build_graph(settings, storage.checkpointer)
+            api.state.repo = storage.repo
+            api.state.users = storage.users
             api.state.threads = storage.threads
             yield
         finally:

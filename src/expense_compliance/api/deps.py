@@ -6,7 +6,11 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.auth.dependencies import CurrentUserDep
+from expense_compliance.auth.limits import LoginAttempts
+from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.store import ThreadStore
+from expense_compliance.employees.repository import get_employee
 from expense_compliance.orchestration.supervisor import App
 
 
@@ -15,9 +19,9 @@ def get_graph(request: Request) -> App:
     return graph
 
 
-def get_context(request: Request) -> AgentContext:
-    context: AgentContext = request.app.state.context
-    return context
+def get_context(request: Request, user: CurrentUserDep) -> AgentContext:
+    """Who the agent acts for: the employee in the verified token, never the request body."""
+    return AgentContext(employee=get_employee(user.employee_id), repo=request.app.state.repo)
 
 
 def get_threads(request: Request) -> ThreadStore:
@@ -30,7 +34,25 @@ def get_model_name(request: Request) -> str | None:
     return model
 
 
+def get_users(request: Request) -> UserStore:
+    users: UserStore = request.app.state.users
+    return users
+
+
+def get_jwt_secret(request: Request) -> str:
+    secret: str = request.app.state.jwt_secret
+    return secret
+
+
+def get_login_attempts(request: Request) -> LoginAttempts:
+    attempts: LoginAttempts = request.app.state.login_attempts
+    return attempts
+
+
 GraphDep = Annotated[App, Depends(get_graph)]
 ContextDep = Annotated[AgentContext, Depends(get_context)]
 ThreadsDep = Annotated[ThreadStore, Depends(get_threads)]
 ModelNameDep = Annotated[str | None, Depends(get_model_name)]
+UsersDep = Annotated[UserStore, Depends(get_users)]
+JwtSecretDep = Annotated[str, Depends(get_jwt_secret)]
+LoginAttemptsDep = Annotated[LoginAttempts, Depends(get_login_attempts)]

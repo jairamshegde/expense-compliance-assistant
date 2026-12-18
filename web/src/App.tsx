@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { SquarePen } from 'lucide-react'
 import { AppSidebar } from '@/components/app-sidebar'
+import { LoginForm } from '@/components/login-form'
 import { ChatView } from '@/components/chat/chat-view'
 import { SettingsDialog } from '@/components/settings-dialog'
 import { Button } from '@/components/ui/button'
@@ -8,12 +9,13 @@ import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from '@/com
 import { Switch } from '@/components/ui/switch'
 import { useChat } from '@/hooks/use-chat'
 import { useTheme } from '@/hooks/use-theme'
-import { deleteThread, getProfile, listThreads, renameThread } from '@/lib/api'
+import { deleteThread, getProfile, listThreads, logout, renameThread } from '@/lib/api'
 import type { Profile, ThreadSummary } from '@/lib/types'
 
 export default function App() {
   const [threads, setThreads] = useState<ThreadSummary[]>([])
-  const [profile, setProfile] = useState<Profile | null>(null)
+  // undefined while loading, null when logged out.
+  const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [showSteps, setShowSteps] = useState(false)
   const { theme, setTheme } = useTheme()
@@ -22,11 +24,32 @@ export default function App() {
     listThreads().then(setThreads).catch(() => setThreads([]))
   }, [])
   const chat = useChat(refreshThreads)
+  const { newChat } = chat
 
-  useEffect(() => {
-    refreshThreads()
-    getProfile().then(setProfile).catch(() => setProfile(null))
+  const loadSession = useCallback(() => {
+    getProfile()
+      .then((p) => {
+        setProfile(p)
+        if (p) refreshThreads()
+      })
+      .catch(() => setProfile(null))
   }, [refreshThreads])
+
+  useEffect(loadSession, [loadSession])
+
+  // Any 401 (expired or ended session) returns to the login form.
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setProfile(null)
+      setThreads([])
+      newChat()
+    }
+    window.addEventListener('unauthorized', onUnauthorized)
+    return () => window.removeEventListener('unauthorized', onUnauthorized)
+  }, [newChat])
+
+  if (profile === undefined) return null
+  if (profile === null) return <LoginForm onLoggedIn={loadSession} />
 
   const activeTitle = threads.find((t) => t.thread_id === chat.state.threadId)?.title
 
@@ -60,7 +83,7 @@ export default function App() {
           onSend={chat.send}
           onStop={chat.stop}
           onDecide={chat.decide}
-          firstName={profile?.name.split(' ')[0] ?? ''}
+          firstName={profile.name.split(' ')[0]}
         />
       </SidebarInset>
       <SettingsDialog
@@ -68,7 +91,17 @@ export default function App() {
         onOpenChange={setSettingsOpen}
         theme={theme}
         onThemeChange={setTheme}
-        model={profile?.model ?? null}
+        model={profile.model}
+        username={profile.username}
+        tier={profile.tier}
+        onLogout={() => {
+          setSettingsOpen(false)
+          void logout().finally(() => {
+            setProfile(null)
+            setThreads([])
+            newChat()
+          })
+        }}
       />
     </SidebarProvider>
   )

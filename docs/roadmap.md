@@ -22,8 +22,9 @@ request. A milestone is tagged when all its WPs are merged.
 
 M0, M1 and M2 are complete. M3 is in progress: the API (M3.1) and the web client (M3.2) are done,
 the code is grouped by feature module under a versioned `/api/v1` (ADR-0005), and expenses and
-conversations are kept in Postgres when `DATABASE_URL` is set (M3.3, ADR-0006). Authentication and
-tiers (M3.4) are next.
+conversations are kept in Postgres when `DATABASE_URL` is set (M3.3, ADR-0006). M3.4 is in
+progress: login with a session cookie is done, and the web API now requires Postgres (ADR-0007).
+Sandboxes, then tier limits, are next.
 
 ## Target architecture
 
@@ -445,34 +446,50 @@ streaming replies.
 
 ### M3.4 Authentication and tiers
 
+Three pull requests: login, sandboxes, then tiers and limits. See ADR-0007.
+
+- The web API requires Postgres. The terminal client and the evals keep the JSON store.
 - Migrations add:
   - `users` (username, password_hash, tier, employee_id, token_version)
-  - `sandboxes` (sid, user_id, created_at), and `sandbox_id` on `expenses`
-  - `sid` on `threads`
+  - `sandboxes` (sid, user_id, ip_hash, created_at), and `sandbox_id` on `expenses`
+  - `sid` and `employee_id` on `threads`
   - `usage` (sid, user_id, day, requests, input_tokens, output_tokens)
-- `scripts/seed_users.py`, with passwords from the `DEMO_PASSWORD` and `PRESENTER_PASSWORD`
-  environment variables. `scripts/seed_demo_data.py` copies the seed data into a sandbox.
-- `POST /api/v1/auth/login`, rate-limited per IP address, and `POST /api/v1/auth/logout`.
+- `scripts/seed_users.py` creates the `demo` and `presenter` accounts from the `DEMO_PASSWORD`
+  and `PRESENTER_PASSWORD` environment variables. A changed password ends that account's
+  sessions.
+- `POST /api/v1/auth/login`, limited to 10 failed attempts per IP address in 15 minutes, and
+  `POST /api/v1/auth/logout`, which clears the cookie only.
 - The JWT uses HS256 with the claims `sub`, `tier`, `employee_id`, `sid`, `ver`, `iat`, `exp`. It
   is stored in an HttpOnly, Secure, SameSite=Lax cookie.
 - A `current_user` dependency verifies the signature, the expiry, and that `ver` matches the
   user's `token_version`.
+- Each login gets a sandbox: a private copy of the seed expenses. `POST /api/v1/reset` empties
+  and refills it with the same `sid`; the turn count and usage stay, so a reset gives no extra
+  turns.
+- Thread ownership is checked on `/api/v1/chat`, `/api/v1/resume` and every `/threads` route.
 - Limits are checked before each turn. Usage is recorded from `usage_metadata` after each turn.
-- Thread ownership is checked on `/api/v1/chat` and `/api/v1/resume`. `POST /api/v1/reset` gives the session a fresh
-  sandbox.
-- The presenter tier can switch between two seed employees, to demonstrate data isolation.
-- Web client: login form, reset sandbox, and limit messages.
+- Every user message is capped at 200 tokens, for both tiers, before any LLM call.
+- Each tier has its own API key (`API_KEY_DEMO`, `API_KEY_PRESENTER`), with no fallback to
+  another key. The owner sets a hard spending limit on the demo key's OpenAI project.
+- The presenter tier can switch between two seed employees, to demonstrate data isolation, and
+  can switch new conversations to a fallback provider when one is configured.
+- Web client: a login screen with a short intro and a "Try the demo" button, logout, reset
+  sandbox, limit messages and turns left.
 
-Initial tier values, set in config and adjustable:
+Tier values, set in config and adjustable:
 
 | Setting | demo | presenter |
 |---|---|---|
 | Provider and model | `LLM_PROVIDER_DEMO`, `MODEL_DEMO` | `LLM_PROVIDER_PRESENTER`, `MODEL_PRESENTER` |
+| API key | `API_KEY_DEMO` | `API_KEY_PRESENTER` |
 | Reasoning effort | low | high |
 | Max output tokens per reply | 800 | 4,000 |
-| Requests | 20 per session, 200 per day per account | no request limit |
-| Tokens per day | 200,000 | 2,000,000 (ceiling) |
+| User message | 200 tokens | 200 tokens |
+| Turns per session | 7 | no limit |
+| Logins per IP address per day | 3 | no limit |
+| Tokens per day, whole account | 500,000 | 2,000,000 |
 | Graph step limit | 15 | 40 |
+| Token lifetime | 1 hour | 8 hours |
 
 **Acceptance criteria.** Tests cover:
 

@@ -101,16 +101,18 @@ in a later milestone.
    cd web && npm install && npm run build && cd ..
    ```
 
-3. Start Postgres and create the tables. In `.env`, set
-   `DATABASE_URL=postgresql://expense:expense@localhost:5432/expense`, then:
+3. Start Postgres, create the tables and the two login accounts. In `.env`, set
+   `DATABASE_URL=postgresql://expense:expense@localhost:5432/expense`, `JWT_SECRET`,
+   `DEMO_PASSWORD` and `PRESENTER_PASSWORD` (see `.env.example`), then:
 
    ```bash
    docker compose up -d
    alembic upgrade head
+   python scripts/seed_users.py
    ```
 
-   This step is optional. Without `DATABASE_URL`, the server keeps expenses in
-   `var/expenses.json` and conversations in memory, so a restart clears the conversations.
+   The web server needs Postgres. The terminal client does not: it keeps expenses in
+   `var/expenses.json`.
 
 4. Start the server:
 
@@ -118,7 +120,9 @@ in a later milestone.
    uvicorn expense_compliance.api.main:create_app --factory --port 8000
    ```
 
-5. Open http://localhost:8000.
+5. Open http://localhost:8000 and log in as `demo` or `presenter`. The session cookie is
+   Secure, so use a browser that treats `localhost` as secure (Chrome, Firefox). To show a
+   "Try the demo" button, copy `web/.env.example` to `web/.env.local`, fill it in and rebuild.
 
 | Also available | How |
 | --- | --- |
