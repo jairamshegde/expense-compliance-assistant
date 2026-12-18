@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage
 
 from expense_compliance.auth.tokens import read_token
 from tests.integration.fakes_auth import (
+    DEMO_PASSWORD,
     PRESENTER_PASSWORD,
     SECRET,
     MemorySandboxStore,
@@ -144,3 +145,61 @@ def test_chat_records_a_turn_and_resume_records_only_tokens(tmp_path: Path) -> N
 
     assert names(resumed)[-1] == "done"
     assert usage.rows[(sid(api), DEMO_ID, today())] == [1, 40, 6]  # type: ignore[index]
+
+
+LOGINS = "This network has used today's 3 demo logins. Try again tomorrow."
+
+
+def login_client(tmp_path: Path) -> tuple[TestClient, MemorySandboxStore, MemoryUsageStore]:
+    app = App(tmp_path, ScriptedRouter(), [])
+    sandboxes, usage = MemorySandboxStore(), MemoryUsageStore()
+    api = api_client(
+        app.app,
+        app.repo,
+        users=both_users(),
+        sandboxes=sandboxes,
+        usage=usage,
+        web_dist=tmp_path / "none",
+    )
+    return api, sandboxes, usage
+
+
+def demo_login(api: TestClient) -> int:
+    body = {"username": "demo", "password": DEMO_PASSWORD}
+    return api.post("/api/v1/auth/login", json=body).status_code
+
+
+def test_demo_gets_three_logins_per_network(tmp_path: Path) -> None:
+    api, sandboxes, _ = login_client(tmp_path)
+
+    assert [demo_login(api) for _ in range(3)] == [200, 200, 200]
+    fourth = api.post("/api/v1/auth/login", json={"username": "demo", "password": DEMO_PASSWORD})
+    other = TestClient(api.app, base_url="https://testserver", client=("10.0.0.2", 50000))
+
+    assert (fourth.status_code, fourth.json()["detail"]) == (429, LOGINS)
+    assert demo_login(other) == 200
+    assert len(sandboxes.created) == 4
+    assert demo_login(api) == 429  # A refused login is not a failed one: no lockout message.
+    assert (
+        api.post("/api/v1/auth/login", json={"username": "demo", "password": DEMO_PASSWORD}).json()[
+            "detail"
+        ]
+        == LOGINS
+    )
+
+
+def test_presenter_has_no_login_quota(tmp_path: Path) -> None:
+    api, _, _ = login_client(tmp_path)
+    body = {"username": "presenter", "password": PRESENTER_PASSWORD}
+
+    assert [api.post("/api/v1/auth/login", json=body).status_code for _ in range(4)] == [200] * 4
+
+
+def test_demo_login_refused_at_the_daily_ceiling(tmp_path: Path) -> None:
+    api, sandboxes, usage = login_client(tmp_path)
+    usage.rows[("old-session", DEMO_ID, today())] = [0, 500_000, 0]  # type: ignore[index]
+
+    response = api.post("/api/v1/auth/login", json={"username": "demo", "password": DEMO_PASSWORD})
+
+    assert (response.status_code, response.json()["detail"]) == (429, DEMO_DAILY)
+    assert sandboxes.created == []
