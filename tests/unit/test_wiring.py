@@ -6,14 +6,13 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-from expense_compliance.conversations.store import MemoryThreadStore, PostgresThreadStore
+from expense_compliance.auth.store import PostgresUserStore
+from expense_compliance.conversations.store import PostgresThreadStore
 from expense_compliance.core.config import Settings
 from expense_compliance.expenses.postgres import PostgresExpenseRepository
-from expense_compliance.expenses.repository import JsonExpenseRepository
-from expense_compliance.wiring import Storage, make_storage
+from expense_compliance.wiring import Storage, make_storage, require_jwt_secret
 
 # Nothing listens here, so the test fails if make_storage tries to connect.
 UNREACHABLE_URL = "postgresql://expense:expense@localhost:1/expense"
@@ -32,14 +31,9 @@ def settings(tmp_path: Path) -> Settings:
     )
 
 
-def test_storage_without_a_database_uses_json_and_memory(settings: Settings) -> None:
-    storage = make_storage(settings)
-
-    assert isinstance(storage.repo, JsonExpenseRepository)
-    assert isinstance(storage.checkpointer, InMemorySaver)
-    assert isinstance(storage.threads, MemoryThreadStore)
-    assert storage.database is None
-    assert settings.expenses_file.exists()
+def test_storage_requires_a_database(settings: Settings) -> None:
+    with pytest.raises(RuntimeError, match="Set DATABASE_URL"):
+        make_storage(settings)
 
 
 def test_storage_with_a_database_opens_nothing(settings: Settings) -> None:
@@ -52,15 +46,8 @@ def test_storage_with_a_database_opens_nothing(settings: Settings) -> None:
     assert isinstance(storage.repo, PostgresExpenseRepository)
     assert isinstance(storage.checkpointer, AsyncPostgresSaver)
     assert isinstance(storage.threads, PostgresThreadStore)
-    assert storage.database is not None
+    assert isinstance(storage.users, PostgresUserStore)
     assert not settings.expenses_file.exists()
-
-
-def test_storage_without_a_database_says_where_it_keeps_data(settings: Settings) -> None:
-    storage = make_storage(settings)
-
-    assert str(settings.expenses_file) in storage.description
-    assert "memory" in storage.description
 
 
 def test_storage_with_a_database_names_it_without_the_password(settings: Settings) -> None:
@@ -89,7 +76,20 @@ def test_open_without_migrations_says_to_run_them(
         raise psycopg.errors.UndefinedTable('relation "expenses" does not exist')
 
     monkeypatch.setattr("expense_compliance.wiring.seed_expenses_if_empty", missing_table)
-    storage = dataclasses.replace(make_storage(settings), database=_OpenedDatabase())  # type: ignore[arg-type]
+
+    async def open_storage() -> None:
+        storage = make_storage(dataclasses.replace(settings, database_url=UNREACHABLE_URL))
+        await dataclasses.replace(storage, database=_OpenedDatabase()).open()  # type: ignore[arg-type]
 
     with pytest.raises(RuntimeError, match="alembic upgrade head"):
-        asyncio.run(storage.open())
+        asyncio.run(open_storage())
+
+
+@pytest.mark.parametrize("secret", [None, "x" * 31])
+def test_jwt_secret_is_required(settings: Settings, secret: str | None) -> None:
+    with pytest.raises(RuntimeError, match="Set JWT_SECRET"):
+        require_jwt_secret(dataclasses.replace(settings, jwt_secret=secret))
+
+
+def test_jwt_secret_of_32_characters_is_accepted(settings: Settings) -> None:
+    assert require_jwt_secret(dataclasses.replace(settings, jwt_secret="x" * 32)) == "x" * 32

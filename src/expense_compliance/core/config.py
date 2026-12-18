@@ -39,7 +39,8 @@ class Settings:
     rerank: bool = True
     policy_context: str = "stuffing"
     policy_min_relevance: float | None = None  # Re-rank probability; no check when unset.
-    database_url: str | None = None  # Postgres for the web API; JSON and memory when unset.
+    database_url: str | None = None  # Postgres; the web API needs it, the terminal client not.
+    jwt_secret: str | None = None  # Signs login tokens; the web API needs it.
 
 
 def get_settings() -> Settings:
@@ -70,6 +71,7 @@ def get_settings() -> Settings:
             os.getenv("CHUNK_CONTEXT_CACHE") or ROOT / "var" / "chunk_contexts.json"
         ),
         database_url=os.getenv("DATABASE_URL") or None,
+        jwt_secret=os.getenv("JWT_SECRET") or None,
     )
 
 

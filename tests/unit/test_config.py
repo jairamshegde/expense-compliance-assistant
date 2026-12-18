@@ -26,6 +26,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "POLICY_CONTEXT",
         "POLICY_MIN_RELEVANCE",
         "DATABASE_URL",
+        "JWT_SECRET",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -136,3 +137,11 @@ def test_database_url_is_optional(monkeypatch: pytest.MonkeyPatch) -> None:
     url = "postgresql://expense:expense@localhost:5432/expense"
     monkeypatch.setenv("DATABASE_URL", url)
     assert get_settings().database_url == url
+
+
+def test_jwt_secret_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    assert get_settings().jwt_secret is None
+
+    monkeypatch.setenv("JWT_SECRET", "x" * 32)
+    assert get_settings().jwt_secret == "x" * 32
