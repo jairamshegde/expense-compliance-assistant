@@ -9,9 +9,10 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from langchain_core.messages import AIMessage
 
+from expense_compliance.auth.tokens import read_token
 from expense_compliance.conversations.sse import ERROR_MESSAGE
-from expense_compliance.conversations.store import MemoryThreadStore
-from tests.integration.fakes_auth import api_client, log_in
+from expense_compliance.conversations.store import MemoryThreadStore, Owner
+from tests.integration.fakes_auth import SECRET, api_client, log_in
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 
 
@@ -240,9 +241,10 @@ def test_delete_removes_the_conversation_only(tmp_path: Path) -> None:
 def test_delete_removes_a_listed_thread_that_has_no_messages(tmp_path: Path) -> None:
     # A run that never wrote a checkpoint still leaves its row in the thread list.
     threads = MemoryThreadStore()
-    asyncio.run(threads.touch("t-empty", "hello"))
     app = App(tmp_path, ScriptedRouter(), [])
     api = log_in(api_client(app.app, app.repo, web_dist=tmp_path / "none", threads=threads))
+    sid = read_token(api.cookies["session"], SECRET)["sid"]
+    asyncio.run(threads.touch(Owner(sid, "E1001"), "t-empty", "hello"))
 
     assert api.delete("/api/v1/threads/t-empty").status_code == 204
 
