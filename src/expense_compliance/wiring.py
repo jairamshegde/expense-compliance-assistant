@@ -5,6 +5,7 @@ the web API uses Postgres and refuses to start without it.
 """
 
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ from typing import Any
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.errors import UndefinedTable
+from psycopg_pool import ConnectionPool
 
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.agents.policy.factory import build_policy_agent
@@ -21,7 +23,7 @@ from expense_compliance.core.config import DATA_DIR, Settings
 from expense_compliance.core.database import Database
 from expense_compliance.core.llm import make_chat_model
 from expense_compliance.employees.repository import get_employee
-from expense_compliance.expenses.postgres import PostgresExpenseRepository, seed_expenses_if_empty
+from expense_compliance.expenses.postgres import PostgresExpenseRepository
 from expense_compliance.expenses.repository import ExpenseRepository
 from expense_compliance.orchestration.router import make_router
 from expense_compliance.orchestration.supervisor import App, build_app
@@ -44,21 +46,21 @@ class Storage:
     """Where the web API keeps users, expenses, conversations and thread titles."""
 
     checkpointer: BaseCheckpointSaver[Any]
-    repo: ExpenseRepository
+    expenses_for: Callable[[str], ExpenseRepository]  # A sandbox id gives its expenses.
     threads: ThreadStore
     users: UserStore
     description: str
     database: Database
 
     async def open(self) -> None:
-        """Connect, and fill an empty expense table from the seed data."""
+        """Connect, and check that the migrations have run."""
         await self.database.open()
         try:
-            seed_expenses_if_empty(self.database.pool, SEED_FILE)
+            check_tables(self.database.pool)
         except UndefinedTable as e:
             raise RuntimeError(
-                "The database has no expenses table. Run `alembic upgrade head`, then start "
-                "the API again."
+                "The database is missing tables. Run `alembic upgrade head`, then start the API "
+                "again."
             ) from e
 
     async def close(self) -> None:
@@ -74,12 +76,18 @@ def make_storage(settings: Settings) -> Storage:
     db = Database(settings.database_url)
     return Storage(
         checkpointer=db.checkpointer,
-        repo=PostgresExpenseRepository(db.pool),
+        expenses_for=lambda sid: PostgresExpenseRepository(db.pool, sid),
         threads=PostgresThreadStore(db.apool),
         users=PostgresUserStore(db.apool),
         description=_describe_postgres(settings.database_url),
         database=db,
     )
+
+
+def check_tables(pool: ConnectionPool) -> None:
+    """Raises UndefinedTable when the newest migration's table is missing."""
+    with pool.connection() as conn:
+        conn.execute("SELECT 1 FROM sandboxes LIMIT 0")
 
 
 def require_jwt_secret(settings: Settings) -> str:

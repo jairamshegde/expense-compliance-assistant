@@ -51,7 +51,7 @@ def create_app(
             raise ValueError("Pass repo, users and jwt_secret with graph.")
         api = FastAPI(title="Plyvant expense assistant")
         api.state.graph = graph
-        api.state.repo = repo
+        api.state.expenses_for = lambda sid: repo  # One store for every session in tests.
         api.state.users = users
         api.state.jwt_secret = jwt_secret
         api.state.threads = threads or MemoryThreadStore()
@@ -92,7 +92,7 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
         await storage.open()
         try:
             api.state.graph = build_graph(settings, storage.checkpointer)
-            api.state.repo = storage.repo
+            api.state.expenses_for = storage.expenses_for
             api.state.users = storage.users
             api.state.threads = storage.threads
             yield

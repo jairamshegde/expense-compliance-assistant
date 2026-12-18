@@ -20,8 +20,10 @@ def get_graph(request: Request) -> App:
 
 
 def get_context(request: Request, user: CurrentUserDep) -> AgentContext:
-    """Who the agent acts for: the employee in the verified token, never the request body."""
-    return AgentContext(employee=get_employee(user.employee_id), repo=request.app.state.repo)
+    """Who the agent acts for: the employee in the verified token, never the request body,
+    with the expenses of the token's sandbox."""
+    repo = request.app.state.expenses_for(user.sid)
+    return AgentContext(employee=get_employee(user.employee_id), repo=repo)
 
 
 def get_threads(request: Request) -> ThreadStore:

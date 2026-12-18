@@ -1,11 +1,10 @@
 """Expense storage in Postgres, for the web API. Plain SQL on a sync pool: the tools are sync.
 
-The table comes from `migrations/`. `wiring.py` decides when this store is used.
+Every query is limited to one sandbox: the private copy of the data for one login. The table
+comes from `migrations/`; `wiring.py` decides when this store is used.
 """
 
-import json
 from collections.abc import Mapping, Sequence
-from pathlib import Path
 from typing import Any
 
 from psycopg.rows import dict_row
@@ -14,28 +13,35 @@ from psycopg_pool import ConnectionPool
 from expense_compliance.expenses.models import Expense, ExpenseDraft
 
 COLUMNS = tuple(ExpenseDraft.model_fields)
+_RETURNING = f"RETURNING id, {', '.join(COLUMNS)}"
 _INSERT = (
-    f"INSERT INTO expenses ({', '.join(COLUMNS)}) "
-    f"VALUES ({', '.join(f'%({c})s' for c in COLUMNS)}) RETURNING *"
+    f"INSERT INTO expenses (sandbox_id, {', '.join(COLUMNS)}) "
+    f"VALUES (%(sandbox_id)s, {', '.join(f'%({c})s' for c in COLUMNS)}) {_RETURNING}"
 )
 
 
 class PostgresExpenseRepository:
-    def __init__(self, pool: ConnectionPool) -> None:
+    """The expenses of one sandbox."""
+
+    def __init__(self, pool: ConnectionPool, sandbox_id: str) -> None:
         self._pool = pool
+        self._sandbox_id = sandbox_id
 
     def for_employee(self, employee_id: str) -> list[Expense]:
         return self._rows(
-            "SELECT * FROM expenses WHERE employee_id = %s ORDER BY id", [employee_id]
+            f"SELECT id, {', '.join(COLUMNS)} FROM expenses "
+            "WHERE sandbox_id = %s AND employee_id = %s ORDER BY id",
+            [self._sandbox_id, employee_id],
         )
 
     def add(self, draft: ExpenseDraft) -> Expense:
-        return self._rows(_INSERT, draft.model_dump())[0]
+        return self._rows(_INSERT, {**draft.model_dump(), "sandbox_id": self._sandbox_id})[0]
 
     def delete(self, employee_id: str, ids: Sequence[int]) -> list[Expense]:
         deleted = self._rows(
-            "DELETE FROM expenses WHERE employee_id = %s AND id = ANY(%s) RETURNING *",
-            [employee_id, list(ids)],
+            "DELETE FROM expenses "
+            f"WHERE sandbox_id = %s AND employee_id = %s AND id = ANY(%s) {_RETURNING}",
+            [self._sandbox_id, employee_id, list(ids)],
         )
         return sorted(deleted, key=lambda e: e.id)
 
@@ -43,27 +49,3 @@ class PostgresExpenseRepository:
         with self._pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(query, params)
             return [Expense.model_validate(row) for row in cur.fetchall()]
-
-
-def seed_expenses_if_empty(pool: ConnectionPool, seed: Path) -> bool:
-    """Load the team seed data into an empty table, keeping its ids. Returns True if it did.
-
-    The ids are inserted as given, so the identity sequence is moved past them afterwards.
-    """
-    rows = [Expense.model_validate(row).model_dump() for row in json.loads(seed.read_text())]
-    columns = ("id", *COLUMNS)
-    insert = (
-        f"INSERT INTO expenses ({', '.join(columns)}) OVERRIDING SYSTEM VALUE "
-        f"VALUES ({', '.join(f'%({c})s' for c in columns)})"
-    )
-    with pool.connection() as conn:
-        # Lock first, so two API processes starting together cannot both seed.
-        conn.execute("LOCK TABLE expenses IN EXCLUSIVE MODE")
-        if conn.execute("SELECT EXISTS (SELECT 1 FROM expenses)").fetchone() == (True,):
-            return False
-        with conn.cursor() as cur:
-            cur.executemany(insert, rows)
-        conn.execute(
-            "SELECT setval(pg_get_serial_sequence('expenses', 'id'), (SELECT max(id) FROM expenses))"
-        )
-    return True

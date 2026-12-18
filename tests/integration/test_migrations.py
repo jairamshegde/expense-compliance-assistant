@@ -12,4 +12,15 @@ def test_migration_creates_the_tables(db_url: str) -> None:
         ).fetchall()
     tables = {row[0] for row in rows}
 
-    assert {"expenses", "threads", "users"} <= tables
+    assert {"expenses", "threads", "users", "sandboxes"} <= tables
+
+
+@pytest.mark.db
+def test_expenses_belong_to_a_sandbox(db_url: str) -> None:
+    with psycopg.connect(db_url) as conn:
+        rows = conn.execute(
+            "select table_name, column_name from information_schema.columns "
+            "where table_schema = 'public'"
+        ).fetchall()
+
+    assert ("expenses", "sandbox_id") in set(rows)

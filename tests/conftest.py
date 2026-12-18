@@ -1,6 +1,7 @@
 """Shared fixtures. `db` tests run against TEST_DATABASE_URL and skip without it."""
 
 import os
+import uuid
 from collections.abc import Iterator
 
 import psycopg
@@ -34,6 +35,29 @@ def db_url(migrated_db_url: str) -> Iterator[str]:
                 "select table_name from information_schema.tables where table_schema = 'public'"
             )
         }
-        tables = ["expenses", "threads", "users", *(t for t in CHECKPOINT_TABLES if t in present)]
+        tables = [
+            "expenses",
+            "threads",
+            "sandboxes",
+            "users",
+            *(t for t in CHECKPOINT_TABLES if t in present),
+        ]
         conn.execute(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY")
     yield migrated_db_url
+
+
+def make_sandbox(db_url: str, username: str = "demo") -> str:
+    """A sandbox row (and its user, if missing) for db tests. Returns the sid."""
+    sid = str(uuid.uuid4())
+    with psycopg.connect(db_url, autocommit=True) as conn:
+        conn.execute(
+            "INSERT INTO users (username, password_hash, tier, employee_id) "
+            "VALUES (%s, 'x', 'demo', 'E1001') ON CONFLICT (username) DO NOTHING",
+            (username,),
+        )
+        conn.execute(
+            "INSERT INTO sandboxes (sid, user_id, ip_hash) "
+            "SELECT %s, id, 'test' FROM users WHERE username = %s",
+            (sid, username),
+        )
+    return sid
