@@ -14,8 +14,12 @@ from expense_compliance.orchestration.supervisor import App
 TITLE_LENGTH = 60
 
 
-def thread_config(thread_id: str) -> Any:
-    return {"configurable": {"thread_id": thread_id}}
+def thread_config(thread_id: str, step_limit: int | None = None) -> Any:
+    """The run config. `step_limit` caps the graph steps of one run."""
+    config: dict[str, Any] = {"configurable": {"thread_id": thread_id}}
+    if step_limit is not None:
+        config["recursion_limit"] = step_limit
+    return config
 
 
 def checkpointer(graph: App) -> BaseCheckpointSaver[Any]:

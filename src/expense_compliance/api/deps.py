@@ -11,12 +11,15 @@ from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.store import Owner, ThreadStore
 from expense_compliance.employees.repository import get_employee
+from expense_compliance.limits.running import RunningSessions
+from expense_compliance.limits.store import UsageStore
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.sandboxes.store import SandboxStore
 
 
-def get_graph(request: Request) -> App:
-    graph: App = request.app.state.graph
+def get_graph(request: Request, user: CurrentUserDep) -> App:
+    """The graph of the user's tier: its model, key and reasoning effort."""
+    graph: App = request.app.state.graphs[user.tier]
     return graph
 
 
@@ -37,8 +40,8 @@ def get_threads(request: Request) -> ThreadStore:
     return threads
 
 
-def get_model_name(request: Request) -> str | None:
-    model: str | None = request.app.state.model
+def get_model_name(request: Request, user: CurrentUserDep) -> str | None:
+    model: str | None = request.app.state.models.get(user.tier)
     return model
 
 
@@ -50,6 +53,16 @@ def get_users(request: Request) -> UserStore:
 def get_sandboxes(request: Request) -> SandboxStore:
     sandboxes: SandboxStore = request.app.state.sandboxes
     return sandboxes
+
+
+def get_usage(request: Request) -> UsageStore:
+    usage: UsageStore = request.app.state.usage
+    return usage
+
+
+def get_running(request: Request) -> RunningSessions:
+    running: RunningSessions = request.app.state.running
+    return running
 
 
 def get_jwt_secret(request: Request) -> str:
@@ -69,5 +82,7 @@ OwnerDep = Annotated[Owner, Depends(get_owner)]
 ModelNameDep = Annotated[str | None, Depends(get_model_name)]
 UsersDep = Annotated[UserStore, Depends(get_users)]
 SandboxesDep = Annotated[SandboxStore, Depends(get_sandboxes)]
+UsageDep = Annotated[UsageStore, Depends(get_usage)]
+RunningDep = Annotated[RunningSessions, Depends(get_running)]
 JwtSecretDep = Annotated[str, Depends(get_jwt_secret)]
 LoginAttemptsDep = Annotated[LoginAttempts, Depends(get_login_attempts)]

@@ -56,6 +56,7 @@ def make_chat_model(settings: Settings, *, for_routing: bool = False) -> BaseCha
             store=False,
             include=["reasoning.encrypted_content"],
             reasoning={"effort": settings.reasoning_effort},
+            max_completion_tokens=settings.max_output_tokens,
         )
     if settings.llm_provider == "deepseek":
         thinking = "disabled" if for_routing else "enabled"
@@ -64,6 +65,9 @@ def make_chat_model(settings: Settings, *, for_routing: bool = False) -> BaseCha
             api_key=SecretStr(_require(settings.deepseek_api_key, "DEEPSEEK_API_KEY")),
             reasoning_effort=None if for_routing else settings.reasoning_effort,
             extra_body={"thinking": {"type": thinking}},
+            max_tokens=settings.max_output_tokens,
+            # Off by default for a custom base URL; the daily token ceiling needs it.
+            stream_usage=True,
         )
     raise RuntimeError(
         f"Unknown LLM_PROVIDER {settings.llm_provider!r}. Use one of: {', '.join(PROVIDERS)}."

@@ -5,19 +5,27 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from expense_compliance.api.deps import JwtSecretDep, LoginAttemptsDep, SandboxesDep, UsersDep
+from expense_compliance.api.deps import (
+    JwtSecretDep,
+    LoginAttemptsDep,
+    SandboxesDep,
+    UsageDep,
+    UsersDep,
+)
 from expense_compliance.auth.dependencies import COOKIE_NAME, LOG_IN, CurrentUserDep
 from expense_compliance.auth.models import User
 from expense_compliance.auth.passwords import DUMMY_HASH, verify_password
 from expense_compliance.auth.schemas import EmployeeRequest, LoginRequest
 from expense_compliance.auth.tokens import issue_token
-from expense_compliance.core.config import PRESENTER_EMPLOYEES, TOKEN_LIFETIME
+from expense_compliance.core.config import PRESENTER_EMPLOYEES, TIER_LIMITS, TOKEN_LIFETIME
+from expense_compliance.limits.checks import DAILY_MESSAGES
 from expense_compliance.sandboxes.store import ip_hash
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 WRONG = "Wrong username or password."
 TOO_MANY = "Too many failed logins. Try again in 15 minutes."
+LOGINS_TODAY = "This network has used today's {} demo logins. Try again tomorrow."
 PRESENTER_ONLY = "Only the presenter account can switch employees."
 CHOOSE = f"Choose one of: {', '.join(PRESENTER_EMPLOYEES)}."
 
@@ -31,6 +39,7 @@ async def login(
     secret: JwtSecretDep,
     attempts: LoginAttemptsDep,
     sandboxes: SandboxesDep,
+    usage: UsageDep,
 ) -> dict[str, Any]:
     ip = request.client.host if request.client else "unknown"
     now = datetime.now(UTC)
@@ -42,8 +51,17 @@ async def login(
     if not verify_password(user.password_hash if user else DUMMY_HASH, body.password) or not user:
         attempts.failed(ip, now)
         raise HTTPException(401, WRONG)
+    network = ip_hash(ip, secret)
+    limits = TIER_LIMITS[user.tier]
+    # Quota checks come after the password, so they say nothing to someone without it.
+    if limits.logins_per_ip_per_day is not None:
+        day = now.date()
+        if await sandboxes.logins_today(user.id, network, day) >= limits.logins_per_ip_per_day:
+            raise HTTPException(429, LOGINS_TODAY.format(limits.logins_per_ip_per_day))
+        if await usage.tokens_today(user.id, day) >= limits.tokens_per_day:
+            raise HTTPException(429, DAILY_MESSAGES[user.tier])
     # Each login gets its own copy of the sample data.
-    sid = await sandboxes.create(user.id, ip_hash(ip, secret))
+    sid = await sandboxes.create(user.id, network)
     _set_session(response, user, issue_token(user, sid, secret, now))
     return _account(user, user.employee_id)
 

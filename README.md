@@ -103,7 +103,10 @@ in a later milestone.
 
 3. Start Postgres, create the tables and the two login accounts. In `.env`, set
    `DATABASE_URL=postgresql://expense:expense@localhost:5432/expense`, `JWT_SECRET`,
-   `DEMO_PASSWORD` and `PRESENTER_PASSWORD` (see `.env.example`), then:
+   `DEMO_PASSWORD` and `PRESENTER_PASSWORD` (see `.env.example`). Set each tier's model and key
+   too: `MODEL_DEMO`, `API_KEY_DEMO`, `MODEL_PRESENTER` and `API_KEY_PRESENTER`. Create one
+   OpenAI project per tier, a key in each, and a monthly hard limit (for example $3) on the demo
+   project. Then:
 
    ```bash
    docker compose up -d

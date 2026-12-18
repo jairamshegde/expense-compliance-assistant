@@ -46,6 +46,8 @@ function AssistantItem({ item, onDecide }: { item: Item; onDecide: Props['onDeci
       return <ApprovalCard pending={item.pending} decision={item.decision} onDecide={onDecide} />
     case 'error':
       return <p className="text-destructive text-sm">{item.message}</p>
+    case 'limit':
+      return <p className="text-muted-foreground bg-muted rounded-xl px-4 py-2.5 text-sm">{item.message}</p>
     case 'stopped':
       return <p className="text-muted-foreground text-xs">Stopped.</p>
   }

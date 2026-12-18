@@ -36,6 +36,7 @@ def db_url(migrated_db_url: str) -> Iterator[str]:
             )
         }
         tables = [
+            "usage",
             "expenses",
             "threads",
             "sandboxes",

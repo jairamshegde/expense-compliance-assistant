@@ -6,7 +6,8 @@ Start the server:
 uvicorn expense_compliance.api.main:create_app --factory --port 8000
 ```
 
-The server needs `DATABASE_URL` and `JWT_SECRET`, and refuses to start without them. FastAPI lists
+The server needs `DATABASE_URL`, `JWT_SECRET`, and each tier's model and key (`MODEL_DEMO`,
+`API_KEY_DEMO`, `MODEL_PRESENTER`, `API_KEY_PRESENTER`), and refuses to start without them. FastAPI lists
 every endpoint and its request body at http://localhost:8000/docs.
 
 ## Logging in
@@ -26,6 +27,11 @@ The cookie is HttpOnly, Secure and SameSite=Lax, and lasts 1 hour for `demo` and
 a valid one. A wrong username or password is 401 `Wrong username or password.` After 10 failed
 logins from one IP address in 15 minutes, login returns 429 for 15 minutes, even with the right
 password.
+
+`demo` logins have two more limits, checked after the password: 3 logins per IP address per UTC
+day (429 `This network has used today's 3 demo logins. Try again tomorrow.`), and none once the
+account has used its daily tokens (429 `The demo has reached today's usage limit. Try again
+tomorrow.`).
 
 The examples below pass the cookie with `-b cookies.txt`. curl sends a Secure cookie to
 `localhost` over http.
@@ -48,7 +54,28 @@ curl -N -b cookies.txt -X POST localhost:8000/api/v1/chat -H 'content-type: appl
 | `citations` | The policy sections the reply cites |
 | `interrupt` | A delete that waits for approval |
 | `error` | A safe error message |
+| `limit` | A limit stopped the turn before it ran: `which` (`turns` or `daily_tokens`) and a message |
 | `done` | The end of the run |
+
+A message or resume reason over 200 tokens is refused with 422 `Keep your message under 200
+tokens.` before any model call.
+
+## Limits
+
+Each tier runs on its own model and API key:
+
+| Setting | demo | presenter |
+| --- | --- | --- |
+| Reasoning effort | low | high |
+| Max output tokens per reply | 800 | 4,000 |
+| Chat messages per session | 7 | no limit |
+| Tokens per day, all sessions of the account | 500,000 | 2,000,000 |
+| Graph steps per run | 15 | 40 |
+
+A chat message counts as one turn, also when its run fails or is stopped. A resume is not a turn,
+but its tokens count. A reset keeps the count. When a limit is reached, `/chat` (and `/resume`,
+for the daily tokens) answers with `limit`, then `done`, and nothing runs. `GET /api/v1/me`
+returns `turns_left`, or `null` for `presenter`.
 
 The `X-Thread-Id` response header names the conversation. Send it back as `thread_id` to continue
 the conversation.
@@ -63,7 +90,8 @@ curl -N -b cookies.txt -X POST localhost:8000/api/v1/resume -H 'content-type: ap
 ```
 
 Use `"decision": "reject"` and an optional `"reason"` to keep the expense. The server returns 409
-for a new message while an approval waits, and for a resume with nothing to approve.
+for a new message while an approval waits, for a resume with nothing to approve, and for a
+message or resume while the same session still has a reply being written.
 
 ## Conversations
 
@@ -73,7 +101,7 @@ for a new message while an approval waits, and for a resume with nothing to appr
 | `GET /api/v1/threads/{thread_id}` | The messages, their citations and any waiting approval |
 | `PATCH /api/v1/threads/{thread_id}` | Renames the conversation. The body is `{"title": ...}`. |
 | `DELETE /api/v1/threads/{thread_id}` | Deletes the conversation. Saved expenses stay. |
-| `GET /api/v1/me` | The username and tier, the employee's id, name and title, the model, and the employees the account can switch to |
+| `GET /api/v1/me` | The username and tier, the employee's id, name and title, the model, the chat messages left (`turns_left`), and the employees the account can switch to |
 
 Every request acts for the employee in the session cookie; an `employee_id` in a request body is
 ignored. Conversations and their titles are kept in Postgres and survive a restart.

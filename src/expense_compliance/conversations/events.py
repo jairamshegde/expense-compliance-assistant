@@ -10,7 +10,8 @@ terminal client prints them.
 | citations | citations: section_id, title and text of each cited section |
 | interrupt | deletes: the expenses waiting for approval |
 
-The API adds `error` and `done`. A reply that is not streamed, such as a policy answer, comes
+The API adds `error`, `limit` (which: turns or daily_tokens, and message; the turn did not
+run) and `done`. A reply that is not streamed, such as a policy answer, comes
 as one token with the whole text.
 """
 

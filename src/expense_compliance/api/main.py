@@ -5,7 +5,7 @@
 Each feature module brings its own router, mounted under `/api/v1`. `/health` stays at the root
 for hosting health checks. Users, expenses, conversations and their titles live in Postgres
 (`DATABASE_URL`); the API does not start without it or without `JWT_SECRET`. Every `/api/v1`
-route except login acts for the user in the signed session cookie. When `web/dist` exists, the
+route except login acts for the user in the signed session cookie, on that user's tier's graph. When `web/dist` exists, the
 built web client is served at `/`.
 """
 
@@ -22,14 +22,16 @@ from expense_compliance.auth.router import router as auth_router
 from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.router import router as conversations_router
 from expense_compliance.conversations.store import MemoryThreadStore, ThreadStore
-from expense_compliance.core.config import ROOT, Settings, get_settings
+from expense_compliance.core.config import ROOT, TIERS, Settings, get_settings
 from expense_compliance.core.observability import setup_tracing
 from expense_compliance.employees.router import router as employees_router
 from expense_compliance.expenses.repository import ExpenseRepository
+from expense_compliance.limits.running import RunningSessions
+from expense_compliance.limits.store import UsageStore
 from expense_compliance.orchestration.supervisor import App
 from expense_compliance.sandboxes.router import router as sandboxes_router
 from expense_compliance.sandboxes.store import SandboxStore
-from expense_compliance.wiring import build_graph, make_storage, require_jwt_secret
+from expense_compliance.wiring import build_graphs, make_storage, require_jwt_secret
 
 API_PREFIX = "/api/v1"
 WEB_DIST = ROOT / "web" / "dist"
@@ -43,6 +45,7 @@ def create_app(
     repo: ExpenseRepository | None = None,
     users: UserStore | None = None,
     sandboxes: SandboxStore | None = None,
+    usage: UsageStore | None = None,
     jwt_secret: str | None = None,
     model: str | None = None,
     web_dist: Path = WEB_DIST,
@@ -50,24 +53,26 @@ def create_app(
 ) -> FastAPI:
     """The web app. Tests pass a graph and its stores and secret; otherwise built from settings."""
     if graph is not None:
-        if repo is None or users is None or sandboxes is None or jwt_secret is None:
-            raise ValueError("Pass repo, users, sandboxes and jwt_secret with graph.")
+        if None in (repo, users, sandboxes, usage, jwt_secret):
+            raise ValueError("Pass repo, users, sandboxes, usage and jwt_secret with graph.")
         api = FastAPI(title="Plyvant expense assistant")
-        api.state.graph = graph
+        api.state.graphs = {tier: graph for tier in TIERS}  # One graph serves both in tests.
         api.state.expenses_for = lambda sid: repo  # One store for every session in tests.
         api.state.users = users
         api.state.sandboxes = sandboxes
+        api.state.usage = usage
         api.state.jwt_secret = jwt_secret
         api.state.threads = threads or MemoryThreadStore()
-        api.state.model = model
+        api.state.models = dict.fromkeys(TIERS, model)
     else:
         settings = get_settings()
         jwt_secret = require_jwt_secret(settings)  # Before anything starts.
         setup_tracing(settings)
         api = FastAPI(title="Plyvant expense assistant", lifespan=_lifespan(settings))
         api.state.jwt_secret = jwt_secret
-        api.state.model = settings.model
+        api.state.models = {tier: m for tier, (_, m, _) in settings.tier_models.items()}
     api.state.login_attempts = LoginAttempts()
+    api.state.running = RunningSessions()
 
     @api.get("/health")
     async def health() -> dict[str, str]:
@@ -96,10 +101,11 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
         logger.info("Storage: %s", storage.description)
         await storage.open()
         try:
-            api.state.graph = build_graph(settings, storage.checkpointer)
+            api.state.graphs = build_graphs(settings, storage.checkpointer)
             api.state.expenses_for = storage.expenses_for
             api.state.users = storage.users
             api.state.sandboxes = storage.sandboxes
+            api.state.usage = storage.usage
             api.state.threads = storage.threads
             yield
         finally:

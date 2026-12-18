@@ -10,7 +10,8 @@ from langchain_core.outputs import ChatGenerationChunk
 
 class FakeToolModel(GenericFakeChatModel):
     """Replays fixed replies. Tools are accepted and ignored. When streamed, the text comes
-    word by word and the tool calls as one chunk, which the parent class leaves out."""
+    word by word and the tool calls as one chunk, which the parent class leaves out. Token
+    usage, when the reply has it, comes last, as real providers send it."""
 
     def bind_tools(self, tools: Any, **kwargs: Any) -> Any:
         return self
@@ -32,4 +33,9 @@ class FakeToolModel(GenericFakeChatModel):
             ]
             yield ChatGenerationChunk(
                 message=AIMessageChunk(content="", tool_call_chunks=tool_chunks, id=message.id)
+            )
+        usage = getattr(message, "usage_metadata", None)
+        if usage:
+            yield ChatGenerationChunk(
+                message=AIMessageChunk(content="", usage_metadata=usage, id=message.id)
             )

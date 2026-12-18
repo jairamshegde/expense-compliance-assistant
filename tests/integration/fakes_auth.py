@@ -1,6 +1,8 @@
 """An in-memory user store and helpers to build a logged-in test client."""
 
 import uuid
+from collections import defaultdict
+from datetime import date
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -34,7 +36,7 @@ class MemorySandboxStore:
     """Records sandboxes instead of copying expenses."""
 
     def __init__(self) -> None:
-        self.created: list[tuple[int, str]] = []  # (user_id, ip_hash)
+        self.created: list[tuple[int, str]] = []  # (user_id, ip_hash), all made today
         self.refilled: list[str] = []
 
     async def create(self, user_id: int, ip_hash: str) -> str:
@@ -43,6 +45,36 @@ class MemorySandboxStore:
 
     async def refill(self, sid: str) -> None:
         self.refilled.append(sid)
+
+    async def logins_today(self, user_id: int, ip_hash: str, day: date) -> int:
+        return self.created.count((user_id, ip_hash))
+
+
+class MemoryUsageStore:
+    """Usage by (sid, user_id, day): [requests, input_tokens, output_tokens]."""
+
+    def __init__(self) -> None:
+        self.rows: dict[tuple[str, int, date], list[int]] = defaultdict(lambda: [0, 0, 0])
+
+    async def turns(self, sid: str) -> int:
+        return sum(r[0] for (s, _, _), r in self.rows.items() if s == sid)
+
+    async def tokens_today(self, user_id: int, day: date) -> int:
+        return sum(r[1] + r[2] for (_, u, d), r in self.rows.items() if (u, d) == (user_id, day))
+
+    async def record(
+        self,
+        sid: str,
+        user_id: int,
+        day: date,
+        requests: int,
+        input_tokens: int,
+        output_tokens: int,
+    ) -> None:
+        row = self.rows[(sid, user_id, day)]
+        row[0] += requests
+        row[1] += input_tokens
+        row[2] += output_tokens
 
 
 def demo_users() -> MemoryUserStore:
@@ -62,6 +94,7 @@ def api_client(
     repo: ExpenseRepository,
     users: MemoryUserStore | None = None,
     sandboxes: MemorySandboxStore | None = None,
+    usage: MemoryUsageStore | None = None,
     **kwargs: Any,
 ) -> TestClient:
     """A client over https, so the Secure session cookie is sent back. Not logged in."""
@@ -70,6 +103,7 @@ def api_client(
         repo,
         users=users or demo_users(),
         sandboxes=sandboxes or MemorySandboxStore(),
+        usage=usage or MemoryUsageStore(),
         jwt_secret=SECRET,
         **kwargs,
     )

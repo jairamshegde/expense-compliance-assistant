@@ -12,7 +12,7 @@ def test_migration_creates_the_tables(db_url: str) -> None:
         ).fetchall()
     tables = {row[0] for row in rows}
 
-    assert {"expenses", "threads", "users", "sandboxes"} <= tables
+    assert {"expenses", "threads", "users", "sandboxes", "usage"} <= tables
 
 
 @pytest.mark.db

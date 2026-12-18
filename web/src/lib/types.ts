@@ -22,6 +22,8 @@ export type StreamEvent =
   | { name: 'citations'; data: { citations: Citation[] } }
   | { name: 'interrupt'; data: PendingDeletes }
   | { name: 'error'; data: { message: string } }
+  /** A limit stopped the turn before it ran. */
+  | { name: 'limit'; data: { which: 'turns' | 'daily_tokens'; message: string } }
   | { name: 'done'; data: Record<string, never> }
 
 export type ThreadSummary = { thread_id: string; title: string; updated_at: string }
@@ -41,6 +43,8 @@ export type Profile = {
   name: string
   title: string
   model: string | null
+  /** Chat messages left in this session. Null when the account has no limit. */
+  turns_left: number | null
   /** The employees this account can switch to. Empty except for the presenter. */
   employees: { employee_id: string; name: string }[]
 }

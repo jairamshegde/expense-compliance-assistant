@@ -1,7 +1,7 @@
 """Settings, read from environment variables."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
@@ -19,6 +19,25 @@ POLICY_CONTEXTS = ("stuffing", "retrieval")
 PRESENTER_EMPLOYEES = ("E1002", "E1003")
 # How long a login lasts, per tier.
 TOKEN_LIFETIME: dict[str, timedelta] = {"demo": timedelta(hours=1), "presenter": timedelta(hours=8)}
+TIERS = ("demo", "presenter")
+
+
+@dataclass(frozen=True)
+class TierLimits:
+    """What one tier's model may spend. `None` means no limit."""
+
+    reasoning_effort: str
+    max_output_tokens: int  # Per reply.
+    turns_per_session: int | None
+    logins_per_ip_per_day: int | None
+    tokens_per_day: int  # All sessions of the account, input plus output.
+    step_limit: int  # Graph steps per run.
+
+
+TIER_LIMITS: dict[str, TierLimits] = {
+    "demo": TierLimits("low", 800, 7, 3, 500_000, 15),
+    "presenter": TierLimits("high", 4000, None, None, 2_000_000, 40),
+}
 _TRUE = {"true", "1", "yes", "on"}
 _FALSE = {"false", "0", "no", "off"}
 
@@ -43,6 +62,9 @@ class Settings:
     policy_min_relevance: float | None = None  # Re-rank probability; no check when unset.
     database_url: str | None = None  # Postgres; the web API needs it, the terminal client not.
     jwt_secret: str | None = None  # Signs login tokens; the web API needs it.
+    max_output_tokens: int | None = None  # Per reply; no cap when unset.
+    # The web API's model per tier: {tier: (provider, model, api_key)}.
+    tier_models: dict[str, tuple[str, str | None, str | None]] = field(default_factory=dict)
 
 
 def get_settings() -> Settings:
@@ -74,6 +96,16 @@ def get_settings() -> Settings:
         ),
         database_url=os.getenv("DATABASE_URL") or None,
         jwt_secret=os.getenv("JWT_SECRET") or None,
+        tier_models={tier: _tier_model(tier) for tier in TIERS},
+    )
+
+
+def _tier_model(tier: str) -> tuple[str, str | None, str | None]:
+    suffix = tier.upper()
+    return (
+        os.getenv(f"LLM_PROVIDER_{suffix}") or "openai",
+        os.getenv(f"MODEL_{suffix}") or None,
+        os.getenv(f"API_KEY_{suffix}") or None,
     )
 
 
