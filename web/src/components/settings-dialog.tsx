@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import type { Theme } from '@/hooks/use-theme'
+import type { Provider } from '@/lib/types'
 
 type Props = {
   open: boolean
@@ -20,10 +21,23 @@ type Props = {
   theme: Theme
   onThemeChange: (theme: Theme) => void
   model: string | null
+  provider: Provider
+  fallbackAvailable: boolean
+  onProviderChange: (provider: Provider) => void
   onReset: () => void
 }
 
-export function SettingsDialog({ open, onOpenChange, theme, onThemeChange, model, onReset }: Props) {
+export function SettingsDialog({
+  open,
+  onOpenChange,
+  theme,
+  onThemeChange,
+  model,
+  provider,
+  fallbackAvailable,
+  onProviderChange,
+  onReset,
+}: Props) {
   const [confirming, setConfirming] = useState(false)
   return (
     <>
@@ -41,6 +55,18 @@ export function SettingsDialog({ open, onOpenChange, theme, onThemeChange, model
               <span>Model</span>
               <span className="text-muted-foreground font-mono">{model ?? 'Unknown'}</span>
             </div>
+            {fallbackAvailable && (
+              <label className="flex items-center justify-between gap-4 py-3">
+                <span>
+                  Fallback model
+                  <span className="text-muted-foreground block text-xs">Applies to new conversations.</span>
+                </span>
+                <Switch
+                  checked={provider === 'fallback'}
+                  onCheckedChange={(on) => onProviderChange(on ? 'fallback' : 'primary')}
+                />
+              </label>
+            )}
             <div className="flex items-center justify-between py-3">
               <span>Sample data</span>
               <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>

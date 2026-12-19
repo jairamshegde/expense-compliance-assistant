@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteThread, demoCredentials, getProfile, listThreads, login, resetSandbox, switchEmployee } from './api'
+import { deleteThread, demoCredentials, getProfile, listThreads, login, resetSandbox, switchEmployee, switchProvider } from './api'
 
 describe('api client', () => {
   const fetchMock = vi.fn()
@@ -121,5 +121,17 @@ describe('api client', () => {
     stubFetch(JSON.stringify({ detail: 'Only the presenter account can switch employees.' }), 403)
 
     await expect(switchEmployee('E1003')).rejects.toThrow('Only the presenter account can switch employees.')
+  })
+
+  it('switches the model for new conversations', async () => {
+    stubFetch('{}')
+
+    await switchProvider('fallback')
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/provider', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'fallback' }),
+    })
   })
 })
