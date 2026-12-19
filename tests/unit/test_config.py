@@ -33,6 +33,9 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "LLM_PROVIDER_PRESENTER",
         "MODEL_PRESENTER",
         "API_KEY_PRESENTER",
+        "FALLBACK_PROVIDER_PRESENTER",
+        "FALLBACK_MODEL_PRESENTER",
+        "FALLBACK_API_KEY_PRESENTER",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -166,3 +169,49 @@ def test_tier_models_are_read(monkeypatch: pytest.MonkeyPatch) -> None:
         "demo": ("openai", "gpt-demo", "sk-demo"),
         "presenter": ("deepseek", "deepseek-pro", None),
     }
+
+
+FALLBACK = {
+    "FALLBACK_PROVIDER_PRESENTER": "deepseek",
+    "FALLBACK_MODEL_PRESENTER": "deepseek-pro",
+    "FALLBACK_API_KEY_PRESENTER": "ds-key",
+}
+
+
+def test_presenter_fallback_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    for name, value in FALLBACK.items():
+        monkeypatch.setenv(name, value)
+
+    assert get_settings().presenter_fallback == ("deepseek", "deepseek-pro", "ds-key")
+
+
+def test_presenter_fallback_is_optional(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+
+    assert get_settings().presenter_fallback is None
+
+
+@pytest.mark.parametrize("unset", list(FALLBACK))
+def test_partial_presenter_fallback_fails(monkeypatch: pytest.MonkeyPatch, unset: str) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    for name, value in FALLBACK.items():
+        if name != unset:
+            monkeypatch.setenv(name, value)
+
+    with pytest.raises(
+        RuntimeError,
+        match="Set all of FALLBACK_PROVIDER_PRESENTER, FALLBACK_MODEL_PRESENTER and "
+        "FALLBACK_API_KEY_PRESENTER, or none.",
+    ):
+        get_settings()
+
+
+def test_unknown_fallback_provider_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    for name, value in FALLBACK.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("FALLBACK_PROVIDER_PRESENTER", "gemini")
+
+    with pytest.raises(RuntimeError, match="FALLBACK_PROVIDER_PRESENTER must be one of"):
+        get_settings()

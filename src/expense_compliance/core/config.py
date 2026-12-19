@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 
@@ -20,6 +21,19 @@ PRESENTER_EMPLOYEES = ("E1002", "E1003")
 # How long a login lasts, per tier.
 TOKEN_LIFETIME: dict[str, timedelta] = {"demo": timedelta(hours=1), "presenter": timedelta(hours=8)}
 TIERS = ("demo", "presenter")
+# Which of a tier's models a session uses. Only the presenter can have a fallback.
+Provider = Literal["primary", "fallback"]
+_FALLBACK_PROVIDERS = ("openai", "deepseek")
+_FALLBACK_VARS = (
+    "FALLBACK_PROVIDER_PRESENTER",
+    "FALLBACK_MODEL_PRESENTER",
+    "FALLBACK_API_KEY_PRESENTER",
+)
+
+
+def graph_key(tier: str, provider: str) -> str:
+    """The key of a tier's graph in `app.state.graphs`: the tier for its primary model."""
+    return tier if provider == "primary" else f"{tier}:fallback"
 
 
 @dataclass(frozen=True)
@@ -65,6 +79,8 @@ class Settings:
     max_output_tokens: int | None = None  # Per reply; no cap when unset.
     # The web API's model per tier: {tier: (provider, model, api_key)}.
     tier_models: dict[str, tuple[str, str | None, str | None]] = field(default_factory=dict)
+    # The presenter's optional second model: (provider, model, api_key). None when unset.
+    presenter_fallback: tuple[str, str, str] | None = None
 
 
 def get_settings() -> Settings:
@@ -97,7 +113,21 @@ def get_settings() -> Settings:
         database_url=os.getenv("DATABASE_URL") or None,
         jwt_secret=os.getenv("JWT_SECRET") or None,
         tier_models={tier: _tier_model(tier) for tier in TIERS},
+        presenter_fallback=_presenter_fallback(),
     )
+
+
+def _presenter_fallback() -> tuple[str, str, str] | None:
+    values = [os.getenv(name) or None for name in _FALLBACK_VARS]
+    if not any(values):
+        return None
+    if not all(values):
+        raise RuntimeError(
+            "Set all of FALLBACK_PROVIDER_PRESENTER, FALLBACK_MODEL_PRESENTER and "
+            "FALLBACK_API_KEY_PRESENTER, or none."
+        )
+    provider = _choice("FALLBACK_PROVIDER_PRESENTER", "", _FALLBACK_PROVIDERS)
+    return provider, str(values[1]), str(values[2])
 
 
 def _tier_model(tier: str) -> tuple[str, str | None, str | None]:
