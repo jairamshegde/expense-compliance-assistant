@@ -49,5 +49,7 @@ One factory, `make_chat_model(settings)`, selected by `LLM_PROVIDER`:
   `langchain-deepseek` sends `reasoning_content` back.
 - M3 tiers map to `(provider, model, reasoning effort)`; the factory is the one place that reads
   them.
-- The DeepSeek path is tested offline (the request carries the reasoning). A live run with a
-  DeepSeek key is still required before relying on it.
+- The DeepSeek path is tested offline (the request carries the reasoning) and was run live on
+  2026-12-19 with `deepseek-flash`, as the presenter's fallback model. Over one conversation it
+  added an expense with the policy check, answered a policy question with citations, and paused
+  for a delete approval and finished it after the resume, with no 400 errors.
