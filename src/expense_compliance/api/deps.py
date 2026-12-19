@@ -10,6 +10,7 @@ from expense_compliance.auth.dependencies import CurrentUserDep
 from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.store import Owner, ThreadStore
+from expense_compliance.core.config import graph_key
 from expense_compliance.employees.repository import get_employee
 from expense_compliance.limits.running import RunningSessions
 from expense_compliance.limits.store import UsageStore
@@ -18,8 +19,8 @@ from expense_compliance.sandboxes.store import SandboxStore
 
 
 def get_graph(request: Request, user: CurrentUserDep) -> App:
-    """The graph of the user's tier: its model, key and reasoning effort."""
-    graph: App = request.app.state.graphs[user.tier]
+    """The graph for a new conversation: the user's tier, on the session's provider."""
+    graph: App = request.app.state.graphs[graph_key(user.tier, user.provider)]
     return graph
 
 
@@ -41,7 +42,7 @@ def get_threads(request: Request) -> ThreadStore:
 
 
 def get_model_name(request: Request, user: CurrentUserDep) -> str | None:
-    model: str | None = request.app.state.models.get(user.tier)
+    model: str | None = request.app.state.models.get(graph_key(user.tier, user.provider))
     return model
 
 

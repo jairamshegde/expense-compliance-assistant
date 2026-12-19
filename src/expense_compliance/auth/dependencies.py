@@ -33,6 +33,7 @@ async def current_user(request: Request) -> CurrentUser:
         tier=claims["tier"],
         employee_id=claims["employee_id"],
         sid=claims["sid"],
+        provider="fallback" if claims.get("provider") == "fallback" else "primary",
     )
 
 

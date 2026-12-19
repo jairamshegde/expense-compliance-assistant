@@ -15,9 +15,14 @@ from expense_compliance.api.deps import (
 from expense_compliance.auth.dependencies import COOKIE_NAME, LOG_IN, CurrentUserDep
 from expense_compliance.auth.models import User
 from expense_compliance.auth.passwords import DUMMY_HASH, verify_password
-from expense_compliance.auth.schemas import EmployeeRequest, LoginRequest
+from expense_compliance.auth.schemas import EmployeeRequest, LoginRequest, ProviderRequest
 from expense_compliance.auth.tokens import issue_token
-from expense_compliance.core.config import PRESENTER_EMPLOYEES, TIER_LIMITS, TOKEN_LIFETIME
+from expense_compliance.core.config import (
+    PRESENTER_EMPLOYEES,
+    TIER_LIMITS,
+    TOKEN_LIFETIME,
+    graph_key,
+)
 from expense_compliance.limits.checks import DAILY_MESSAGES
 from expense_compliance.sandboxes.store import ip_hash
 
@@ -27,6 +32,8 @@ WRONG = "Wrong username or password."
 TOO_MANY = "Too many failed logins. Try again in 15 minutes."
 LOGINS_TODAY = "This network has used today's {} demo logins. Try again tomorrow."
 PRESENTER_ONLY = "Only the presenter account can switch employees."
+PRESENTER_MODELS = "Only the presenter account can switch models."
+NO_FALLBACK = "No fallback model is configured."
 CHOOSE = f"Choose one of: {', '.join(PRESENTER_EMPLOYEES)}."
 
 
@@ -83,8 +90,33 @@ async def switch_employee(
     if user is None:
         raise HTTPException(401, LOG_IN)
     now = datetime.now(UTC)
-    _set_session(response, user, issue_token(user, current.sid, secret, now, body.employee_id))
+    token = issue_token(user, current.sid, secret, now, body.employee_id, current.provider)
+    _set_session(response, user, token)
     return _account(user, body.employee_id)
+
+
+@router.post("/provider")
+async def switch_provider(
+    body: ProviderRequest,
+    request: Request,
+    response: Response,
+    current: CurrentUserDep,
+    users: UsersDep,
+    secret: JwtSecretDep,
+) -> dict[str, Any]:
+    """The presenter moves new conversations to the fallback model, or back. Each existing
+    conversation stays on the model it started with."""
+    if current.tier != "presenter":
+        raise HTTPException(403, PRESENTER_MODELS)
+    if graph_key("presenter", "fallback") not in request.app.state.graphs:
+        raise HTTPException(422, NO_FALLBACK)
+    user = await users.get(current.user_id)
+    if user is None:
+        raise HTTPException(401, LOG_IN)
+    now = datetime.now(UTC)
+    token = issue_token(user, current.sid, secret, now, current.employee_id, body.provider)
+    _set_session(response, user, token)
+    return {**_account(user, current.employee_id), "provider": body.provider}
 
 
 @router.post("/logout", status_code=204)

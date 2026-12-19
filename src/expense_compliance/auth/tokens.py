@@ -6,9 +6,10 @@ from typing import Any
 import jwt
 
 from expense_compliance.auth.models import User
-from expense_compliance.core.config import TOKEN_LIFETIME
+from expense_compliance.core.config import TOKEN_LIFETIME, Provider
 
 _ALGORITHM = "HS256"
+# `provider` is optional: a token without it uses the primary model.
 _CLAIMS = ["sub", "tier", "employee_id", "sid", "ver", "iat", "exp"]
 
 
@@ -17,14 +18,21 @@ class InvalidToken(Exception):
 
 
 def issue_token(
-    user: User, sid: str, secret: str, now: datetime, employee_id: str | None = None
+    user: User,
+    sid: str,
+    secret: str,
+    now: datetime,
+    employee_id: str | None = None,
+    provider: Provider = "primary",
 ) -> str:
-    """A token for the user's session. `employee_id` replaces the account's own employee."""
+    """A token for the user's session. `employee_id` replaces the account's own employee;
+    `provider` picks the model for new conversations."""
     claims = {
         "sub": str(user.id),
         "tier": user.tier,
         "employee_id": employee_id or user.employee_id,
         "sid": sid,
+        "provider": provider,
         "ver": user.token_version,
         "iat": now,
         "exp": now + TOKEN_LIFETIME[user.tier],

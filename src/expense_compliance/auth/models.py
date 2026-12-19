@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from expense_compliance.core.config import Provider
+
 Tier = Literal["demo", "presenter"]
 
 
@@ -25,3 +27,4 @@ class CurrentUser:
     tier: Tier
     employee_id: str
     sid: str
+    provider: Provider = "primary"  # The model for new conversations.
