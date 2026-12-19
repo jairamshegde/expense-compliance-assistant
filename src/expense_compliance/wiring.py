@@ -13,14 +13,14 @@ from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from psycopg.conninfo import conninfo_to_dict
-from psycopg.errors import UndefinedTable
+from psycopg.errors import UndefinedColumn, UndefinedTable
 from psycopg_pool import ConnectionPool
 
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.agents.policy.factory import build_policy_agent
 from expense_compliance.auth.store import PostgresUserStore, UserStore
 from expense_compliance.conversations.store import PostgresThreadStore, ThreadStore
-from expense_compliance.core.config import DATA_DIR, TIER_LIMITS, TIERS, Settings
+from expense_compliance.core.config import DATA_DIR, TIER_LIMITS, TIERS, Settings, graph_key
 from expense_compliance.core.database import Database
 from expense_compliance.core.llm import make_chat_model
 from expense_compliance.employees.repository import get_employee
@@ -62,7 +62,7 @@ class Storage:
         await self.database.open()
         try:
             check_tables(self.database.pool)
-        except UndefinedTable as e:
+        except (UndefinedTable, UndefinedColumn) as e:
             raise RuntimeError(
                 "The database is missing tables. Run `alembic upgrade head`, then start the API "
                 "again."
@@ -92,9 +92,9 @@ def make_storage(settings: Settings) -> Storage:
 
 
 def check_tables(pool: ConnectionPool) -> None:
-    """Raises UndefinedTable when the newest migration's table is missing."""
+    """Raises UndefinedTable or UndefinedColumn when the newest migration is missing."""
     with pool.connection() as conn:
-        conn.execute("SELECT 1 FROM usage LIMIT 0")
+        conn.execute("SELECT provider FROM threads LIMIT 0")
 
 
 def require_jwt_secret(settings: Settings) -> str:
@@ -135,6 +135,21 @@ def tier_settings(settings: Settings, tier: str) -> Settings:
         raise RuntimeError(f"Set MODEL_{suffix}.")
     if not api_key:
         raise RuntimeError(f"Set API_KEY_{suffix}.")
+    return _model_settings(settings, tier, provider, model, api_key)
+
+
+def fallback_settings(settings: Settings) -> Settings | None:
+    """The presenter's fallback model with the presenter's limits, or None when unset.
+    It spends from its own key, never the presenter's or the main one."""
+    if settings.presenter_fallback is None:
+        return None
+    provider, model, api_key = settings.presenter_fallback
+    return _model_settings(settings, "presenter", provider, model, api_key)
+
+
+def _model_settings(
+    settings: Settings, tier: str, provider: str, model: str, api_key: str
+) -> Settings:
     limits = TIER_LIMITS[tier]
     return dataclasses.replace(
         settings,
@@ -148,10 +163,13 @@ def tier_settings(settings: Settings, tier: str) -> Settings:
 
 
 def build_graphs(settings: Settings, checkpointer: BaseCheckpointSaver[Any]) -> dict[str, App]:
-    """One graph per tier, all on the same checkpointer. Every tier is checked before any is
-    built, so a missing key stops startup with one clear message."""
+    """One graph per tier, plus the presenter's fallback when it is configured, all on the same
+    checkpointer. Every tier is checked before any is built, so a missing key stops startup with
+    one clear message."""
     per_tier = {tier: tier_settings(settings, tier) for tier in TIERS}
-    return {tier: build_graph(s, checkpointer) for tier, s in per_tier.items()}
+    if fallback := fallback_settings(settings):
+        per_tier[graph_key("presenter", "fallback")] = fallback
+    return {key: build_graph(s, checkpointer) for key, s in per_tier.items()}
 
 
 def build_from_settings(

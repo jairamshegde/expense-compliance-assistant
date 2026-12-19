@@ -9,7 +9,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from '@/com
 import { Switch } from '@/components/ui/switch'
 import { useChat } from '@/hooks/use-chat'
 import { useTheme } from '@/hooks/use-theme'
-import { deleteThread, getProfile, listThreads, logout, renameThread, resetSandbox, switchEmployee } from '@/lib/api'
+import { deleteThread, getProfile, listThreads, logout, renameThread, resetSandbox, switchEmployee, switchProvider } from '@/lib/api'
 import type { Profile, ThreadSummary } from '@/lib/types'
 
 export default function App() {
@@ -111,6 +111,9 @@ export default function App() {
         theme={theme}
         onThemeChange={setTheme}
         model={profile.model}
+        provider={profile.provider}
+        fallbackAvailable={profile.fallback_available}
+        onProviderChange={(provider) => void switchProvider(provider).finally(loadSession)}
         onReset={() => {
           setSettingsOpen(false)
           newChat()

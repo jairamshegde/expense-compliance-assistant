@@ -6,6 +6,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from expense_compliance.auth.store import PostgresUserStore
@@ -14,7 +15,14 @@ from expense_compliance.core.config import Settings
 from expense_compliance.expenses.postgres import PostgresExpenseRepository
 from expense_compliance.limits.store import PostgresUsageStore
 from expense_compliance.sandboxes.store import PostgresSandboxStore
-from expense_compliance.wiring import Storage, make_storage, require_jwt_secret, tier_settings
+from expense_compliance.wiring import (
+    Storage,
+    build_graphs,
+    fallback_settings,
+    make_storage,
+    require_jwt_secret,
+    tier_settings,
+)
 
 # Nothing listens here, so the test fails if make_storage tries to connect.
 UNREACHABLE_URL = "postgresql://expense:expense@localhost:1/expense"
@@ -73,11 +81,18 @@ class _OpenedDatabase:
         pass
 
 
+@pytest.mark.parametrize(
+    "error",
+    [
+        psycopg.errors.UndefinedTable('relation "expenses" does not exist'),
+        psycopg.errors.UndefinedColumn('column "provider" does not exist'),
+    ],
+)
 def test_open_without_migrations_says_to_run_them(
-    settings: Settings, monkeypatch: pytest.MonkeyPatch
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, error: Exception
 ) -> None:
     def missing_table(*_: object) -> bool:
-        raise psycopg.errors.UndefinedTable('relation "expenses" does not exist')
+        raise error
 
     monkeypatch.setattr("expense_compliance.wiring.check_tables", missing_table)
 
@@ -133,3 +148,40 @@ def test_tier_key_is_required(settings: Settings, missing: int, message: str) ->
 
     with pytest.raises(RuntimeError, match=message):
         tier_settings(settings, "demo")
+
+
+def test_fallback_settings_use_the_fallback_key(settings: Settings) -> None:
+    settings = dataclasses.replace(
+        settings,
+        openai_api_key="sk-main",
+        tier_models={"presenter": ("openai", "gpt-p", "sk-p")},
+        presenter_fallback=("deepseek", "ds-pro", "ds-key"),
+    )
+
+    fallback = fallback_settings(settings)
+
+    assert fallback is not None
+    assert (fallback.llm_provider, fallback.model) == ("deepseek", "ds-pro")
+    assert fallback.deepseek_api_key == "ds-key"
+    assert fallback.openai_api_key == "sk-main"  # Kept for embeddings.
+    assert (fallback.reasoning_effort, fallback.max_output_tokens) == ("high", 4000)
+
+
+def test_fallback_settings_none_when_unset(settings: Settings) -> None:
+    assert fallback_settings(settings) is None
+
+
+def test_build_graphs_adds_the_presenter_fallback(settings: Settings) -> None:
+    settings = dataclasses.replace(
+        settings,
+        openai_api_key="sk-main",
+        tier_models={
+            "demo": ("openai", "gpt-demo", "sk-demo"),
+            "presenter": ("openai", "gpt-p", "sk-p"),
+        },
+        presenter_fallback=("deepseek", "ds-pro", "ds-key"),
+    )
+
+    graphs = build_graphs(settings, InMemorySaver())
+
+    assert set(graphs) == {"demo", "presenter", "presenter:fallback"}

@@ -1,5 +1,5 @@
 import { parseEvents } from './sse'
-import type { Profile, StreamEvent, Thread, ThreadSummary } from './types'
+import type { Profile, Provider, StreamEvent, Thread, ThreadSummary } from './types'
 
 /** Every API route lives under this prefix. `/health` stays at the root. */
 export const API_BASE = '/api/v1'
@@ -37,6 +37,17 @@ export async function switchEmployee(employeeId: string): Promise<void> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ employee_id: employeeId }),
+  })
+  if (!response.ok) throw new Error(await errorText(response))
+}
+
+/** The presenter moves new conversations to the fallback model, or back. Existing
+ * conversations stay on the model they started with. The server sets a new session cookie. */
+export async function switchProvider(provider: Provider): Promise<void> {
+  const response = await apiFetch(`${API_BASE}/auth/provider`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider }),
   })
   if (!response.ok) throw new Error(await errorText(response))
 }

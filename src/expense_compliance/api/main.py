@@ -22,7 +22,7 @@ from expense_compliance.auth.router import router as auth_router
 from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.router import router as conversations_router
 from expense_compliance.conversations.store import MemoryThreadStore, ThreadStore
-from expense_compliance.core.config import ROOT, TIERS, Settings, get_settings
+from expense_compliance.core.config import ROOT, TIERS, Settings, get_settings, graph_key
 from expense_compliance.core.observability import setup_tracing
 from expense_compliance.employees.router import router as employees_router
 from expense_compliance.expenses.repository import ExpenseRepository
@@ -50,6 +50,7 @@ def create_app(
     model: str | None = None,
     web_dist: Path = WEB_DIST,
     threads: ThreadStore | None = None,
+    fallback_graph: App | None = None,
 ) -> FastAPI:
     """The web app. Tests pass a graph and its stores and secret; otherwise built from settings."""
     if graph is not None:
@@ -64,6 +65,9 @@ def create_app(
         api.state.jwt_secret = jwt_secret
         api.state.threads = threads or MemoryThreadStore()
         api.state.models = dict.fromkeys(TIERS, model)
+        if fallback_graph is not None:
+            api.state.graphs[graph_key("presenter", "fallback")] = fallback_graph
+            api.state.models[graph_key("presenter", "fallback")] = model
     else:
         settings = get_settings()
         jwt_secret = require_jwt_secret(settings)  # Before anything starts.
@@ -71,6 +75,8 @@ def create_app(
         api = FastAPI(title="Plyvant expense assistant", lifespan=_lifespan(settings))
         api.state.jwt_secret = jwt_secret
         api.state.models = {tier: m for tier, (_, m, _) in settings.tier_models.items()}
+        if settings.presenter_fallback:
+            api.state.models[graph_key("presenter", "fallback")] = settings.presenter_fallback[1]
     api.state.login_attempts = LoginAttempts()
     api.state.running = RunningSessions()
 

@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command, StateSnapshot
@@ -14,6 +14,7 @@ from expense_compliance.api.deps import (
     ContextDep,
     GraphDep,
     OwnerDep,
+    ProviderDep,
     RunningDep,
     ThreadsDep,
     UsageDep,
@@ -30,7 +31,7 @@ from expense_compliance.conversations.service import (
 )
 from expense_compliance.conversations.sse import limit_response, stream_response
 from expense_compliance.conversations.store import Owner, Thread, ThreadStore
-from expense_compliance.core.config import TIER_LIMITS
+from expense_compliance.core.config import TIER_LIMITS, graph_key
 from expense_compliance.limits.cap import check_message
 from expense_compliance.limits.checks import ceiling_limit, today, turn_limit
 from expense_compliance.limits.running import RunningSessions
@@ -40,11 +41,18 @@ from expense_compliance.orchestration.supervisor import App
 # Every route needs a login, including those that never build the agent context.
 router = APIRouter(tags=["conversations"], dependencies=[Depends(current_user)])
 
+NO_FALLBACK = (
+    "This conversation used the fallback model, which is no longer configured. "
+    "Start a new conversation."
+)
+
 
 @router.post("/chat")
 async def chat(
     request: ChatRequest,
+    http: Request,
     graph: GraphDep,
+    provider: ProviderDep,
     context: ContextDep,
     threads: ThreadsDep,
     owner: OwnerDep,
@@ -55,14 +63,15 @@ async def chat(
     check_message(request.message)
     thread_id = request.thread_id or str(uuid.uuid4())
     if request.thread_id:
-        await _owned(threads, owner, thread_id)
+        # An existing conversation stays on the model it started with.
+        graph = _run_graph(http, user, await _owned(threads, owner, thread_id))
     if request.thread_id and await is_pending(graph, thread_id):
         raise HTTPException(409, "Approve or reject the pending deletion first.")
     if hit := await turn_limit(user, usage, today()):
         return limit_response(hit)
     _start(running, user)
     try:
-        await threads.touch(owner, thread_id, title_from(request.message))
+        await threads.touch(owner, thread_id, title_from(request.message), provider)
     except BaseException:
         running.finish(user.sid)
         raise
@@ -80,7 +89,7 @@ async def chat(
 @router.post("/resume")
 async def resume(
     request: ResumeRequest,
-    graph: GraphDep,
+    http: Request,
     context: ContextDep,
     threads: ThreadsDep,
     owner: OwnerDep,
@@ -89,7 +98,7 @@ async def resume(
     running: RunningDep,
 ) -> StreamingResponse:
     check_message(request.reason)
-    await _owned(threads, owner, request.thread_id)
+    graph = _run_graph(http, user, await _owned(threads, owner, request.thread_id))
     if not await is_pending(graph, request.thread_id):
         raise HTTPException(409, "Nothing in this conversation is waiting for approval.")
     if hit := await ceiling_limit(user, usage, today()):
@@ -191,6 +200,15 @@ async def _owned(threads: ThreadStore, owner: Owner, thread_id: str) -> Thread:
     if thread is None:
         raise HTTPException(404, "Conversation not found.")
     return thread
+
+
+def _run_graph(http: Request, user: CurrentUser, thread: Thread) -> App:
+    """The graph that runs an existing conversation: the one it started on. Rename, delete and
+    load only read checkpoints, which every graph shares, so they use any graph."""
+    graph: App | None = http.app.state.graphs.get(graph_key(user.tier, thread.provider))
+    if graph is None:
+        raise HTTPException(409, NO_FALLBACK)
+    return graph
 
 
 async def _existing(graph: App, thread_id: str) -> StateSnapshot:

@@ -36,6 +36,9 @@ export type Thread = {
   interrupt: PendingDeletes | null
 }
 
+/** Which of the account's models new conversations use. */
+export type Provider = 'primary' | 'fallback'
+
 export type Profile = {
   username: string
   tier: 'demo' | 'presenter'
@@ -45,6 +48,9 @@ export type Profile = {
   model: string | null
   /** Chat messages left in this session. Null when the account has no limit. */
   turns_left: number | null
+  provider: Provider
+  /** True when the presenter can switch to a fallback model. */
+  fallback_available: boolean
   /** The employees this account can switch to. Empty except for the presenter. */
   employees: { employee_id: string; name: string }[]
 }

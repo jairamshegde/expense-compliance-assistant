@@ -271,6 +271,8 @@ def test_me_shows_the_employee_and_model(tmp_path: Path) -> None:
         "title": "Account Executive",
         "model": "gpt-test",
         "turns_left": 7,
+        "provider": "primary",
+        "fallback_available": False,
         "employees": [],
     }
 

@@ -18,6 +18,7 @@ class Thread:
     thread_id: str
     title: str
     updated_at: dt.datetime  # Timezone-aware UTC.
+    provider: str = "primary"  # The model it started on, and keeps: "primary" or "fallback".
 
 
 @dataclass(frozen=True)
@@ -31,8 +32,11 @@ class Owner:
 class ThreadStore(Protocol):
     """Every call names the owner. Another owner's thread is invisible and never changes."""
 
-    async def touch(self, owner: Owner, thread_id: str, title: str | None = None) -> None:
-        """Mark the thread as used now. Creates it only when a title is given; never retitles."""
+    async def touch(
+        self, owner: Owner, thread_id: str, title: str | None = None, provider: str = "primary"
+    ) -> None:
+        """Mark the thread as used now. Creates it only when a title is given, on `provider`;
+        never retitles and never changes the provider."""
         ...
 
     async def get(self, owner: Owner, thread_id: str) -> Thread | None: ...
@@ -59,7 +63,9 @@ class MemoryThreadStore:
         # Kept in use order, oldest first, so equal timestamps still list in the right order.
         self._threads: dict[str, tuple[Owner, Thread]] = {}
 
-    async def touch(self, owner: Owner, thread_id: str, title: str | None = None) -> None:
+    async def touch(
+        self, owner: Owner, thread_id: str, title: str | None = None, provider: str = "primary"
+    ) -> None:
         current = self._threads.get(thread_id)
         if current and current[0] != owner:
             return
@@ -68,7 +74,9 @@ class MemoryThreadStore:
         self._threads.pop(thread_id, None)
         now = dt.datetime.now(dt.UTC)
         thread = (
-            replace(current[1], updated_at=now) if current else Thread(thread_id, str(title), now)
+            replace(current[1], updated_at=now)
+            if current
+            else Thread(thread_id, str(title), now, provider)
         )
         self._threads[thread_id] = (owner, thread)
 
@@ -103,7 +111,9 @@ class PostgresThreadStore:
     def __init__(self, pool: AsyncConnectionPool[Any]) -> None:
         self._pool = pool
 
-    async def touch(self, owner: Owner, thread_id: str, title: str | None = None) -> None:
+    async def touch(
+        self, owner: Owner, thread_id: str, title: str | None = None, provider: str = "primary"
+    ) -> None:
         # clock_timestamp, not now(): two touches in one transaction still differ.
         if title is None:
             query = (
@@ -114,12 +124,12 @@ class PostgresThreadStore:
         else:
             # The WHERE keeps another owner's row as it is: a client cannot take a thread over.
             query = (
-                "INSERT INTO threads (thread_id, title, sid, employee_id, updated_at) "
-                "VALUES (%s, %s, %s, %s, clock_timestamp()) "
+                "INSERT INTO threads (thread_id, title, sid, employee_id, provider, updated_at) "
+                "VALUES (%s, %s, %s, %s, %s, clock_timestamp()) "
                 "ON CONFLICT (thread_id) DO UPDATE SET updated_at = EXCLUDED.updated_at "
                 "WHERE threads.sid = EXCLUDED.sid AND threads.employee_id = EXCLUDED.employee_id"
             )
-            params = (thread_id, title, owner.sid, owner.employee_id)
+            params = (thread_id, title, owner.sid, owner.employee_id, provider)
         async with self._pool.connection() as conn:
             await conn.execute(query, params)
 
@@ -157,7 +167,7 @@ class PostgresThreadStore:
         async with self._pool.connection() as conn:
             cur = conn.cursor(row_factory=class_row(Thread))
             await cur.execute(
-                "SELECT thread_id, title, updated_at FROM threads "
+                "SELECT thread_id, title, updated_at, provider FROM threads "
                 f"WHERE sid = %s AND employee_id = %s {rest}",
                 (owner.sid, owner.employee_id, *params),
             )
