@@ -1,12 +1,15 @@
 """The presenter's fallback model: the switch, and which graph each conversation runs on."""
 
+import asyncio
 from datetime import UTC, datetime
 from pathlib import Path
 
 import jwt
 from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
 
 from expense_compliance.auth.tokens import read_token
+from expense_compliance.conversations.store import MemoryThreadStore, Owner
 from tests.integration.fakes_auth import (
     PRESENTER_PASSWORD,
     SECRET,
@@ -14,7 +17,7 @@ from tests.integration.fakes_auth import (
     both_users,
     log_in,
 )
-from tests.integration.test_api import events
+from tests.integration.test_api import DINNER, call, events
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 
 PRIMARY = "from primary"
@@ -139,3 +142,74 @@ def test_me_hides_fallback_from_demo(tmp_path: Path) -> None:
     me = api.get("/api/v1/me").json()
 
     assert (me["provider"], me["fallback_available"]) == ("primary", False)
+
+
+def test_old_thread_resumes_on_its_own_provider(tmp_path: Path) -> None:
+    primary = App(
+        tmp_path,
+        ScriptedRouter(plan("expense_agent"), plan("expense_agent")),
+        [
+            call("add_expense", DINNER, "c1"),
+            AIMessage("Saved."),
+            call("delete_expenses", {"expense_ids": [1]}, "c2"),
+            AIMessage("Deleted on primary."),
+        ],
+    )
+    fallback = _app(tmp_path / "fallback", FALLBACK)
+    api = log_in(
+        api_client(
+            primary.app,
+            primary.repo,
+            both_users(),
+            web_dist=tmp_path / "none",
+            fallback_graph=fallback.app,
+        ),
+        "presenter",
+        PRESENTER_PASSWORD,
+    )
+    thread_id = api.post("/api/v1/chat", json={"message": "Add 72"}).headers["x-thread-id"]
+    paused = api.post("/api/v1/chat", json={"thread_id": thread_id, "message": "Delete it"})
+    assert "interrupt" in [name for name, _ in events(paused)]
+    api.post("/api/v1/auth/provider", json={"provider": "fallback"})
+
+    resumed = api.post("/api/v1/resume", json={"thread_id": thread_id, "decision": "approve"})
+
+    tokens = [data["text"] for name, data in events(resumed) if name == "token"]
+    assert "".join(tokens) == "Deleted on primary."
+
+
+def test_old_thread_chat_stays_on_primary(tmp_path: Path) -> None:
+    api = presenter(tmp_path)
+    thread_id = api.post("/api/v1/chat", json={"message": "hello"}).headers["x-thread-id"]
+    api.post("/api/v1/auth/provider", json={"provider": "fallback"})
+
+    response = api.post("/api/v1/chat", json={"thread_id": thread_id, "message": "again"})
+
+    assert PRIMARY in reply_text(response)
+    assert FALLBACK not in reply_text(response)
+
+
+def test_fallback_thread_without_fallback_is_409(tmp_path: Path) -> None:
+    threads = MemoryThreadStore()
+    primary = _app(tmp_path / "primary", PRIMARY)
+    api = log_in(
+        api_client(
+            primary.app, primary.repo, both_users(), web_dist=tmp_path / "none", threads=threads
+        ),
+        "presenter",
+        PRESENTER_PASSWORD,
+    )
+    owner = Owner(str(claims(api)["sid"]), "E1002")
+    asyncio.run(threads.touch(owner, "t-old", "hello", provider="fallback"))
+
+    for path, body in (
+        ("/api/v1/chat", {"thread_id": "t-old", "message": "again"}),
+        ("/api/v1/resume", {"thread_id": "t-old", "decision": "approve"}),
+    ):
+        response = api.post(path, json=body)
+
+        assert response.status_code == 409
+        assert response.json()["detail"] == (
+            "This conversation used the fallback model, which is no longer configured. "
+            "Start a new conversation."
+        )
