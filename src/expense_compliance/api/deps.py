@@ -10,7 +10,7 @@ from expense_compliance.auth.dependencies import CurrentUserDep
 from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.store import Owner, ThreadStore
-from expense_compliance.core.config import graph_key
+from expense_compliance.core.config import Provider, graph_key
 from expense_compliance.employees.repository import get_employee
 from expense_compliance.limits.running import RunningSessions
 from expense_compliance.limits.store import UsageStore
@@ -18,9 +18,20 @@ from expense_compliance.orchestration.supervisor import App
 from expense_compliance.sandboxes.store import SandboxStore
 
 
-def get_graph(request: Request, user: CurrentUserDep) -> App:
+def get_provider(request: Request, user: CurrentUserDep) -> Provider:
+    """The session's provider for new conversations. A session left on a fallback that is no
+    longer configured, after a restart, uses the primary model."""
+    if graph_key(user.tier, user.provider) in request.app.state.graphs:
+        return user.provider
+    return "primary"
+
+
+ProviderDep = Annotated[Provider, Depends(get_provider)]
+
+
+def get_graph(request: Request, user: CurrentUserDep, provider: ProviderDep) -> App:
     """The graph for a new conversation: the user's tier, on the session's provider."""
-    graph: App = request.app.state.graphs[graph_key(user.tier, user.provider)]
+    graph: App = request.app.state.graphs[graph_key(user.tier, provider)]
     return graph
 
 
@@ -41,8 +52,8 @@ def get_threads(request: Request) -> ThreadStore:
     return threads
 
 
-def get_model_name(request: Request, user: CurrentUserDep) -> str | None:
-    model: str | None = request.app.state.models.get(graph_key(user.tier, user.provider))
+def get_model_name(request: Request, user: CurrentUserDep, provider: ProviderDep) -> str | None:
+    model: str | None = request.app.state.models.get(graph_key(user.tier, provider))
     return model
 
 

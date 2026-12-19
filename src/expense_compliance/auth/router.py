@@ -108,7 +108,9 @@ async def switch_provider(
     conversation stays on the model it started with."""
     if current.tier != "presenter":
         raise HTTPException(403, PRESENTER_MODELS)
-    if graph_key("presenter", "fallback") not in request.app.state.graphs:
+    # Switching back to primary always works, also after the fallback was removed.
+    has_fallback = graph_key("presenter", "fallback") in request.app.state.graphs
+    if body.provider == "fallback" and not has_fallback:
         raise HTTPException(422, NO_FALLBACK)
     user = await users.get(current.user_id)
     if user is None:

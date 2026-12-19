@@ -14,6 +14,7 @@ from expense_compliance.api.deps import (
     ContextDep,
     GraphDep,
     OwnerDep,
+    ProviderDep,
     RunningDep,
     ThreadsDep,
     UsageDep,
@@ -51,6 +52,7 @@ async def chat(
     request: ChatRequest,
     http: Request,
     graph: GraphDep,
+    provider: ProviderDep,
     context: ContextDep,
     threads: ThreadsDep,
     owner: OwnerDep,
@@ -69,7 +71,7 @@ async def chat(
         return limit_response(hit)
     _start(running, user)
     try:
-        await threads.touch(owner, thread_id, title_from(request.message), user.provider)
+        await threads.touch(owner, thread_id, title_from(request.message), provider)
     except BaseException:
         running.finish(user.sid)
         raise

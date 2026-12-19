@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
-from expense_compliance.api.deps import ContextDep, ModelNameDep, UsageDep
+from expense_compliance.api.deps import ContextDep, ModelNameDep, ProviderDep, UsageDep
 from expense_compliance.auth.dependencies import CurrentUserDep, current_user
 from expense_compliance.core.config import PRESENTER_EMPLOYEES, graph_key
 from expense_compliance.employees.repository import get_employee
@@ -19,6 +19,7 @@ async def me(
     context: ContextDep,
     user: CurrentUserDep,
     model: ModelNameDep,
+    provider: ProviderDep,
     usage: UsageDep,
 ) -> dict[str, Any]:
     """The logged-in account, the employee the assistant acts for, the chat model in use, the
@@ -34,7 +35,7 @@ async def me(
         "title": employee.title,
         "model": model,
         "turns_left": await turns_left(user, usage),
-        "provider": user.provider,
+        "provider": provider,
         "fallback_available": presenter
         and graph_key("presenter", "fallback") in request.app.state.graphs,
         # The employees this account can switch to: only the presenter has any.

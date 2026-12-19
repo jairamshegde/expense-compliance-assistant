@@ -8,7 +8,7 @@ import jwt
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
-from expense_compliance.auth.tokens import read_token
+from expense_compliance.auth.tokens import issue_token, read_token
 from expense_compliance.conversations.store import MemoryThreadStore, Owner
 from tests.integration.fakes_auth import (
     PRESENTER_PASSWORD,
@@ -33,7 +33,14 @@ def accounts(tmp_path: Path, fallback: bool = True) -> TestClient:
     """The demo and presenter accounts. The primary and fallback graphs reply differently."""
     primary = _app(tmp_path / "primary", PRIMARY)
     extra = {"fallback_graph": _app(tmp_path / "fallback", FALLBACK).app} if fallback else {}
-    return api_client(primary.app, primary.repo, both_users(), web_dist=tmp_path / "none", **extra)
+    return api_client(
+        primary.app,
+        primary.repo,
+        both_users(),
+        web_dist=tmp_path / "none",
+        model="gpt-test",
+        **extra,  # type: ignore[arg-type]
+    )
 
 
 def presenter(tmp_path: Path, fallback: bool = True) -> TestClient:
@@ -213,3 +220,27 @@ def test_fallback_thread_without_fallback_is_409(tmp_path: Path) -> None:
             "This conversation used the fallback model, which is no longer configured. "
             "Start a new conversation."
         )
+
+
+def test_session_on_removed_fallback_uses_primary(tmp_path: Path) -> None:
+    api = presenter(tmp_path, fallback=False)
+    user = asyncio.run(both_users().get(2))
+    assert user is not None
+    sid = str(claims(api)["sid"])
+    # A cookie from before a restart that dropped the fallback.
+    domain = next(iter(api.cookies.jar)).domain
+    api.cookies.clear()
+    token = issue_token(user, sid, SECRET, datetime.now(UTC), provider="fallback")
+    api.cookies.set("session", token, domain=domain)
+
+    chat = api.post("/api/v1/chat", json={"message": "hello"})
+    thread_id = chat.headers["x-thread-id"]
+
+    assert PRIMARY in reply_text(chat)
+    assert api.get(f"/api/v1/threads/{thread_id}").status_code == 200
+    assert api.post("/api/v1/reset").status_code == 204
+    me = api.get("/api/v1/me").json()
+    assert (me["provider"], me["model"]) == ("primary", "gpt-test")
+    back = api.post("/api/v1/auth/provider", json={"provider": "primary"})
+    assert back.status_code == 200
+    assert claims(api)["provider"] == "primary"
