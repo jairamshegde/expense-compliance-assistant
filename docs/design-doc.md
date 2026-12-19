@@ -207,3 +207,5 @@ employee's expenses.
 | 2026-12-18 | A failed or stopped run still counts as a turn | Otherwise breaking runs on purpose would give free turns |
 | 2026-12-18 | Usage days are UTC dates | One day boundary for every visitor and for the per-IP login count |
 | 2026-12-18 | The presenter's fallback provider ships in its own pull request | It needs a third graph and a live DeepSeek run first; the limits do not depend on it |
+| 2026-12-19 | A conversation stays on the provider it started on | OpenAI and DeepSeek reasoning cannot be swapped; a pending approval must resume on its own model |
+| 2026-12-19 | The presenter switches to the fallback model by hand, never on errors | An automatic switch would hide a broken key and could move a conversation mid-run |

@@ -69,7 +69,15 @@ from every model call of a run, also when the run fails or is stopped. The demo 
 per session and 3 logins per IP address per day; each account has a daily token ceiling. A
 reached limit answers with a `limit` event, not an error.
 
-The next pull request adds a manual fallback provider for the presenter.
+**The presenter can switch new conversations to a fallback model.** When
+`FALLBACK_PROVIDER_PRESENTER`, `FALLBACK_MODEL_PRESENTER` and `FALLBACK_API_KEY_PRESENTER` are all
+set, startup builds a third graph on the same checkpointer. `POST /api/v1/auth/provider` re-issues
+the cookie with a `provider` claim (`primary` or `fallback`), which picks the graph for new chats.
+Each conversation stores the provider it started on (`threads.provider`), and a chat or resume on
+it runs there: OpenAI's encrypted reasoning and DeepSeek's `reasoning_content` cannot be swapped
+(ADR-0002), and a pending approval must finish on the model that asked for it. The switch is
+manual. An automatic switch on errors would hide a broken key during a demo and could move a
+conversation mid-run.
 
 ## Consequences
 

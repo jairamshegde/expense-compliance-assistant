@@ -101,7 +101,7 @@ message or resume while the same session still has a reply being written.
 | `GET /api/v1/threads/{thread_id}` | The messages, their citations and any waiting approval |
 | `PATCH /api/v1/threads/{thread_id}` | Renames the conversation. The body is `{"title": ...}`. |
 | `DELETE /api/v1/threads/{thread_id}` | Deletes the conversation. Saved expenses stay. |
-| `GET /api/v1/me` | The username and tier, the employee's id, name and title, the model, the chat messages left (`turns_left`), and the employees the account can switch to |
+| `GET /api/v1/me` | The username and tier, the employee's id, name and title, the model, the chat messages left (`turns_left`), the model for new conversations (`provider`: `primary` or `fallback`), whether the presenter can switch to a fallback (`fallback_available`), and the employees the account can switch to |
 
 Every request acts for the employee in the session cookie; an `employee_id` in a request body is
 ignored. Conversations and their titles are kept in Postgres and survive a restart.
@@ -123,3 +123,14 @@ show in another.
 `demo` acts as E1001 Priya Sharma. `presenter` starts as E1002 Daniel Okafor and can switch to
 E1003 Mei Lin. The switch returns 403 `Only the presenter account can switch employees.` for
 `demo`, and 422 `Choose one of: E1002, E1003.` for any other id.
+
+## Fallback model
+
+| Endpoint | Result |
+| --- | --- |
+| `POST /api/v1/auth/provider` | Presenter only. The body is `{"provider": "primary"}` or `{"provider": "fallback"}`. Sets a new cookie for the same session and employee. |
+
+New conversations use the chosen model. A conversation stays on the model it started with, also
+after a switch. The switch returns 403 `Only the presenter account can switch models.` for `demo`,
+and 422 `No fallback model is configured.` when the server has none. A chat or resume on a
+conversation started on a fallback model that is no longer configured returns 409.

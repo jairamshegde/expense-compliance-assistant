@@ -22,10 +22,10 @@ request. A milestone is tagged when all its WPs are merged.
 
 M0, M1 and M2 are complete. M3 is in progress: the API (M3.1) and the web client (M3.2) are done,
 the code is grouped by feature module under a versioned `/api/v1` (ADR-0005), and expenses and
-conversations are kept in Postgres when `DATABASE_URL` is set (M3.3, ADR-0006). M3.4 is in
-progress: login with a session cookie, per-login sandboxes, thread owners, reset and the
-presenter's employee switch are done, each tier runs on its own model, key and limits, and the
-web API requires Postgres (ADR-0007). The presenter's fallback provider is the last M3.4 item.
+conversations are kept in Postgres when `DATABASE_URL` is set (M3.3, ADR-0006). M3.4 is done:
+login with a session cookie, per-login sandboxes, thread owners, reset, the presenter's employee
+switch and fallback model, and each tier on its own model, key and limits (ADR-0007). The web API
+requires Postgres. Deployment (M3.5) is next.
 
 ## Target architecture
 

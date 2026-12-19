@@ -52,6 +52,7 @@ Set these in `.env`. [.env.example](.env.example) has every variable with a comm
 | `MODEL_DEMO`, `MODEL_PRESENTER` | required | The chat model for each account type |
 | `API_KEY_DEMO`, `API_KEY_PRESENTER` | required | The provider key for each account type. No fallback to `OPENAI_API_KEY` |
 | `LLM_PROVIDER_DEMO`, `LLM_PROVIDER_PRESENTER` | `openai` | `openai` or `deepseek` |
+| `FALLBACK_PROVIDER_PRESENTER`, `FALLBACK_MODEL_PRESENTER`, `FALLBACK_API_KEY_PRESENTER` | none | Optional. A second model the presenter can switch new conversations to. Set all three or none |
 | `CURRENT_EMPLOYEE_ID` | `E1001` in `.env.example` | Required at startup. The web API takes the employee from the login |
 
 **Terminal client and evals**
