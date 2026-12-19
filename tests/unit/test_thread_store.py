@@ -183,3 +183,27 @@ def test_delete_sandbox_returns_its_thread_ids(
         assert [t.thread_id for t in await store.recent(o.b)] == ["t3"]
 
     run(store_and_owners, body)
+
+
+def test_touch_stores_the_provider(store_and_owners: tuple[OpenStore, Owners]) -> None:
+    async def body(store: ThreadStore, o: Owners) -> None:
+        await store.touch(o.a, "t1", "hi", provider="fallback")
+        await store.touch(o.a, "t2", "hello")
+
+        first, second = await store.get(o.a, "t1"), await store.get(o.a, "t2")
+        assert first is not None and first.provider == "fallback"
+        assert second is not None and second.provider == "primary"
+
+    run(store_and_owners, body)
+
+
+def test_touch_never_changes_the_provider(store_and_owners: tuple[OpenStore, Owners]) -> None:
+    async def body(store: ThreadStore, o: Owners) -> None:
+        await store.touch(o.a, "t1", "hi", provider="fallback")
+        await store.touch(o.a, "t1", "hi", provider="primary")
+        await store.touch(o.a, "t1")
+
+        thread = await store.get(o.a, "t1")
+        assert thread is not None and thread.provider == "fallback"
+
+    run(store_and_owners, body)

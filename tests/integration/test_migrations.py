@@ -35,3 +35,14 @@ def test_threads_have_owners(db_url: str) -> None:
         ).fetchall()
 
     assert {("threads", "sid"), ("threads", "employee_id")} <= set(rows)
+
+
+@pytest.mark.db
+def test_threads_remember_their_provider(db_url: str) -> None:
+    with psycopg.connect(db_url) as conn:
+        default = conn.execute(
+            "select column_default from information_schema.columns "
+            "where table_name = 'threads' and column_name = 'provider'"
+        ).fetchone()
+
+    assert default is not None and default[0].startswith("'primary'")

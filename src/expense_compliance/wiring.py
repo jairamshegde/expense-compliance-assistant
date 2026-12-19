@@ -13,7 +13,7 @@ from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from psycopg.conninfo import conninfo_to_dict
-from psycopg.errors import UndefinedTable
+from psycopg.errors import UndefinedColumn, UndefinedTable
 from psycopg_pool import ConnectionPool
 
 from expense_compliance.agents.expense.state import AgentContext
@@ -62,7 +62,7 @@ class Storage:
         await self.database.open()
         try:
             check_tables(self.database.pool)
-        except UndefinedTable as e:
+        except (UndefinedTable, UndefinedColumn) as e:
             raise RuntimeError(
                 "The database is missing tables. Run `alembic upgrade head`, then start the API "
                 "again."
@@ -92,9 +92,9 @@ def make_storage(settings: Settings) -> Storage:
 
 
 def check_tables(pool: ConnectionPool) -> None:
-    """Raises UndefinedTable when the newest migration's table is missing."""
+    """Raises UndefinedTable or UndefinedColumn when the newest migration is missing."""
     with pool.connection() as conn:
-        conn.execute("SELECT 1 FROM usage LIMIT 0")
+        conn.execute("SELECT provider FROM threads LIMIT 0")
 
 
 def require_jwt_secret(settings: Settings) -> str:

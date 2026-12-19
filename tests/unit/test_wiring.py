@@ -81,11 +81,18 @@ class _OpenedDatabase:
         pass
 
 
+@pytest.mark.parametrize(
+    "error",
+    [
+        psycopg.errors.UndefinedTable('relation "expenses" does not exist'),
+        psycopg.errors.UndefinedColumn('column "provider" does not exist'),
+    ],
+)
 def test_open_without_migrations_says_to_run_them(
-    settings: Settings, monkeypatch: pytest.MonkeyPatch
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, error: Exception
 ) -> None:
     def missing_table(*_: object) -> bool:
-        raise psycopg.errors.UndefinedTable('relation "expenses" does not exist')
+        raise error
 
     monkeypatch.setattr("expense_compliance.wiring.check_tables", missing_table)
 
