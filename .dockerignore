@@ -1,6 +1,6 @@
 # Only the paths the Dockerfile copies are needed. Secrets and local state stay out.
-.env
-.env.*
+**/.env
+**/.env.*
 var/
 .git
 .github

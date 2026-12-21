@@ -7,8 +7,8 @@ from expense_compliance.auth.client_ip import client_ip
 PEER = "10.0.0.9"
 
 
-def request(forwarded: str | None = None) -> Request:
-    headers = [(b"x-forwarded-for", forwarded.encode())] if forwarded is not None else []
+def request(*forwarded: str) -> Request:
+    headers = [(b"x-forwarded-for", line.encode()) for line in forwarded]
     return Request({"type": "http", "headers": headers, "client": (PEER, 1)})
 
 
@@ -31,3 +31,8 @@ def test_short_or_missing_header_uses_the_peer() -> None:
 
 def test_blank_entries_are_skipped() -> None:
     assert client_ip(request("5.5.5.5, "), 1) == "5.5.5.5"
+
+
+def test_a_proxy_header_line_after_the_clients_counts() -> None:
+    # The client sends its own header line; the proxy adds a second one instead of extending it.
+    assert client_ip(request("6.6.6.6", "5.5.5.5"), 1) == "5.5.5.5"
