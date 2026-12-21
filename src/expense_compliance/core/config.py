@@ -83,6 +83,7 @@ class Settings:
     presenter_fallback: tuple[str, str, str] | None = None
     # Proxies in front of the API that append to X-Forwarded-For: 0 locally, 1 on Render.
     trusted_proxy_hops: int = 0
+    api_docs: bool = True  # /docs, /redoc and /openapi.json; off in production.
 
 
 def get_settings() -> Settings:
@@ -117,6 +118,7 @@ def get_settings() -> Settings:
         tier_models={tier: _tier_model(tier) for tier in TIERS},
         presenter_fallback=_presenter_fallback(),
         trusted_proxy_hops=_count("TRUSTED_PROXY_HOPS"),
+        api_docs=_flag("API_DOCS", default=True),
     )
 
 

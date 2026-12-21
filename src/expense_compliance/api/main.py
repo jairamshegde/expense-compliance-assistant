@@ -13,6 +13,7 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -52,12 +53,13 @@ def create_app(
     threads: ThreadStore | None = None,
     fallback_graph: App | None = None,
     trusted_proxy_hops: int = 0,
+    api_docs: bool = True,
 ) -> FastAPI:
     """The web app. Tests pass a graph and its stores and secret; otherwise built from settings."""
     if graph is not None:
         if None in (repo, users, sandboxes, usage, jwt_secret):
             raise ValueError("Pass repo, users, sandboxes, usage and jwt_secret with graph.")
-        api = FastAPI(title="Plyvant expense assistant")
+        api = FastAPI(title="Plyvant expense assistant", **_docs(api_docs))
         api.state.graphs = {tier: graph for tier in TIERS}  # One graph serves both in tests.
         api.state.expenses_for = lambda sid: repo  # One store for every session in tests.
         api.state.users = users
@@ -74,7 +76,11 @@ def create_app(
         settings = get_settings()
         jwt_secret = require_jwt_secret(settings)  # Before anything starts.
         setup_tracing(settings)
-        api = FastAPI(title="Plyvant expense assistant", lifespan=_lifespan(settings))
+        api = FastAPI(
+            title="Plyvant expense assistant",
+            lifespan=_lifespan(settings),
+            **_docs(settings.api_docs),
+        )
         api.state.jwt_secret = jwt_secret
         api.state.trusted_proxy_hops = settings.trusted_proxy_hops
         api.state.models = {tier: m for tier, (_, m, _) in settings.tier_models.items()}
@@ -95,6 +101,13 @@ def create_app(
         # After the API routes, so they take precedence.
         api.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
     return api
+
+
+def _docs(enabled: bool) -> dict[str, Any]:
+    """FastAPI's documentation routes, or none of them."""
+    if enabled:
+        return {}
+    return {"docs_url": None, "redoc_url": None, "openapi_url": None}
 
 
 def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:

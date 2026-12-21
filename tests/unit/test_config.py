@@ -37,6 +37,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "FALLBACK_MODEL_PRESENTER",
         "FALLBACK_API_KEY_PRESENTER",
         "TRUSTED_PROXY_HOPS",
+        "API_DOCS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -233,3 +234,11 @@ def test_bad_trusted_proxy_hops_fail(monkeypatch: pytest.MonkeyPatch, value: str
 
     with pytest.raises(RuntimeError, match="TRUSTED_PROXY_HOPS"):
         get_settings()
+
+
+def test_api_docs_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    assert get_settings().api_docs is True
+
+    monkeypatch.setenv("API_DOCS", "false")
+    assert get_settings().api_docs is False

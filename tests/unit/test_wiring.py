@@ -185,3 +185,17 @@ def test_build_graphs_adds_the_presenter_fallback(settings: Settings) -> None:
     graphs = build_graphs(settings, InMemorySaver())
 
     assert set(graphs) == {"demo", "presenter", "presenter:fallback"}
+
+
+def test_build_graphs_without_the_main_openai_key(settings: Settings) -> None:
+    # Production leaves OPENAI_API_KEY unset: each tier spends from its own key.
+    settings = dataclasses.replace(
+        settings,
+        openai_api_key=None,
+        tier_models={
+            "demo": ("openai", "gpt-demo", "sk-demo"),
+            "presenter": ("openai", "gpt-p", "sk-p"),
+        },
+    )
+
+    assert set(build_graphs(settings, InMemorySaver())) == {"demo", "presenter"}
