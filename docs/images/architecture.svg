@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 590" width="1190" height="590" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 630" width="1240" height="630" role="img" aria-labelledby="title desc">
   <title id="title">Architecture of the expense compliance assistant</title>
-  <desc id="desc">The web client talks to an API that streams events. The API runs the agent graph: a supervisor routes each message to an expense agent or a policy agent. The agents use a language model, the policy document, the expense store and a checkpointer. Every run is traced.</desc>
+  <desc id="desc">The web client sends each message with a session cookie, through Cloudflare, to a FastAPI service on Render. The API checks the session and the tier limits, then runs the agent graph: a supervisor routes each message to an expense agent or a policy agent. The agents call a language model, read the policy document and keep expenses and checkpoints in Neon Postgres. The API keeps users, sandboxes, usage and threads in the same database. The terminal client runs the same agents locally, without the API.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#6b7280"/>
@@ -18,6 +18,8 @@
     .label { font-size: 11px; fill: #6b7280; }
     .box { fill: #ffffff; stroke: #d1d5db; stroke-width: 1.2; }
     .group { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .deploy { fill: #fcfcfd; stroke: #94a3b8; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    .db { fill: #f0f9ff; stroke: #7dd3fc; stroke-width: 1.2; }
     .chip { fill: #f9fafb; stroke: #e5e7eb; }
     .llm { fill: #eef2ff; stroke: #a5b4fc; }
     .code { fill: #ecfdf5; stroke: #6ee7b7; }
@@ -26,125 +28,149 @@
     .trace { stroke: #9ca3af; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
   </style>
 
-  <rect x="0.5" y="0.5" width="1189" height="589" rx="16" fill="#ffffff" stroke="#e5e7eb"/>
+  <rect x="0.5" y="0.5" width="1239" height="629" rx="16" fill="#ffffff" stroke="#e5e7eb"/>
 
   <!-- Section labels -->
-  <text class="section" x="24" y="44">CLIENTS</text>
-  <text class="section" x="274" y="44">API</text>
-  <text class="section" x="534" y="44">AGENTS</text>
-  <text class="section" x="994" y="44">MODELS AND DATA</text>
+  <text class="section" x="24" y="40">CLIENTS</text>
+  <text class="section" x="264" y="40">API</text>
+  <text class="section" x="544" y="40">AGENTS</text>
+  <text class="section" x="1004" y="40">MODELS AND DATA</text>
 
-  <!-- Clients -->
-  <rect class="box" x="24" y="70" width="190" height="96" rx="12"/>
-  <text class="h2" x="42" y="98">Web client</text>
-  <text class="small" x="42" y="124">Streams replies, shows</text>
-  <text class="small" x="42" y="141">citations and approvals</text>
+  <!-- The Render service holds the API and the agents -->
+  <rect class="deploy" x="248" y="56" width="712" height="510" rx="16"/>
+  <text class="small" x="264" y="552">Render: one Docker web service on the free plan, behind Cloudflare</text>
 
-  <rect class="box" x="24" y="420" width="190" height="80" rx="12"/>
-  <text class="h2" x="42" y="448">Terminal client</text>
-  <text class="small" x="42" y="470">Same graph, no API</text>
+  <!-- Web client -->
+  <rect class="box" x="24" y="72" width="170" height="110" rx="12"/>
+  <text class="h2" x="42" y="100">Web client</text>
+  <text class="small" x="42" y="122">React. Streams replies,</text>
+  <text class="small" x="42" y="139">shows citations and</text>
+  <text class="small" x="42" y="156">approval cards</text>
 
-  <!-- Web client and API -->
-  <line class="flow" x1="214" y1="108" x2="272" y2="108" marker-end="url(#arrow)"/>
-  <text class="label" x="244" y="100" text-anchor="middle">message</text>
-  <line class="flow" x1="274" y1="140" x2="216" y2="140" marker-end="url(#arrow)"/>
-  <text class="label" x="244" y="156" text-anchor="middle">events</text>
+  <line class="flow" x1="194" y1="112" x2="262" y2="112" marker-end="url(#arrow)"/>
+  <text class="label" x="220" y="104" text-anchor="middle">message</text>
+  <line class="flow" x1="264" y1="150" x2="196" y2="150" marker-end="url(#arrow)"/>
+  <text class="label" x="220" y="166" text-anchor="middle">events</text>
 
-  <!-- API -->
-  <rect class="box" x="274" y="70" width="200" height="290" rx="12"/>
-  <text class="h1" x="292" y="98">Web API</text>
-  <text class="sub" x="292" y="118">Async, one run per request</text>
-  <rect class="chip" x="290" y="134" width="168" height="28" rx="6"/>
-  <text class="mono" x="302" y="153">POST /chat</text>
-  <rect class="chip" x="290" y="170" width="168" height="28" rx="6"/>
-  <text class="mono" x="302" y="189">POST /resume</text>
-  <rect class="chip" x="290" y="206" width="168" height="28" rx="6"/>
-  <text class="mono" x="302" y="225">GET /threads</text>
-  <rect class="chip" x="290" y="242" width="168" height="28" rx="6"/>
-  <text class="mono" x="302" y="261">PATCH /threads/{id}</text>
-  <rect class="chip" x="290" y="278" width="168" height="28" rx="6"/>
-  <text class="mono" x="302" y="297">DELETE /threads/{id}</text>
-  <text class="small" x="292" y="336">Streams Server-Sent Events</text>
+  <!-- Web API -->
+  <rect class="box" x="264" y="72" width="220" height="420" rx="12"/>
+  <text class="h1" x="282" y="100">Web API</text>
+  <text class="sub" x="282" y="120">FastAPI, one run per request</text>
 
-  <!-- API and CLI into the graph -->
-  <line class="flow" x1="474" y1="166" x2="532" y2="166" marker-end="url(#arrow)"/>
-  <text class="label" x="504" y="158" text-anchor="middle">runs</text>
-  <line class="flow" x1="214" y1="460" x2="532" y2="460" marker-end="url(#arrow)"/>
-  <text class="label" x="374" y="452" text-anchor="middle">runs the graph directly</text>
+  <rect class="code" x="280" y="136" width="188" height="48" rx="8"/>
+  <text class="h3" x="292" y="156">Session check</text>
+  <text class="small" x="292" y="174">JWT cookie, own sandbox</text>
 
-  <!-- LangGraph app -->
-  <rect class="group" x="534" y="70" width="400" height="430" rx="14"/>
+  <rect class="code" x="280" y="194" width="188" height="48" rx="8"/>
+  <text class="h3" x="292" y="214">Tier limits</text>
+  <text class="small" x="292" y="232">messages, logins, tokens</text>
 
-  <rect class="llm" x="554" y="90" width="360" height="64" rx="10"/>
-  <text class="h2" x="572" y="117">Supervisor</text>
-  <text class="sub" x="572" y="139">Routes each message and plans which agents run</text>
+  <rect class="chip" x="280" y="258" width="188" height="28" rx="6"/>
+  <text class="mono" x="292" y="277">POST /chat</text>
+  <rect class="chip" x="280" y="292" width="188" height="28" rx="6"/>
+  <text class="mono" x="292" y="311">POST /resume</text>
+  <rect class="chip" x="280" y="326" width="188" height="28" rx="6"/>
+  <text class="mono" x="292" y="345">/threads</text>
+  <rect class="chip" x="280" y="360" width="188" height="28" rx="6"/>
+  <text class="mono" x="292" y="379">/auth  /reset  /me</text>
 
-  <line class="flow" x1="642" y1="154" x2="642" y2="188" marker-end="url(#arrow)"/>
-  <line class="flow" x1="826" y1="154" x2="826" y2="188" marker-end="url(#arrow)"/>
+  <text class="small" x="282" y="420">Streams Server-Sent Events</text>
+  <text class="small" x="282" y="438">Visitor address from the</text>
+  <text class="small" x="282" y="455">proxy chain, for the limits</text>
+
+  <line class="flow" x1="484" y1="166" x2="542" y2="166" marker-end="url(#arrow)"/>
+  <text class="label" x="513" y="158" text-anchor="middle">runs</text>
+
+  <!-- Agent graph -->
+  <rect class="group" x="544" y="72" width="400" height="420" rx="14"/>
+
+  <rect class="llm" x="564" y="90" width="360" height="64" rx="10"/>
+  <text class="h2" x="582" y="117">Supervisor</text>
+  <text class="sub" x="582" y="139">Routes each message and plans which agents run</text>
+
+  <line class="flow" x1="652" y1="154" x2="652" y2="186" marker-end="url(#arrow)"/>
+  <line class="flow" x1="836" y1="154" x2="836" y2="186" marker-end="url(#arrow)"/>
 
   <!-- Expense agent -->
-  <rect class="box" x="554" y="190" width="176" height="294" rx="12"/>
-  <text class="h2" x="570" y="218">Expense agent</text>
-  <text class="small" x="570" y="236">Saves and checks expenses</text>
-  <rect class="code" x="566" y="254" width="152" height="60" rx="8"/>
-  <text class="h3" x="578" y="279">Tools</text>
-  <text class="small" x="578" y="298">add, list, total, delete</text>
-  <rect class="code" x="566" y="328" width="152" height="60" rx="8"/>
-  <text class="h3" x="578" y="353">Policy rules</text>
-  <text class="small" x="578" y="372">check each new expense</text>
-  <rect class="human" x="566" y="402" width="152" height="60" rx="8"/>
-  <text class="h3" x="578" y="427">Approval</text>
-  <text class="small" x="578" y="446">pauses before a delete</text>
+  <rect class="box" x="564" y="188" width="176" height="290" rx="12"/>
+  <text class="h2" x="580" y="216">Expense agent</text>
+  <text class="small" x="580" y="234">Saves and checks expenses</text>
+  <rect class="code" x="576" y="250" width="152" height="60" rx="8"/>
+  <text class="h3" x="588" y="275">Tools</text>
+  <text class="small" x="588" y="294">add, list, total, delete</text>
+  <rect class="code" x="576" y="322" width="152" height="60" rx="8"/>
+  <text class="h3" x="588" y="347">Policy rules</text>
+  <text class="small" x="588" y="366">check each new expense</text>
+  <rect class="human" x="576" y="394" width="152" height="60" rx="8"/>
+  <text class="h3" x="588" y="419">Approval</text>
+  <text class="small" x="588" y="438">pauses before a delete</text>
 
   <!-- Policy agent -->
-  <rect class="box" x="738" y="190" width="176" height="294" rx="12"/>
-  <text class="h2" x="754" y="218">Policy agent</text>
-  <text class="small" x="754" y="236">Answers with citations</text>
-  <rect class="llm" x="750" y="254" width="152" height="60" rx="8"/>
-  <text class="h3" x="762" y="279">Answer</text>
-  <text class="small" x="762" y="298">whole policy in context</text>
-  <rect class="code" x="750" y="328" width="152" height="60" rx="8"/>
-  <text class="h3" x="762" y="353">Citation check</text>
-  <text class="small" x="762" y="372">verifies cited sections</text>
-  <rect class="llm" x="750" y="402" width="152" height="60" rx="8"/>
-  <text class="h3" x="762" y="427">Not covered</text>
-  <text class="small" x="762" y="446">when the policy is silent</text>
+  <rect class="box" x="748" y="188" width="176" height="290" rx="12"/>
+  <text class="h2" x="764" y="216">Policy agent</text>
+  <text class="small" x="764" y="234">Answers with citations</text>
+  <rect class="llm" x="760" y="250" width="152" height="60" rx="8"/>
+  <text class="h3" x="772" y="275">Answer</text>
+  <text class="small" x="772" y="294">whole policy in context</text>
+  <rect class="code" x="760" y="322" width="152" height="60" rx="8"/>
+  <text class="h3" x="772" y="347">Citation check</text>
+  <text class="small" x="772" y="366">verifies cited sections</text>
+  <rect class="llm" x="760" y="394" width="152" height="60" rx="8"/>
+  <text class="h3" x="772" y="419">Not covered</text>
+  <text class="small" x="772" y="438">when the policy is silent</text>
 
   <!-- Graph to models and data -->
-  <line class="flow" x1="934" y1="102" x2="992" y2="102" marker-end="url(#arrow)"/>
-  <line class="flow" x1="934" y1="182" x2="992" y2="182" marker-end="url(#arrow)"/>
-  <line class="flow" x1="934" y1="262" x2="992" y2="262" marker-end="url(#arrow)"/>
-  <line class="flow" x1="934" y1="342" x2="992" y2="342" marker-end="url(#arrow)"/>
-  <line class="trace" x1="934" y1="468" x2="992" y2="468" marker-end="url(#arrow)"/>
+  <line class="flow" x1="944" y1="114" x2="1002" y2="114" marker-end="url(#arrow)"/>
+  <line class="flow" x1="944" y1="204" x2="1002" y2="204" marker-end="url(#arrow)"/>
+  <line class="trace" x1="944" y1="280" x2="1002" y2="280" marker-end="url(#arrow)"/>
+  <line class="flow" x1="944" y1="400" x2="1002" y2="400" marker-end="url(#arrow)"/>
+
+  <!-- API to the database, below the agents -->
+  <path class="flow" d="M374 492 V524 H1110 V494" marker-end="url(#arrow)"/>
+  <text class="label" x="744" y="516" text-anchor="middle">users, sandboxes, usage, threads</text>
 
   <!-- Models and data -->
-  <rect class="box" x="994" y="70" width="172" height="64" rx="12"/>
-  <text class="h3" x="1010" y="96">Language model</text>
-  <text class="small" x="1010" y="116">Routes, answers, fills fields</text>
+  <rect class="box" x="1004" y="72" width="212" height="84" rx="12"/>
+  <text class="h3" x="1020" y="98">Language models</text>
+  <text class="small" x="1020" y="118">OpenAI, one key per tier</text>
+  <text class="small" x="1020" y="136">Presenter fallback: DeepSeek</text>
 
-  <rect class="box" x="994" y="150" width="172" height="64" rx="12"/>
-  <text class="h3" x="1010" y="176">Policy document</text>
-  <text class="small" x="1010" y="196">Source of every answer</text>
+  <rect class="box" x="1004" y="172" width="212" height="64" rx="12"/>
+  <text class="h3" x="1020" y="198">Policy document</text>
+  <text class="small" x="1020" y="218">Source of every answer</text>
 
-  <rect class="box" x="994" y="230" width="172" height="64" rx="12"/>
-  <text class="h3" x="1010" y="256">Expense store</text>
-  <text class="small" x="1010" y="276">Each employee's expenses</text>
+  <rect class="box" x="1004" y="252" width="212" height="56" rx="12" stroke-dasharray="5 4"/>
+  <text class="h3" x="1020" y="276">Tracing</text>
+  <text class="small" x="1020" y="295">Phoenix, when configured</text>
 
-  <rect class="box" x="994" y="310" width="172" height="64" rx="12"/>
-  <text class="h3" x="1010" y="336">Checkpointer</text>
-  <text class="small" x="1010" y="356">Saves each conversation</text>
+  <rect class="db" x="1004" y="324" width="212" height="168" rx="12"/>
+  <text class="h3" x="1020" y="350">Postgres (Neon)</text>
+  <text class="small" x="1020" y="370">Survives restarts and deploys</text>
+  <rect class="chip" x="1018" y="384" width="184" height="26" rx="6"/>
+  <text class="small" x="1030" y="401">users, sandboxes, usage</text>
+  <rect class="chip" x="1018" y="416" width="184" height="26" rx="6"/>
+  <text class="small" x="1030" y="433">expenses, one copy per login</text>
+  <rect class="chip" x="1018" y="448" width="184" height="26" rx="6"/>
+  <text class="small" x="1030" y="465">threads, checkpoints</text>
 
-  <rect class="box" x="994" y="436" width="172" height="64" rx="12" stroke-dasharray="5 4"/>
-  <text class="h3" x="1010" y="462">Tracing</text>
-  <text class="small" x="1010" y="482">Every step of every run</text>
+  <!-- Terminal client, outside the service -->
+  <rect class="box" x="24" y="404" width="170" height="88" rx="12"/>
+  <text class="h2" x="42" y="430">Terminal client</text>
+  <text class="small" x="42" y="452">Runs the same agents</text>
+  <text class="small" x="42" y="469">on your machine,</text>
+  <text class="small" x="42" y="486">without the API</text>
 
   <!-- Legend -->
-  <rect class="llm" x="24" y="538" width="14" height="14" rx="3"/>
-  <text class="small" x="46" y="550">LLM step</text>
-  <rect class="code" x="124" y="538" width="14" height="14" rx="3"/>
-  <text class="small" x="146" y="550">Checked in code</text>
-  <rect class="human" x="264" y="538" width="14" height="14" rx="3"/>
-  <text class="small" x="286" y="550">Waits for the user</text>
-  <line class="trace" x1="414" y1="545" x2="446" y2="545"/>
-  <text class="small" x="456" y="550">Traces</text>
+  <rect class="llm" x="24" y="596" width="14" height="14" rx="3"/>
+  <text class="small" x="46" y="608">LLM step</text>
+  <rect class="code" x="124" y="596" width="14" height="14" rx="3"/>
+  <text class="small" x="146" y="608">Checked in code</text>
+  <rect class="human" x="264" y="596" width="14" height="14" rx="3"/>
+  <text class="small" x="286" y="608">Waits for the user</text>
+  <rect class="db" x="414" y="596" width="14" height="14" rx="3"/>
+  <text class="small" x="436" y="608">Stored data</text>
+  <line class="trace" x1="534" y1="603" x2="566" y2="603"/>
+  <text class="small" x="576" y="608">Traces</text>
+  <rect class="deploy" x="644" y="596" width="22" height="14" rx="3"/>
+  <text class="small" x="676" y="608">Deployed service</text>
 </svg>

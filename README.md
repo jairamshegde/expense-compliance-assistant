@@ -130,14 +130,22 @@ Also available:
 
 ## Architecture
 
-![Architecture: web client, web API, a supervisor with expense and policy agents, models and data](docs/images/architecture.svg)
+![Architecture: the web client calls the API on Render, which checks the session and limits, runs a supervisor with expense and policy agents, and keeps its data in Postgres](docs/images/architecture.svg)
 
+- The **React web client** sends each message with a session cookie and shows the reply as it
+  streams in, with citations and approval cards.
+- The **FastAPI** service checks the session and the account's limits, then runs the agents and
+  streams each step back as Server-Sent Events. Each login works on its own copy of the sample
+  expenses, and each account type has its own model, API key and limits.
 - A **supervisor** reads each message and picks the agents that handle it.
 - The **expense agent** adds, lists, totals and deletes expenses through tools. Code applies the
   policy rules; the model only explains the result. A delete pauses the graph until you decide.
 - The **policy agent** answers from the policy document. Code checks each cited section before you
   see the answer.
-- A **FastAPI** service streams each run to the **React** web client as Server-Sent Events.
+- **Postgres** keeps users, sandboxes, usage, expenses, conversations and checkpoints, so a
+  pending approval survives a restart.
+
+[docs/architecture.md](docs/architecture.md) follows one request from login to the streamed reply.
 
 Code is grouped by feature ([ADR-0005](docs/adr/0005-module-layout.md)):
 
