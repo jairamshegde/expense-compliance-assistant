@@ -35,9 +35,10 @@ The path of a delete, from login to the streamed reply.
 1. **Login.** `POST /api/v1/auth/login` checks the password with argon2.
    - Limits come first: 10 failed attempts per address in 15 minutes, and for the demo, 3 logins
      per address per day and the daily token ceiling.
-   - The address is the entry Cloudflare appended to `X-Forwarded-For`, two places from the
-     right, because Render's load balancer appends Cloudflare's own address after it
-     (`TRUSTED_PROXY_HOPS=2`). An entry the client wrote is never used.
+   - The address is the entry Cloudflare appended to `X-Forwarded-For`, three places from the
+     right: the proxies behind Cloudflare each append one more (`TRUSTED_PROXY_HOPS=3`). An
+     entry the client wrote is never used. A request with fewer entries is counted under the
+     proxy's own address, so a short chain makes the limits stricter, never looser.
    - A new sandbox gets a private copy of the sample expenses. The response sets an HttpOnly,
      Secure, SameSite=Lax cookie holding a JWT with `sub`, `tier`, `employee_id`, `sid`,
      `provider` and `ver`.

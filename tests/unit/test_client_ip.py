@@ -38,7 +38,9 @@ def test_a_proxy_header_line_after_the_clients_counts() -> None:
     assert client_ip(request("6.6.6.6", "5.5.5.5"), 1) == "5.5.5.5"
 
 
-def test_behind_cloudflare_and_render_two_hops_take_cloudflares_entry() -> None:
-    # Client's own entry, then the address Cloudflare saw, then Cloudflare's own address,
-    # appended by Render's load balancer.
-    assert client_ip(request("203.0.113.7, 49.36.10.20, 172.70.1.1"), 2) == "49.36.10.20"
+def test_on_render_three_hops_take_the_address_cloudflare_saw() -> None:
+    # The chain seen on Render: the client's own entry, the address Cloudflare saw, then one
+    # entry from each of the two proxies after Cloudflare.
+    forwarded = "203.0.113.7, 49.36.10.20, 10.1.2.3, 172.70.1.1"
+    assert client_ip(request(forwarded), 3) == "49.36.10.20"
+    assert client_ip(request("49.36.10.20, 10.1.2.3, 172.70.1.1"), 3) == "49.36.10.20"
