@@ -1,0 +1,51 @@
+# Render Blueprint: the web API and web client as one free Docker service.
+# Postgres is on Neon (ADR-0006); paste its direct connection string as DATABASE_URL.
+# Values marked `sync: false` are secrets: Render asks for them when the Blueprint is created,
+# and they live only in the Render dashboard.
+# VITE_DEMO_PASSWORD must equal DEMO_PASSWORD: the login screen's "Try the demo" button uses it.
+# Leave all three FALLBACK_* empty, or set all three.
+services:
+  - type: web
+    name: expense-assistant
+    runtime: docker
+    plan: free
+    region: virginia # Next to the Neon project in AWS US East (N. Virginia).
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: CURRENT_EMPLOYEE_ID
+        value: E1001
+      - key: API_DOCS
+        value: "false"
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: LLM_PROVIDER_DEMO
+        value: openai
+      - key: MODEL_DEMO
+        value: gpt-6-luna
+      - key: LLM_PROVIDER_PRESENTER
+        value: openai
+      - key: MODEL_PRESENTER
+        value: gpt-6-luna
+      - key: VITE_DEMO_USERNAME
+        value: demo
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: PRESENTER_PASSWORD
+        sync: false
+      - key: API_KEY_DEMO
+        sync: false
+      - key: API_KEY_PRESENTER
+        sync: false
+      - key: VITE_DEMO_PASSWORD
+        sync: false
+      - key: FALLBACK_PROVIDER_PRESENTER
+        sync: false
+      - key: FALLBACK_MODEL_PRESENTER
+        sync: false
+      - key: FALLBACK_API_KEY_PRESENTER
+        sync: false
