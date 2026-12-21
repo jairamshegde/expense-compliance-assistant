@@ -20,12 +20,12 @@ request. A milestone is tagged when all its WPs are merged.
 
 ## Current state
 
-M0, M1 and M2 are complete. M3 is in progress: the API (M3.1) and the web client (M3.2) are done,
-the code is grouped by feature module under a versioned `/api/v1` (ADR-0005), and expenses and
-conversations are kept in Postgres when `DATABASE_URL` is set (M3.3, ADR-0006). M3.4 is done:
-login with a session cookie, per-login sandboxes, thread owners, reset, the presenter's employee
-switch and fallback model, and each tier on its own model, key and limits (ADR-0007). The web API
-requires Postgres. Deployment (M3.5) is next.
+M0 to M3 are complete. The API (M3.1) and the web client (M3.2) are done, the code is grouped by
+feature module under a versioned `/api/v1` (ADR-0005), and expenses and conversations are kept in
+Postgres (M3.3, ADR-0006). M3.4 added login with a session cookie, per-login sandboxes, thread
+owners, reset, the presenter's employee switch and fallback model, and each tier on its own model,
+key and limits (ADR-0007). M3.5 deployed the service to Render with Postgres on Neon:
+https://expense-assistant-2rf0.onrender.com. Tracing for the deployed service (M4.1) is next.
 
 ## Target architecture
 
