@@ -54,7 +54,7 @@ Set these in `.env`. [.env.example](.env.example) has every variable with a comm
 | `LLM_PROVIDER_DEMO`, `LLM_PROVIDER_PRESENTER` | `openai` | `openai` or `deepseek` |
 | `FALLBACK_PROVIDER_PRESENTER`, `FALLBACK_MODEL_PRESENTER`, `FALLBACK_API_KEY_PRESENTER` | none | Optional. A second model the presenter can switch new conversations to. Set all three or none |
 | `CURRENT_EMPLOYEE_ID` | `E1001` in `.env.example` | Required at startup. The web API takes the employee from the login |
-| `TRUSTED_PROXY_HOPS` | `0` | Proxies in front of the API that append to `X-Forwarded-For`. `1` on Render |
+| `TRUSTED_PROXY_HOPS` | `0` | Proxies in front of the API that append to `X-Forwarded-For`. `2` on Render: Cloudflare, then Render's load balancer |
 | `API_DOCS` | `true` | FastAPI's `/docs`, `/redoc` and `/openapi.json`. `false` in production |
 
 **Terminal client and evals**

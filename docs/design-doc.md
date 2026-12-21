@@ -211,5 +211,5 @@ employee's expenses.
 | 2026-12-19 | The presenter switches to the fallback model by hand, never on errors | An automatic switch would hide a broken key and could move a conversation mid-run |
 | 2026-12-21 | Deploy on Render's free web service with Neon's free Postgres | $0; Render's free database expires after 30 days, and Neon's never pauses for inactivity. See ADR-0006 |
 | 2026-12-21 | Migrations and the account seed run in the container's start command | Render's pre-deploy step is for paid services only; both steps are safe to repeat |
-| 2026-12-21 | The client address is the entry the proxy appended to `X-Forwarded-For` | Behind Render's proxy every request comes from the proxy; a client can write its own leftmost entries |
+| 2026-12-21 | The client address is the entry Cloudflare appended to `X-Forwarded-For`, two hops from the right | Render serves through Cloudflare and its own load balancer, so one hop gave Cloudflare's address and visitors shared one login count; a client can write its own leftmost entries |
 | 2026-12-21 | Production leaves `OPENAI_API_KEY` unset | Each tier spends from its own capped key, and the default policy context needs no embeddings |

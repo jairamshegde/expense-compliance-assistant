@@ -18,7 +18,7 @@ services:
       - key: API_DOCS
         value: "false"
       - key: TRUSTED_PROXY_HOPS
-        value: "1"
+        value: "2" # Cloudflare adds the visitor's address, then Render's load balancer adds Cloudflare's.
       - key: LLM_PROVIDER_DEMO
         value: openai
       - key: MODEL_DEMO

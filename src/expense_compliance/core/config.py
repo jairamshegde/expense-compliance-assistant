@@ -81,7 +81,8 @@ class Settings:
     tier_models: dict[str, tuple[str, str | None, str | None]] = field(default_factory=dict)
     # The presenter's optional second model: (provider, model, api_key). None when unset.
     presenter_fallback: tuple[str, str, str] | None = None
-    # Proxies in front of the API that append to X-Forwarded-For: 0 locally, 1 on Render.
+    # Proxies in front of the API that append to X-Forwarded-For: 0 locally, 2 on Render
+    # (Cloudflare, then Render's load balancer).
     trusted_proxy_hops: int = 0
     api_docs: bool = True  # /docs, /redoc and /openapi.json; off in production.
 

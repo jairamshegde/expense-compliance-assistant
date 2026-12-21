@@ -36,3 +36,9 @@ def test_blank_entries_are_skipped() -> None:
 def test_a_proxy_header_line_after_the_clients_counts() -> None:
     # The client sends its own header line; the proxy adds a second one instead of extending it.
     assert client_ip(request("6.6.6.6", "5.5.5.5"), 1) == "5.5.5.5"
+
+
+def test_behind_cloudflare_and_render_two_hops_take_cloudflares_entry() -> None:
+    # Client's own entry, then the address Cloudflare saw, then Cloudflare's own address,
+    # appended by Render's load balancer.
+    assert client_ip(request("203.0.113.7, 49.36.10.20, 172.70.1.1"), 2) == "49.36.10.20"
