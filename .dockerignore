@@ -1,0 +1,19 @@
+# Only the paths the Dockerfile copies are needed. Secrets and local state stay out.
+.env
+.env.*
+var/
+.git
+.github
+.claude
+.superpowers
+**/node_modules
+web/dist
+tests
+evals
+experiments
+docs
+**/__pycache__
+*.egg-info
+.mypy_cache
+.ruff_cache
+.pytest_cache
