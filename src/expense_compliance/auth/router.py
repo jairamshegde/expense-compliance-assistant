@@ -1,5 +1,6 @@
 """Login and logout. The session is a signed token in an HttpOnly cookie."""
 
+import logging
 from datetime import UTC, datetime
 from typing import Any
 
@@ -49,6 +50,7 @@ async def login(
     sandboxes: SandboxesDep,
     usage: UsageDep,
 ) -> dict[str, Any]:
+    _log_proxy_chain(request, secret)  # Temporary: removed once the hop count is confirmed.
     ip = client_ip(request, request.app.state.trusted_proxy_hops)
     now = datetime.now(UTC)
     # Checked first: a blocked address is refused even with the right password.
@@ -128,6 +130,24 @@ async def logout() -> Response:
     response = Response(status_code=204)
     response.delete_cookie(COOKIE_NAME, path="/", secure=True, httponly=True, samesite="lax")
     return response
+
+
+def _log_proxy_chain(request: Request, secret: str) -> None:
+    """Temporary: the shape of the proxy chain, as keyed hashes, never raw addresses."""
+
+    def h(value: str | None) -> str:
+        return ip_hash(value, secret)[:8] if value else "-"
+
+    header = ",".join(request.headers.getlist("x-forwarded-for"))
+    entries = [h(e.strip()) for e in header.split(",") if e.strip()]
+    logging.getLogger("uvicorn.error").info(
+        "proxy chain: peer=%s xff=%s cf=%s true=%s real=%s",
+        h(request.client.host if request.client else None),
+        entries,
+        h(request.headers.get("cf-connecting-ip")),
+        h(request.headers.get("true-client-ip")),
+        h(request.headers.get("x-real-ip")),
+    )
 
 
 def _set_session(response: Response, user: User, token: str) -> None:
