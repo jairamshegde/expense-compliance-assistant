@@ -10,85 +10,6 @@ visit after a quiet spell takes about a minute while the free service wakes up.
 > [!WARNING]
 > Plyvant is a fictional company. Its policy, its employees and their expenses are sample data.
 
-## Quick start
-
-You need Conda (or Python 3.12), Node 24, Docker and an OpenAI API key.
-
-1. Install:
-
-   ```bash
-   git clone https://github.com/jairamshegde/expense-compliance-assistant.git
-   cd expense-compliance-assistant
-   conda env create -f environment.yml
-   conda activate expense-compliance
-   pip install -e .
-   cp .env.example .env
-   ```
-
-2. In `.env`, fill in the variables marked **required** in [Configuration](#configuration).
-
-3. Start Postgres, create the tables and the two login accounts, build the web client and start
-   the server:
-
-   ```bash
-   docker compose up -d
-   alembic upgrade head
-   python scripts/seed_users.py
-   (cd web && npm install && npm run build)
-   uvicorn expense_compliance.api.main:create_app --factory --port 8000
-   ```
-
-4. Open http://localhost:8000 and log in as `demo` or `presenter` with the passwords from `.env`.
-   Use Chrome or Firefox: the session cookie is Secure, and they treat `localhost` as secure.
-
-## Configuration
-
-Set these in `.env`. [.env.example](.env.example) has every variable with a comment.
-
-**Web API**
-
-| Variable | Default | What it sets |
-| --- | --- | --- |
-| `DATABASE_URL` | required | Postgres. Locally: `postgresql://expense:expense@localhost:5432/expense` |
-| `JWT_SECRET` | required | Signs login tokens, at least 32 characters |
-| `DEMO_PASSWORD`, `PRESENTER_PASSWORD` | required | The two login accounts, at least 12 characters. Rerun `scripts/seed_users.py` after a change |
-| `MODEL_DEMO`, `MODEL_PRESENTER` | required | The chat model for each account type |
-| `API_KEY_DEMO`, `API_KEY_PRESENTER` | required | The provider key for each account type. No fallback to `OPENAI_API_KEY` |
-| `LLM_PROVIDER_DEMO`, `LLM_PROVIDER_PRESENTER` | `openai` | `openai` or `deepseek` |
-| `FALLBACK_PROVIDER_PRESENTER`, `FALLBACK_MODEL_PRESENTER`, `FALLBACK_API_KEY_PRESENTER` | none | Optional. A second model the presenter can switch new conversations to. Set all three or none |
-| `CURRENT_EMPLOYEE_ID` | `E1001` in `.env.example` | Required at startup. The web API takes the employee from the login |
-| `TRUSTED_PROXY_HOPS` | `0` | Proxies in front of the API that append to `X-Forwarded-For`. `3` on Render: Cloudflare and the proxies behind it |
-| `API_DOCS` | `true` | FastAPI's `/docs`, `/redoc` and `/openapi.json`. `false` in production |
-
-**Terminal client and evals**
-
-| Variable | Default | What it sets |
-| --- | --- | --- |
-| `LLM_PROVIDER` | `openai` | `openai` or `deepseek` |
-| `MODEL` | required | A reasoning model |
-| `REASONING_EFFORT` | `medium` | `low`, `medium` or `high` |
-| `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` | none | The key for the chosen provider. OpenAI also serves the embeddings |
-| `EXPENSES_FILE` | `var/expenses.json` | Where the terminal client keeps expenses |
-
-**Policy search, tracing and tests**
-
-| Variable | Default | What it sets |
-| --- | --- | --- |
-| `POLICY_CONTEXT` | `stuffing` | `stuffing` (the whole policy in the prompt) or `retrieval` |
-| `RETRIEVAL_METHOD` | `vector` | `vector`, `hybrid` or `bm25`, for `retrieval` only |
-| `CHUNK_CONTEXT` | `llm` | `llm`, `heading` or `none` |
-| `RERANK` | `true` | Re-rank the top 10 search results |
-| `POLICY_MIN_RELEVANCE` | none | Below this re-rank score the answer is "not covered" |
-| `EMBEDDING_MODEL` | `text-embedding-3-small` | OpenAI embedding model |
-| `PHOENIX_COLLECTOR_ENDPOINT` | none (tracing off) | Locally: `http://localhost:6006/v1/traces` |
-| `TEST_DATABASE_URL` | none (db tests skipped) | A separate database; the tests empty its tables |
-
-**Web client** (`web/.env.local`, read at build time)
-
-| Variable | Default | What it sets |
-| --- | --- | --- |
-| `VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD` | none (button hidden) | The "Try the demo" button on the login screen |
-
 ## Usage
 
 **Record an expense.** Type it in plain words:
@@ -147,6 +68,9 @@ Also available:
 
 [docs/architecture.md](docs/architecture.md) follows one request from login to the streamed reply.
 
+<details>
+<summary>Code layout</summary>
+
 Code is grouped by feature ([ADR-0005](docs/adr/0005-module-layout.md)):
 
 ```
@@ -167,9 +91,95 @@ web/               React client
 evals/             eval suites and datasets
 ```
 
+</details>
+
 Built with Python, LangGraph and LangChain; OpenAI or DeepSeek models; FastAPI and Pydantic;
 Postgres 16, psycopg 3 and Alembic; React 19, TypeScript, Vite, Tailwind CSS and shadcn/ui;
 Phoenix and OpenTelemetry for tracing.
+
+## Quick start
+
+You need Conda (or Python 3.12), Node 24, Docker and an OpenAI API key.
+
+1. Install:
+
+   ```bash
+   git clone https://github.com/jairamshegde/expense-compliance-assistant.git
+   cd expense-compliance-assistant
+   conda env create -f environment.yml
+   conda activate expense-compliance
+   pip install -e .
+   cp .env.example .env
+   ```
+
+2. In `.env`, fill in the variables marked **required** in [Configuration](#configuration).
+
+3. Start Postgres, create the tables and the two login accounts, build the web client and start
+   the server:
+
+   ```bash
+   docker compose up -d
+   alembic upgrade head
+   python scripts/seed_users.py
+   (cd web && npm install && npm run build)
+   uvicorn expense_compliance.api.main:create_app --factory --port 8000
+   ```
+
+4. Open http://localhost:8000 and log in as `demo` or `presenter` with the passwords from `.env`.
+   Use Chrome or Firefox: the session cookie is Secure, and they treat `localhost` as secure.
+
+## Configuration
+
+Set these in `.env`. [.env.example](.env.example) has every variable with a comment.
+
+**Web API**
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `DATABASE_URL` | required | Postgres. Locally: `postgresql://expense:expense@localhost:5432/expense` |
+| `JWT_SECRET` | required | Signs login tokens, at least 32 characters |
+| `DEMO_PASSWORD`, `PRESENTER_PASSWORD` | required | The two login accounts, at least 12 characters. Rerun `scripts/seed_users.py` after a change |
+| `MODEL_DEMO`, `MODEL_PRESENTER` | required | The chat model for each account type |
+| `API_KEY_DEMO`, `API_KEY_PRESENTER` | required | The provider key for each account type. No fallback to `OPENAI_API_KEY` |
+| `LLM_PROVIDER_DEMO`, `LLM_PROVIDER_PRESENTER` | `openai` | `openai` or `deepseek` |
+| `FALLBACK_PROVIDER_PRESENTER`, `FALLBACK_MODEL_PRESENTER`, `FALLBACK_API_KEY_PRESENTER` | none | Optional. A second model the presenter can switch new conversations to. Set all three or none |
+| `CURRENT_EMPLOYEE_ID` | `E1001` in `.env.example` | Required at startup. The web API takes the employee from the login |
+| `TRUSTED_PROXY_HOPS` | `0` | Proxies in front of the API that append to `X-Forwarded-For`. `3` on Render: Cloudflare and the proxies behind it |
+| `API_DOCS` | `true` | FastAPI's `/docs`, `/redoc` and `/openapi.json`. `false` in production |
+
+<details>
+<summary>Terminal client, evals, policy search, tracing and the web client build</summary>
+
+**Terminal client and evals**
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `openai` | `openai` or `deepseek` |
+| `MODEL` | required | A reasoning model |
+| `REASONING_EFFORT` | `medium` | `low`, `medium` or `high` |
+| `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` | none | The key for the chosen provider. OpenAI also serves the embeddings |
+| `EXPENSES_FILE` | `var/expenses.json` | Where the terminal client keeps expenses |
+
+**Policy search, tracing and tests**
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `POLICY_CONTEXT` | `stuffing` | `stuffing` (the whole policy in the prompt) or `retrieval` |
+| `RETRIEVAL_METHOD` | `vector` | `vector`, `hybrid` or `bm25`, for `retrieval` only |
+| `CHUNK_CONTEXT` | `llm` | `llm`, `heading` or `none` |
+| `RERANK` | `true` | Re-rank the top 10 search results |
+| `POLICY_MIN_RELEVANCE` | none | Below this re-rank score the answer is "not covered" |
+| `EMBEDDING_MODEL` | `text-embedding-3-small` | OpenAI embedding model |
+| `PHOENIX_COLLECTOR_ENDPOINT` | none (tracing off) | Locally: `http://localhost:6006/v1/traces` |
+| `TEST_DATABASE_URL` | none (db tests skipped) | A separate database; the tests empty its tables |
+
+**Web client** (`web/.env.local`, read at build time)
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD` | none (button hidden) | The "Try the demo" button on the login screen |
+
+</details>
 
 ## Tests and evals
 
