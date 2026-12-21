@@ -54,6 +54,8 @@ Set these in `.env`. [.env.example](.env.example) has every variable with a comm
 | `LLM_PROVIDER_DEMO`, `LLM_PROVIDER_PRESENTER` | `openai` | `openai` or `deepseek` |
 | `FALLBACK_PROVIDER_PRESENTER`, `FALLBACK_MODEL_PRESENTER`, `FALLBACK_API_KEY_PRESENTER` | none | Optional. A second model the presenter can switch new conversations to. Set all three or none |
 | `CURRENT_EMPLOYEE_ID` | `E1001` in `.env.example` | Required at startup. The web API takes the employee from the login |
+| `TRUSTED_PROXY_HOPS` | `0` | Proxies in front of the API that append to `X-Forwarded-For`. `1` on Render |
+| `API_DOCS` | `true` | FastAPI's `/docs`, `/redoc` and `/openapi.json`. `false` in production |
 
 **Terminal client and evals**
 
@@ -179,6 +181,27 @@ python -m evals.run <suite>         # real LLM calls, see evals/README.md
 These cases also shaped the prompts and rules, so the scores are optimistic. Held-out cases come
 in a later milestone.
 
+## Deploy
+
+The live demo runs on a free [Render](https://render.com) web service with a free
+[Neon](https://neon.com) Postgres database, both in US East (N. Virginia). `render.yaml` describes
+the service; the `Dockerfile` builds the web client and the API into one image.
+
+1. **Neon:** create a project in AWS US East (N. Virginia). Set the compute to a fixed 0.25 CU,
+   so the free monthly hours last. Copy the **direct** connection string, not the pooled one.
+2. **Provider accounts:** give each tier's API key a hard spending cap. The code limits turns and
+   daily tokens, but only the provider can stop a leaked key.
+3. **Render:** New → Blueprint, then pick this repository. Render reads `render.yaml` and asks for
+   the secret values: `DATABASE_URL` (the Neon string), a new `JWT_SECRET`, both passwords (the
+   presenter's at least 24 random characters), both API keys, and `VITE_DEMO_PASSWORD`, which
+   must equal `DEMO_PASSWORD`. Leave the three `FALLBACK_*` values empty, or set all three.
+4. Each push to `main` deploys again. On start, the container applies migrations and creates or
+   updates the two accounts (`scripts/start.sh`).
+
+On the free plan the service sleeps after 15 idle minutes, and the next visit takes about a
+minute to load. Conversations and pending approvals are kept in Postgres, so a restart loses
+nothing.
+
 ## Contributing, license and links
 
 - **Contributing:** branch off `main`, one change per pull request. Before you push, run the CI
@@ -186,6 +209,7 @@ in a later milestone.
   `npm run typecheck`, `npm run lint`, `npm test`. The pull request checklist asks whether this
   README needs an update.
 - **License:** [MIT](LICENSE).
-- **Docs:** [design doc](docs/design-doc.md), [architecture decisions](docs/adr),
+- **Docs:** [design doc](docs/design-doc.md), [architecture](docs/architecture.md),
+  [architecture decisions](docs/adr),
   [API reference](docs/api.md), [evals](evals/README.md), [roadmap](docs/roadmap.md).
 - **Issues:** [GitHub issues](https://github.com/jairamshegde/expense-compliance-assistant/issues).

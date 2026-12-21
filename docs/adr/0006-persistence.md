@@ -58,5 +58,11 @@ loop it was created in, so `create_app` builds the stores and the graph in the F
   needs a migration and nothing else.
 - **The terminal client stays on JSON and memory.** It runs the graph sync, and the Postgres
   checkpointer is async only.
+- **Production Postgres is Neon's free plan, not Render's** (2026-12-21). Render's free
+  database expires after 30 days and is deleted 14 days later. Supabase's free database pauses
+  after a week without use and needs a manual restore. Neon's sleeps after 5 idle minutes and
+  wakes on the next query in under a second. The compute is fixed at 0.25 CU, so the free 100
+  CU-hours last about 400 running hours a month. The app connects with Neon's direct string and
+  keeps its own connection pool. Nothing in the code depends on the host: only `DATABASE_URL`.
 - **Seed ids were kept.** The shared seed loaded ids 1 to 371. Since ADR-0007, each login's copy
   gets new ids.

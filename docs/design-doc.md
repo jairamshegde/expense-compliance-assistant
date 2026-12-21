@@ -209,3 +209,7 @@ employee's expenses.
 | 2026-12-18 | The presenter's fallback provider ships in its own pull request | It needs a third graph and a live DeepSeek run first; the limits do not depend on it |
 | 2026-12-19 | A conversation stays on the provider it started on | OpenAI and DeepSeek reasoning cannot be swapped; a pending approval must resume on its own model |
 | 2026-12-19 | The presenter switches to the fallback model by hand, never on errors | An automatic switch would hide a broken key and could move a conversation mid-run |
+| 2026-12-21 | Deploy on Render's free web service with Neon's free Postgres | $0; Render's free database expires after 30 days, and Neon's never pauses for inactivity. See ADR-0006 |
+| 2026-12-21 | Migrations and the account seed run in the container's start command | Render's pre-deploy step is for paid services only; both steps are safe to repeat |
+| 2026-12-21 | The client address is the entry the proxy appended to `X-Forwarded-For` | Behind Render's proxy every request comes from the proxy; a client can write its own leftmost entries |
+| 2026-12-21 | Production leaves `OPENAI_API_KEY` unset | Each tier spends from its own capped key, and the default policy context needs no embeddings |
