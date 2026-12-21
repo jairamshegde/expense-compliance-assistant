@@ -507,8 +507,8 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 ### M3.5 Deployment
 
 - `Dockerfile`: a Node stage builds `web/`; the slim Python image (pip) copies in the static files.
-- `render.yaml`: web service plus Postgres, environment variables, a health check, and migrations
-  on deploy.
+- `render.yaml`: the web service, environment variables, a health check, and migrations on
+  start. Postgres runs on Neon (ADR-0006).
 - The README gets the live URL and run instructions.
 - `docs/architecture.md`: the system diagram and the path of one request, from login through
   JWT check, `/api/v1/chat`, supervisor, agent, tool, approval and Postgres, back to the streamed reply.

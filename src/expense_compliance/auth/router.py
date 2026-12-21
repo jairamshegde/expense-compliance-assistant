@@ -12,6 +12,7 @@ from expense_compliance.api.deps import (
     UsageDep,
     UsersDep,
 )
+from expense_compliance.auth.client_ip import client_ip
 from expense_compliance.auth.dependencies import COOKIE_NAME, LOG_IN, CurrentUserDep
 from expense_compliance.auth.models import User
 from expense_compliance.auth.passwords import DUMMY_HASH, verify_password
@@ -48,7 +49,7 @@ async def login(
     sandboxes: SandboxesDep,
     usage: UsageDep,
 ) -> dict[str, Any]:
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request, request.app.state.trusted_proxy_hops)
     now = datetime.now(UTC)
     # Checked first: a blocked address is refused even with the right password.
     if attempts.blocked(ip, now):

@@ -36,6 +36,8 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "FALLBACK_PROVIDER_PRESENTER",
         "FALLBACK_MODEL_PRESENTER",
         "FALLBACK_API_KEY_PRESENTER",
+        "TRUSTED_PROXY_HOPS",
+        "API_DOCS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -215,3 +217,28 @@ def test_unknown_fallback_provider_fails(monkeypatch: pytest.MonkeyPatch) -> Non
 
     with pytest.raises(RuntimeError, match="FALLBACK_PROVIDER_PRESENTER must be one of"):
         get_settings()
+
+
+def test_trusted_proxy_hops_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    assert get_settings().trusted_proxy_hops == 0
+
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    assert get_settings().trusted_proxy_hops == 1
+
+
+@pytest.mark.parametrize("value", ["-1", "x"])
+def test_bad_trusted_proxy_hops_fail(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", value)
+
+    with pytest.raises(RuntimeError, match="TRUSTED_PROXY_HOPS"):
+        get_settings()
+
+
+def test_api_docs_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    assert get_settings().api_docs is True
+
+    monkeypatch.setenv("API_DOCS", "false")
+    assert get_settings().api_docs is False

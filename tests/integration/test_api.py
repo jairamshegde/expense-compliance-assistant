@@ -302,3 +302,12 @@ def test_long_message_is_refused_before_the_model(tmp_path: Path) -> None:
     assert resume.status_code == 422
     assert router.prompts == []
     assert api.get("/api/v1/threads").json() == []
+
+
+def test_api_docs_can_be_turned_off(tmp_path: Path) -> None:
+    app = App(tmp_path, ScriptedRouter(), [])
+    api = api_client(app.app, app.repo, web_dist=tmp_path / "none", api_docs=False)
+
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert api.get(path).status_code == 404
+    assert api.get("/health").status_code == 200
