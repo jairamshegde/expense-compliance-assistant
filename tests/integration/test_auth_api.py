@@ -243,3 +243,34 @@ def test_me_lists_employees_for_the_presenter_only(tmp_path: Path) -> None:
         {"employee_id": "E1002", "name": "Daniel Okafor"},
         {"employee_id": "E1003", "name": "Mei Lin"},
     ]
+
+
+def behind_proxy(tmp_path: Path) -> TestClient:
+    """Behind one trusted proxy, which appends the client's address to X-Forwarded-For."""
+    app = App(tmp_path, ScriptedRouter(plan("expense_agent")), [])
+    return api_client(app.app, app.repo, web_dist=tmp_path / "none", trusted_proxy_hops=1)
+
+
+def login_via(api: TestClient, forwarded: str, password: str = DEMO_PASSWORD) -> int:
+    response = api.post(
+        "/api/v1/auth/login",
+        json={"username": "demo", "password": password},
+        headers={"X-Forwarded-For": forwarded},
+    )
+    return response.status_code
+
+
+def test_failed_logins_count_the_proxy_address_not_the_spoofed_one(tmp_path: Path) -> None:
+    api = behind_proxy(tmp_path)
+    for i in range(10):
+        assert login_via(api, f"{i}.0.0.1, 5.5.5.5", "wrong") == 401
+
+    assert login_via(api, "9.9.9.9, 5.5.5.5") == 429
+
+
+def test_failed_logins_from_another_proxy_address_are_separate(tmp_path: Path) -> None:
+    api = behind_proxy(tmp_path)
+    for i in range(10):
+        assert login_via(api, f"{i}.0.0.1, 5.5.5.5", "wrong") == 401
+
+    assert login_via(api, "9.9.9.9, 7.7.7.7") == 200

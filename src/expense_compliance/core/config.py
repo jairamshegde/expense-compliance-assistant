@@ -81,6 +81,8 @@ class Settings:
     tier_models: dict[str, tuple[str, str | None, str | None]] = field(default_factory=dict)
     # The presenter's optional second model: (provider, model, api_key). None when unset.
     presenter_fallback: tuple[str, str, str] | None = None
+    # Proxies in front of the API that append to X-Forwarded-For: 0 locally, 1 on Render.
+    trusted_proxy_hops: int = 0
 
 
 def get_settings() -> Settings:
@@ -114,6 +116,7 @@ def get_settings() -> Settings:
         jwt_secret=os.getenv("JWT_SECRET") or None,
         tier_models={tier: _tier_model(tier) for tier in TIERS},
         presenter_fallback=_presenter_fallback(),
+        trusted_proxy_hops=_count("TRUSTED_PROXY_HOPS"),
     )
 
 
@@ -144,6 +147,13 @@ def _choice(name: str, default: str, allowed: tuple[str, ...]) -> str:
     if value not in allowed:
         raise RuntimeError(f"{name} must be one of: {', '.join(allowed)}. Got {value!r}.")
     return value
+
+
+def _count(name: str) -> int:
+    value = os.getenv(name) or "0"
+    if not value.isdigit():
+        raise RuntimeError(f"{name} must be a whole number, 0 or more. Got {value!r}.")
+    return int(value)
 
 
 def _flag(name: str, default: bool) -> bool:

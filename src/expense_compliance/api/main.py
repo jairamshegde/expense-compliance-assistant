@@ -51,6 +51,7 @@ def create_app(
     web_dist: Path = WEB_DIST,
     threads: ThreadStore | None = None,
     fallback_graph: App | None = None,
+    trusted_proxy_hops: int = 0,
 ) -> FastAPI:
     """The web app. Tests pass a graph and its stores and secret; otherwise built from settings."""
     if graph is not None:
@@ -65,6 +66,7 @@ def create_app(
         api.state.jwt_secret = jwt_secret
         api.state.threads = threads or MemoryThreadStore()
         api.state.models = dict.fromkeys(TIERS, model)
+        api.state.trusted_proxy_hops = trusted_proxy_hops
         if fallback_graph is not None:
             api.state.graphs[graph_key("presenter", "fallback")] = fallback_graph
             api.state.models[graph_key("presenter", "fallback")] = model
@@ -74,6 +76,7 @@ def create_app(
         setup_tracing(settings)
         api = FastAPI(title="Plyvant expense assistant", lifespan=_lifespan(settings))
         api.state.jwt_secret = jwt_secret
+        api.state.trusted_proxy_hops = settings.trusted_proxy_hops
         api.state.models = {tier: m for tier, (_, m, _) in settings.tier_models.items()}
         if settings.presenter_fallback:
             api.state.models[graph_key("presenter", "fallback")] = settings.presenter_fallback[1]
