@@ -5,7 +5,7 @@
 **Live demo:** https://expense-assistant-2rf0.onrender.com. Click **Try the demo**. The first
 visit after a quiet spell takes about a minute while the free service wakes up.
 
-![The web client saves a dinner in London and flags three policy sections](docs/images/web-client.png)
+![The web client saves a dinner in London and cites the policy section on alcohol](docs/images/web-client.png)
 
 > [!WARNING]
 > Plyvant is a fictional company. Its policy, its employees and their expenses are sample data.
