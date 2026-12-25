@@ -85,5 +85,6 @@ conversation mid-run.
 - **The failed-login counter resets on restart.** Accepted while the app runs as one process.
 - **Local login needs a browser that treats `localhost` as secure** (Chrome, Firefox), because
   the cookie is Secure.
-- **The demo password is public.** The account is shared on purpose; the limits in the next pull
-  requests bound what a visitor can spend.
+- **The demo password is public.** The account is shared on purpose; the per-session,
+  per-address and daily limits, and the hard limit on its API project, bound what a visitor can
+  spend.

@@ -1,6 +1,7 @@
 # Expense Compliance Assistant: design doc
 
-**Status:** M0 in progress: expense agent, supervisor routing and routing eval.
+**Status:** M0 to M3 are done: the expense and policy agents, the policy check on every add, and the
+deployed web app. The [roadmap](roadmap.md) lists what comes next.
 
 ## Problem statement
 
@@ -211,6 +212,6 @@ employee's expenses.
 | 2026-12-19 | The presenter switches to the fallback model by hand, never on errors | An automatic switch would hide a broken key and could move a conversation mid-run |
 | 2026-12-21 | Deploy on Render's free web service with Neon's free Postgres | $0; Render's free database expires after 30 days, and Neon's never pauses for inactivity. See ADR-0006 |
 | 2026-12-21 | Migrations and the account seed run in the container's start command | Render's pre-deploy step is for paid services only; both steps are safe to repeat |
-| 2026-12-21 | The client address is the entry Cloudflare appended to `X-Forwarded-For`, three hops from the right | Measured on the live service: three proxies append after Cloudflare's entry. One hop grouped visitors into one login count, two gave a different value per request; a client can write its own leftmost entries |
+| 2026-12-21 | The client address is the entry Cloudflare appended to `X-Forwarded-For`, three hops from the right | Measured on the live service: Cloudflare appends the visitor's address, then two proxies behind it append one entry each. One hop grouped visitors into one login count, two gave a different value per request; a client can write its own leftmost entries |
 | 2026-12-21 | Trust a hop count, not Cloudflare's `CF-Connecting-IP` | A request that skips the proxies has a short chain and falls back to the peer address, which is stricter; a trusted header would let such a request set its own address |
 | 2026-12-21 | Production leaves `OPENAI_API_KEY` unset | Each tier spends from its own capped key, and the default policy context needs no embeddings |
