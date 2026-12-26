@@ -321,7 +321,7 @@ whole-policy-in-the-prompt baseline before it is adopted.
   on the not-covered and answerable rows.
 
 Decided (ADR-0003): stuffing. Citations 0.98 against 0.85, not covered 1.00 for both, 1.5 s
-against 2.1 s median latency, $0.20 against $0.57 per 1k turns. Retrieval missed the city tier
+against 2.1 s median latency, $0.09 against $0.39 per 1k turns. Retrieval missed the city tier
 table that most city questions depend on. Before M1 closes:
 
 - Done: answer and rewrite steps see the last 10 turns, not 3; the RAG eval had found answers
@@ -607,7 +607,7 @@ M1 workflow stays the default unless the comparison justifies the change.
 
 **Precondition:** the policy agent uses retrieval. M1.5 chose the whole policy in the prompt, so
 the agent doesn't search and M6 is on hold. It starts when the corpus outgrows that choice: a
-second document, or a policy past the cost crossover in ADR-0003 (about 16k tokens with a warm
+second document, or a policy past the cost crossover in ADR-0003 (about 25k tokens with a warm
 prompt cache). Re-run the RAG eval first; M6 starts only if it then chooses retrieval.
 
 ### M6.1 Failure analysis

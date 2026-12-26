@@ -143,17 +143,17 @@ correctness against the reference answer. One run per strategy, 2026-12-13.
 | Answerable questions refused | 1 | 7 |
 | Input tokens per turn | 2,004, 96% cached | 522, plus 2,576 for re-ranking |
 | Latency p50 / p95 | 1.5 s / 3.4 s | 2.1 s / 4.0 s |
-| Cost per 1k turns | $0.20 | $0.31 answers + $0.26 re-ranking |
+| Cost per 1k turns | $0.086 | $0.394: $0.136 answers + $0.258 re-ranking |
 
-Costs use list prices of 0.20 input, 0.02 cached input and 1.20 output per million tokens, and
-0.10 per million for Decisions input.
+Costs use the `gpt-6-luna` list prices on 2026-12-25: 0.10 input, 0.01 cached input and 0.50
+output per million tokens, and 0.10 per million for Decisions input.
 
-**Why retrieval lost.** Six of its seven refusals were city questions ("client dinner in London",
-"and in Boston?"). The answer needs two sections: the limit, which retrieval found, and the city
-tier table in section 2.3, which it usually didn't. Without the tier table the model can't tell
-London's tier, so it correctly said "not covered". Recall@5 of 0.97 hid this: it rewards finding
-any expected section, while an answer needs all of them, including a definitions section that
-looks nothing like the question.
+**Why retrieval lost.** All seven refusals were questions that depend on a city ("client dinner
+in London", "and in Boston?"). The answer needs two sections: the limit, which retrieval found,
+and the city tier table in section 2.3, which it usually didn't. Without the tier table the
+model can't tell London's tier, so it correctly said "not covered". Recall@5 of 0.97 hid this:
+it gives credit for each expected section found, while an answer needs all of them, including a
+definitions section that looks nothing like the question.
 
 **Decision:** the policy agent uses stuffing (`POLICY_CONTEXT=stuffing`, the default). Retrieval
 stays wired and measured, behind the setting.
@@ -161,9 +161,9 @@ stays wired and measured, behind the setting.
 **When the answer changes.** Stuffing's input grows with the document; retrieval's doesn't.
 
 - With the cache warm (96% cached here), stuffing's answer cost matches retrieval's total cost
-  at about 16k tokens of policy.
+  at about 25k tokens of policy.
 - With a cold cache, as with sparse traffic, since cached prefixes expire after minutes of
-  inactivity, the cost crossover is about 2k tokens, today's size.
+  inactivity, the cost crossover is about 3k tokens. The policy is about 1,750 today.
 - On quality, stuffing won at this size. If a larger corpus forces retrieval, include definition
   sections such as 2.3 with every retrieval, and re-run this eval.
 
@@ -187,7 +187,8 @@ stays wired and measured, behind the setting.
 ## Mistakes the eval caught
 
 - **The first re-ranker put the passages in the predicate instructions,** with only the question
-  as the shared input. A predicate is a statement about the input, so every passage scored about
-  0.5 and Recall@5 fell to 0.58. Moving the passages into the input fixed it.
+  as the shared input. A predicate is a statement about the input, and the input had no passages,
+  so the scores were unreliable: on one laundry question the right section scored 0.39, below
+  nine others at 0.47 to 0.50. Recall@5 fell to 0.58. Moving the passages into the input fixed it.
 - **The first latency figures counted the query embedding twice** for whichever configuration
   embedded a query first. The eval now embeds every query before timing.
