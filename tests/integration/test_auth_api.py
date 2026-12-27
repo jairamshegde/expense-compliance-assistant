@@ -179,7 +179,7 @@ def test_login_creates_a_sandbox(tmp_path: Path) -> None:
     assert first != second
 
 
-# Presenter employee switch
+# Presenter workspace and employee switch
 
 
 def two_accounts(tmp_path: Path) -> tuple[TestClient, MemorySandboxStore]:
@@ -189,6 +189,19 @@ def two_accounts(tmp_path: Path) -> tuple[TestClient, MemorySandboxStore]:
         app.app, app.repo, both_users(), sandboxes=sandboxes, web_dist=tmp_path / "none"
     )
     return api, sandboxes
+
+
+def test_presenter_login_reopens_the_latest_sandbox(tmp_path: Path) -> None:
+    api, sandboxes = two_accounts(tmp_path)
+    log_in(api)  # A demo sandbox is never the presenter's.
+    log_in(api, "presenter", PRESENTER_PASSWORD)
+    api.post("/api/v1/chat", json={"message": "hello"})
+    api.post("/api/v1/auth/logout")
+
+    log_in(api, "presenter", PRESENTER_PASSWORD)
+
+    assert [t["title"] for t in api.get("/api/v1/threads").json()] == ["hello"]
+    assert [user for user, _ in sandboxes.created] == [1, 2]
 
 
 def test_demo_cannot_switch_employee(tmp_path: Path) -> None:

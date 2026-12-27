@@ -1,4 +1,4 @@
-"""Sandboxes in Postgres: one per login, filled with a copy of the seed expenses."""
+"""Sandboxes in Postgres: private workspaces, each filled with a copy of the seed expenses."""
 
 import hashlib
 import hmac
@@ -20,6 +20,10 @@ def ip_hash(ip: str, key: str) -> str:
 class SandboxStore(Protocol):
     async def create(self, user_id: int, ip_hash: str) -> str:
         """A new sandbox with the seed expenses copied in. Returns its sid."""
+        ...
+
+    async def latest(self, user_id: int) -> str | None:
+        """The sid of this account's newest sandbox, or None when it has none."""
         ...
 
     async def refill(self, sid: str) -> None:
@@ -45,6 +49,15 @@ class PostgresSandboxStore:
             )
             await copy_seed(conn, sid, self._seed_rows)
         return sid
+
+    async def latest(self, user_id: int) -> str | None:
+        async with self._pool.connection() as conn:
+            cur = await conn.cursor(row_factory=tuple_row).execute(
+                "SELECT sid FROM sandboxes WHERE user_id = %s ORDER BY created_at DESC LIMIT 1",
+                (user_id,),
+            )
+            row = await cur.fetchone()
+        return str(row[0]) if row else None
 
     async def refill(self, sid: str) -> None:
         async with self._pool.connection() as conn, conn.transaction():

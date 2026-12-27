@@ -68,8 +68,11 @@ async def login(
             raise HTTPException(429, LOGINS_TODAY.format(limits.logins_per_ip_per_day))
         if await usage.tokens_today(user.id, day) >= limits.tokens_per_day:
             raise HTTPException(429, DAILY_MESSAGES[user.tier])
-    # Each login gets its own copy of the sample data.
-    sid = await sandboxes.create(user.id, network)
+    # The presenter reopens its last workspace. The demo account is shared, so each of its logins
+    # gets its own copy of the sample data.
+    sid = await sandboxes.latest(user.id) if user.tier == "presenter" else None
+    if sid is None:
+        sid = await sandboxes.create(user.id, network)
     _set_session(response, user, issue_token(user, sid, secret, now))
     return _account(user, user.employee_id)
 

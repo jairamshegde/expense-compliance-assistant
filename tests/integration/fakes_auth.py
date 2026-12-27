@@ -38,10 +38,15 @@ class MemorySandboxStore:
     def __init__(self) -> None:
         self.created: list[tuple[int, str]] = []  # (user_id, ip_hash), all made today
         self.refilled: list[str] = []
+        self._latest: dict[int, str] = {}
 
     async def create(self, user_id: int, ip_hash: str) -> str:
         self.created.append((user_id, ip_hash))
-        return str(uuid.uuid4())
+        self._latest[user_id] = str(uuid.uuid4())
+        return self._latest[user_id]
+
+    async def latest(self, user_id: int) -> str | None:
+        return self._latest.get(user_id)
 
     async def refill(self, sid: str) -> None:
         self.refilled.append(sid)
