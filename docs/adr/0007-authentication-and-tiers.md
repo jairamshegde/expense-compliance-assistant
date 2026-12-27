@@ -28,7 +28,7 @@ The API already keeps expenses and conversations in Postgres when `DATABASE_URL`
 ## Decision
 
 **A signed JWT (HS256) in an HttpOnly, Secure, SameSite=Lax cookie.** The claims are `sub`,
-`tier`, `employee_id`, `sid` (one per login), `ver`, `iat` and `exp`. A token lasts 1 hour for the
+`tier`, `employee_id`, `sid` (the sandbox), `ver`, `iat` and `exp`. A token lasts 1 hour for the
 demo tier and 8 hours for the presenter tier. `JWT_SECRET` must be at least 32 characters, and
 the API does not start without it.
 
@@ -53,11 +53,13 @@ password gets a 429 until the window passes.
 **The web API requires Postgres.** The terminal client and the evals keep the JSON file and
 memory.
 
-**Each login gets a sandbox, and each conversation an owner.** Login creates a `sandboxes` row
-and copies the seed expenses into it with new ids; every expense query is limited to the token's
-`sid`. A conversation belongs to one `sid` and one employee; any other owner gets 404. `POST
-/api/v1/reset` deletes the session's conversations and checkpoints and refills its expenses under
-the same `sid`. The presenter can switch between E1002 and E1003 in the same sandbox, which shows
+**Each session works in a sandbox, and each conversation has an owner.** A demo login creates a
+`sandboxes` row and copies the seed expenses into it with new ids. A presenter login reopens the
+account's latest sandbox, with its conversations and expenses, and creates one only when there is
+none. Presenter logins on two devices therefore share one sandbox, and a reset on one clears
+both. Every expense query is limited to the token's `sid`. A conversation belongs to one `sid`
+and one employee; any other owner gets 404. `POST /api/v1/reset` deletes the session's
+conversations and checkpoints and refills its expenses under the same `sid`. The presenter can switch between E1002 and E1003 in the same sandbox, which shows
 that data is separated by employee too.
 
 **Each tier runs on its own graph, model and API key, with its own limits.** `API_KEY_DEMO` and

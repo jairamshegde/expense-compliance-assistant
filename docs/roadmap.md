@@ -465,9 +465,9 @@ See ADR-0007.
   is stored in an HttpOnly, Secure, SameSite=Lax cookie.
 - A `current_user` dependency verifies the signature, the expiry, and that `ver` matches the
   user's `token_version`.
-- Each login gets a sandbox: a private copy of the seed expenses. `POST /api/v1/reset` empties
-  and refills it with the same `sid`; the turn count and usage stay, so a reset gives no extra
-  turns.
+- Each demo login gets a sandbox: a private copy of the seed expenses. A presenter login reopens
+  its latest sandbox. `POST /api/v1/reset` empties and refills it with the same `sid`; the turn
+  count and usage stay, so a reset gives no extra turns.
 - Thread ownership is checked on `/api/v1/chat`, `/api/v1/resume` and every `/threads` route.
 - Limits are checked before each turn. Usage is recorded from `usage_metadata` after each turn.
 - Every user message is capped at 200 tokens, for both tiers, before any LLM call.
