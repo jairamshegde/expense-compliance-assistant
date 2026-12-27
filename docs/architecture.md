@@ -39,7 +39,8 @@ The path of a delete, from login to the streamed reply.
      right: the proxies behind Cloudflare each append one more (`TRUSTED_PROXY_HOPS=3`). An
      entry the client wrote is never used. A request with fewer entries is counted under the
      proxy's own address, so a short chain makes the limits stricter, never looser.
-   - A new sandbox gets a private copy of the sample expenses. The response sets an HttpOnly,
+   - A demo login creates a sandbox with a private copy of the sample expenses. A presenter login
+     reopens its latest sandbox, or creates the first one. The response sets an HttpOnly,
      Secure, SameSite=Lax cookie holding a JWT with `sub`, `tier`, `employee_id`, `sid`,
      `provider` and `ver`.
 2. **Identity.** On every later request, `current_user` checks the JWT's signature and expiry,

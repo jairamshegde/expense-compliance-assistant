@@ -112,8 +112,9 @@ the same as one that does not exist.
 
 ## Sample data and employees
 
-Each login gets its own copy of the sample expenses (a sandbox). Changes in one session never
-show in another.
+Each demo login gets its own copy of the sample expenses (a sandbox), so changes in one demo
+session never show in another. A presenter login reopens the account's latest sandbox, with its
+conversations and expenses.
 
 | Endpoint | Result |
 | --- | --- |

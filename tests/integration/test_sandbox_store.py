@@ -120,3 +120,22 @@ def test_logins_today_counts_one_network(db_url: str) -> None:
         assert await store.logins_today(uid, "h", today - timedelta(days=1)) == 1
 
     run(db_url, body)
+
+
+def test_latest_is_the_accounts_newest_sandbox(db_url: str) -> None:
+    uid = user_id(db_url)
+    make_sandbox(db_url, "presenter")  # Another account's sandbox never counts.
+
+    async def body(store: PostgresSandboxStore) -> None:
+        newest = await store.create(uid, "hash")
+        older = await store.create(uid, "hash")
+        with psycopg.connect(db_url, autocommit=True) as conn:
+            conn.execute(
+                "UPDATE sandboxes SET created_at = now() - interval '1 day' WHERE sid = %s",
+                (older,),
+            )
+
+        assert await store.latest(uid) == newest
+        assert await store.latest(uid + 1000) is None
+
+    run(db_url, body)

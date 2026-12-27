@@ -37,8 +37,9 @@ It shows the expenses and waits. You approve or reject in the chat.
 | `demo` | Priya Sharma | 7 messages per session, 3 logins per network per day |
 | `presenter` | Daniel Okafor; can switch to Mei Lin | none per session |
 
-Each login gets its own copy of the sample expenses. Settings, then "Reset sample data", restores
-them. Both accounts have a daily token limit.
+Each demo login gets its own copy of the sample expenses. A presenter login reopens its last
+workspace. Settings, then "Reset sample data", restores the sample expenses. Both
+accounts have a daily token limit.
 
 Also available:
 
@@ -56,8 +57,8 @@ Also available:
 - The **React web client** sends each message with a session cookie and shows the reply as it
   streams in, with citations and approval cards.
 - The **FastAPI** service checks the session and the account's limits, then runs the agents and
-  streams each step back as Server-Sent Events. Each login works on its own copy of the sample
-  expenses, and each account type has its own model, API key and limits.
+  streams each step back as Server-Sent Events. Each session works on a private copy of the
+  sample expenses, and each account type has its own model, API key and limits.
 - A **supervisor** reads each message and picks the agents that handle it.
 - The **expense agent** adds, lists, totals and deletes expenses through tools. Code applies the
   policy rules; the model only explains the result. A delete pauses the graph until you decide.
@@ -77,7 +78,7 @@ Code is grouped by feature ([ADR-0005](docs/adr/0005-module-layout.md)):
 src/expense_compliance/
   core/            settings, database connections, chat model factory, tracing
   auth/            login, session tokens, the current user
-  sandboxes/       each login's private copy of the sample data
+  sandboxes/       private copies of the sample data
   limits/          message cap, usage store, tier limits
   expenses/        expense model, policy rules, ExpenseService, storage
   employees/       employee lookup, GET /api/v1/me
