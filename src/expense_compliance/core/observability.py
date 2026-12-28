@@ -1,22 +1,56 @@
-"""Tracing to Phoenix through OpenInference. Off unless PHOENIX_COLLECTOR_ENDPOINT is set."""
+"""Tracing through OpenInference: to Arize AX when its keys are set, else to Phoenix when
+PHOENIX_COLLECTOR_ENDPOINT is set, else off (ADR-0008)."""
 
+import json
+from contextlib import AbstractContextManager
+from typing import Any
+
+from openinference.instrumentation import (
+    TracerProvider,
+    get_attributes_from_context,
+    using_attributes,
+)
 from openinference.instrumentation.langchain import LangChainInstrumentor
 from phoenix.otel import register
 
 from expense_compliance.core.config import Settings
 
 PROJECT_NAME = "expense-compliance"
+ARIZE_ENDPOINT = "https://otlp.arize.com/v1/traces"
 
 
-def setup_tracing(settings: Settings) -> bool:
-    """Trace every LangChain and LangGraph run. Returns whether tracing is on."""
-    if not settings.phoenix_endpoint:
-        return False
+def setup_tracing(settings: Settings) -> TracerProvider | None:
+    """Trace every LangChain and LangGraph run. Returns None when tracing is off. Spans are sent
+    in batches: call `shutdown` on the provider to send the waiting ones before a process ends."""
+    if settings.arize_space_id and settings.arize_api_key:
+        endpoint = ARIZE_ENDPOINT
+        headers = {
+            "authorization": settings.arize_api_key,
+            "arize-space-id": settings.arize_space_id,
+        }
+    elif settings.phoenix_endpoint:
+        endpoint, headers = settings.phoenix_endpoint, None
+    else:
+        return None
     provider = register(
-        endpoint=settings.phoenix_endpoint,
+        endpoint=endpoint,
+        headers=headers,
         project_name=PROJECT_NAME,
         batch=True,
         verbose=False,
     )
     LangChainInstrumentor().instrument(tracer_provider=provider)
-    return True
+    return provider
+
+
+def trace_run(thread_id: str, *, account: str, tier: str, sid: str) -> AbstractContextManager[Any]:
+    """Every span started inside carries whose run it is. Does nothing when tracing is off."""
+    metadata = {"account": account, "tier": tier, "sid": sid, "thread_id": thread_id}
+    return using_attributes(session_id=thread_id, user_id=account, metadata=metadata)
+
+
+def span_metadata(meta: dict[str, Any]) -> str:
+    """The `metadata` value for a span of our own. Setting it replaces what the span got from
+    `trace_run`, so that is included."""
+    run = dict(get_attributes_from_context()).get("metadata")
+    return json.dumps({**(json.loads(str(run)) if run else {}), **meta})

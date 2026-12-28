@@ -96,7 +96,7 @@ evals/             eval suites and datasets
 
 Built with Python, LangGraph and LangChain; OpenAI or DeepSeek models; FastAPI and Pydantic;
 Postgres 16, psycopg 3 and Alembic; React 19, TypeScript, Vite, Tailwind CSS and shadcn/ui;
-Phoenix and OpenTelemetry for tracing.
+OpenTelemetry for tracing, to Phoenix locally and Arize AX in production.
 
 ## Quick start
 
@@ -172,6 +172,7 @@ Set these in `.env`. [.env.example](.env.example) has every variable with a comm
 | `POLICY_MIN_RELEVANCE` | none | Below this re-rank score the answer is "not covered" |
 | `EMBEDDING_MODEL` | `text-embedding-3-small` | OpenAI embedding model |
 | `PHOENIX_COLLECTOR_ENDPOINT` | none (tracing off) | Locally: `http://localhost:6006/v1/traces` |
+| `ARIZE_SPACE_ID`, `ARIZE_API_KEY` | none | Set both to send traces to Arize AX instead of Phoenix |
 | `TEST_DATABASE_URL` | none (db tests skipped) | A separate database; the tests empty its tables |
 
 **Web client** (`web/.env.local`, read at build time)

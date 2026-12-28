@@ -81,6 +81,7 @@ async def chat(
         run_input,
         thread_id,
         context,
+        user,
         step_limit=TIER_LIMITS[user.tier].step_limit,
         on_done=_recorder(usage, user, running, turns=1),
     )
@@ -116,6 +117,7 @@ async def resume(
         run_input,
         request.thread_id,
         context,
+        user,
         step_limit=TIER_LIMITS[user.tier].step_limit,
         on_done=_recorder(usage, user, running, turns=0),
     )

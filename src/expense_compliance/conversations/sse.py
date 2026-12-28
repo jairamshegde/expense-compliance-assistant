@@ -7,11 +7,12 @@ from typing import Any
 
 import anyio
 from fastapi.responses import StreamingResponse
-from openinference.instrumentation import using_session
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.auth.models import CurrentUser
 from expense_compliance.conversations.events import astream_events
 from expense_compliance.conversations.service import thread_config
+from expense_compliance.core.observability import trace_run
 from expense_compliance.limits.checks import LimitHit
 from expense_compliance.limits.counter import UsageCounter
 from expense_compliance.orchestration.supervisor import App
@@ -26,6 +27,7 @@ def stream_response(
     run_input: Any,
     thread_id: str,
     context: AgentContext,
+    user: CurrentUser,
     *,
     step_limit: int | None = None,
     on_done: Callable[[int, int], Awaitable[None]] | None = None,
@@ -41,8 +43,7 @@ def stream_response(
         counter = UsageCounter()
         config = thread_config(thread_id, step_limit) | {"callbacks": [counter]}
         try:
-            # Groups a conversation's traces in Phoenix. Does nothing when tracing is off.
-            with using_session(thread_id):
+            with trace_run(thread_id, account=user.username, tier=user.tier, sid=user.sid):
                 try:
                     async for name, payload in astream_events(graph, run_input, config, context):
                         yield _sse(name, payload)

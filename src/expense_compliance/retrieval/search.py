@@ -1,7 +1,6 @@
 """Search over policy chunks: BM25, vectors, or both fused with reciprocal rank fusion, with
 optional re-ranking by relevance scores. Every search records a `retrieve` span."""
 
-import json
 import logging
 import math
 from collections import defaultdict
@@ -13,6 +12,7 @@ from langchain_core.embeddings import Embeddings
 from opentelemetry import trace
 from opentelemetry.trace import Span
 
+from expense_compliance.core.observability import span_metadata
 from expense_compliance.retrieval.bm25 import BM25
 from expense_compliance.retrieval.chunking import Chunk
 
@@ -117,7 +117,7 @@ def _record(span: Span, query: str, meta: dict[str, Any], hits: list[Hit]) -> No
     """OpenInference retriever attributes, so Phoenix shows the documents and scores."""
     span.set_attribute("openinference.span.kind", "RETRIEVER")
     span.set_attribute("input.value", query)
-    span.set_attribute("metadata", json.dumps(meta))
+    span.set_attribute("metadata", span_metadata(meta))
     for i, hit in enumerate(hits):
         prefix = f"retrieval.documents.{i}.document"
         span.set_attribute(f"{prefix}.id", ",".join(hit.chunk.section_ids))

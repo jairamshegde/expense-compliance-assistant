@@ -12,6 +12,7 @@ the service; the `Dockerfile` builds the web client and the API into one image.
    the secret values: `DATABASE_URL` (the Neon string), a new `JWT_SECRET`, both passwords (the
    presenter's at least 24 random characters), both API keys, and `VITE_DEMO_PASSWORD`, which
    must equal `DEMO_PASSWORD`. Leave the three `FALLBACK_*` values empty, or set all three.
+   Leave the two `ARIZE_*` values empty for no tracing, or set both (see Traces).
 4. Each push to `main` deploys again. On start, the container applies migrations and creates or
    updates the two accounts (`scripts/start.sh`).
 
@@ -25,6 +26,21 @@ The Blueprint sets the non-secret values, so they don't drift between deploys: t
 providers for each tier, `API_DOCS=false`, `TRUSTED_PROXY_HOPS=3`, `CURRENT_EMPLOYEE_ID` and
 `VITE_DEMO_USERNAME`. Every secret is `sync: false`, so Render asks for it once and never reads it
 from the repository. There is no `OPENAI_API_KEY`: each tier uses its own key.
+
+## Traces
+
+The service sends its traces to [Arize AX](https://arize.com) (ADR-0008).
+
+1. In AX, copy the Space ID and create an API key in Settings. The key is shown once.
+2. In Render, set `ARIZE_SPACE_ID` and `ARIZE_API_KEY` on the service's Environment page. Render
+   asks for new Blueprint secrets only when the Blueprint is first created, so an existing service
+   needs them added by hand.
+3. Send a message in the web client. In AX, open the `expense-compliance` project.
+
+To find one reply, take the conversation's `thread_id` (the `X-Thread-Id` header of the `/chat`
+response) and filter on `session.id`. The spans' `metadata` also holds the account, the tier and
+the `sid`. The endpoint is AX's US one. The free plan allows 25,000 spans a month and keeps them
+for 15 days; a turn that adds an expense makes about 16.
 
 ## Client address
 
