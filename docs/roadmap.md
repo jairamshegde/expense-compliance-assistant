@@ -551,10 +551,12 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 
 ### M4.3 Audit trail
 
-- A migration adds `approvals` (thread_id, sid, tool_call_id, decision, reason, expense_ids,
-  decided_at).
+- A migration adds `approvals` (thread_id, tool_call_id, sid, employee_id, decision, reason,
+  expense_ids, a copy of the expenses, decided_at).
 - Each approval decision and its reason is written to `approvals` after the interrupt,
-  idempotent by `tool_call_id`.
+  idempotent by `thread_id` and `tool_call_id`.
+- `GET /api/v1/approvals` and a page in the web client list the decisions of the session's
+  employee.
 - Structured JSON logs carry a request id.
 
 **Acceptance criteria**

@@ -220,3 +220,6 @@ employee's expenses.
 | 2026-12-28 | Deployed traces keep the message text, and the login screen says so | A wrong answer cannot be explained from timings alone |
 | 2026-12-28 | An expense saved before a run breaks is kept, and the conversation says so | Undoing it can fail too, and would throw away work that succeeded. Saying so stops the user from adding it twice |
 | 2026-12-28 | Model calls time out after 30 s with 2 retries; provider errors at the router reach the user | The client default is 600 s. Asking the user to rephrase doesn't help when the provider is down |
+| 2026-12-28 | Delete decisions are written in the tool node, before the delete; the first row for a call stays | A decision that can't be recorded deletes nothing, and a repeated run adds no second row |
+| 2026-12-28 | An audit row keeps a copy of the expenses and the employee id | After the delete the ids point to nothing, and the presenter switches employees within one session |
+| 2026-12-28 | JSON logs with the standard library; the server makes the request id | No new dependency, and a client can't put its own text in the logs |
