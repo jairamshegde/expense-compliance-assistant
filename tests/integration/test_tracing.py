@@ -189,7 +189,7 @@ def test_shutdown_sends_the_waiting_spans(
 
     class Storage:
         description = "fake"
-        checkpointer = expenses_for = users = sandboxes = usage = threads = None
+        checkpointer = expenses_for = approvals_for = users = sandboxes = usage = threads = None
 
         async def open(self) -> None:
             events.append("open")

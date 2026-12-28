@@ -7,6 +7,7 @@ from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel
 
+from expense_compliance.approvals.store import ApprovalLog
 from expense_compliance.employees.models import Employee
 from expense_compliance.expenses.repository import ExpenseRepository
 
@@ -24,6 +25,7 @@ class AgentContext:
 
     employee: Employee
     repo: ExpenseRepository
+    approvals: ApprovalLog | None = None  # None keeps no audit trail, as in the terminal client.
 
 
 class ApprovalDecision(BaseModel):

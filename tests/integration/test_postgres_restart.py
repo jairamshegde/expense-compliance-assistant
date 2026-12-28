@@ -10,6 +10,7 @@ from langchain_core.runnables import RunnableLambda
 from langgraph.types import Command
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.approvals.store import PostgresApprovalLog
 from expense_compliance.core.database import Database
 from expense_compliance.employees.repository import get_employee
 from expense_compliance.expenses.models import ExpenseDraft
@@ -65,14 +66,18 @@ def test_paused_delete_resumes_after_restart(db_url: str) -> None:
         after = Database(db_url)
         await after.open()
         repo = PostgresExpenseRepository(after.pool, sid)
+        approvals = PostgresApprovalLog(after.pool, sid)
         # A resume does not route, so the new router has no plans.
         app = app_on(after, ScriptedRouter(), [AIMessage("Deleted.")])
-        context = AgentContext(employee=get_employee("E1001"), repo=repo)
+        context = AgentContext(employee=get_employee("E1001"), repo=repo, approvals=approvals)
         assert len((await app.aget_state(CONFIG)).interrupts) == 1
 
         out = await app.ainvoke(Command(resume={"decision": "approve"}), CONFIG, context=context)
 
         assert repo.for_employee("E1001") == []
+        [row] = approvals.recent("E1001")
+        assert (row.decision, row.expense_ids) == ("approve", [coffee.id])
+        assert row.expenses[0]["description"] == "coffee"
         assert [m.text for m in out["messages"] if isinstance(m, AIMessage)][-1] == "Deleted."
         await after.close()
 

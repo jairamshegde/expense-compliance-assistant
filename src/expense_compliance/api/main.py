@@ -20,6 +20,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.telemetry import TelemetryConfig
 from openinference.instrumentation import TracerProvider
 
+from expense_compliance.approvals.router import router as approvals_router
+from expense_compliance.approvals.store import ApprovalLog
 from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.router import router as auth_router
 from expense_compliance.auth.store import UserStore
@@ -42,7 +44,7 @@ WEB_DIST = ROOT / "web" / "dist"
 # traces: health checks alone would use up the monthly span quota.
 NO_REQUEST_SPANS: TelemetryConfig = {"tracing": False}
 
-# Uvicorn's own logger, so the line shows with uvicorn's default log settings.
+# Uvicorn's own logger: it shows info lines, the root logger shows warnings and up.
 logger = logging.getLogger("uvicorn.error")
 
 
@@ -52,6 +54,7 @@ def create_app(
     users: UserStore | None = None,
     sandboxes: SandboxStore | None = None,
     usage: UsageStore | None = None,
+    approvals: ApprovalLog | None = None,
     jwt_secret: str | None = None,
     model: str | None = None,
     web_dist: Path = WEB_DIST,
@@ -62,13 +65,16 @@ def create_app(
 ) -> FastAPI:
     """The web app. Tests pass a graph and its stores and secret; otherwise built from settings."""
     if graph is not None:
-        if None in (repo, users, sandboxes, usage, jwt_secret):
-            raise ValueError("Pass repo, users, sandboxes, usage and jwt_secret with graph.")
+        if None in (repo, users, sandboxes, usage, approvals, jwt_secret):
+            raise ValueError(
+                "Pass repo, users, sandboxes, usage, approvals and jwt_secret with graph."
+            )
         api = FastAPI(
             title="Plyvant expense assistant", telemetry=NO_REQUEST_SPANS, **_docs(api_docs)
         )
         api.state.graphs = {tier: graph for tier in TIERS}  # One graph serves both in tests.
         api.state.expenses_for = lambda sid: repo  # One store for every session in tests.
+        api.state.approvals_for = lambda sid: approvals
         api.state.users = users
         api.state.sandboxes = sandboxes
         api.state.usage = usage
@@ -103,6 +109,7 @@ def create_app(
 
     api.include_router(auth_router, prefix=API_PREFIX)
     api.include_router(conversations_router, prefix=API_PREFIX)
+    api.include_router(approvals_router, prefix=API_PREFIX)
     api.include_router(employees_router, prefix=API_PREFIX)
     api.include_router(sandboxes_router, prefix=API_PREFIX)
     if web_dist.is_dir():
@@ -135,6 +142,7 @@ def _lifespan(
         try:
             api.state.graphs = build_graphs(settings, storage.checkpointer)
             api.state.expenses_for = storage.expenses_for
+            api.state.approvals_for = storage.approvals_for
             api.state.users = storage.users
             api.state.sandboxes = storage.sandboxes
             api.state.usage = storage.usage

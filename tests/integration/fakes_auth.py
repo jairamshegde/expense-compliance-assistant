@@ -12,6 +12,7 @@ from expense_compliance.auth.models import User
 from expense_compliance.auth.passwords import hash_password
 from expense_compliance.expenses.repository import ExpenseRepository
 from expense_compliance.orchestration.supervisor import App as Graph
+from tests.integration.fakes import MemoryApprovalLog
 
 SECRET = "s" * 32
 DEMO_PASSWORD = "demo-password"
@@ -100,6 +101,7 @@ def api_client(
     users: MemoryUserStore | None = None,
     sandboxes: MemorySandboxStore | None = None,
     usage: MemoryUsageStore | None = None,
+    approvals: MemoryApprovalLog | None = None,
     **kwargs: Any,
 ) -> TestClient:
     """A client over https, so the Secure session cookie is sent back. Not logged in."""
@@ -109,6 +111,7 @@ def api_client(
         users=users or demo_users(),
         sandboxes=sandboxes or MemorySandboxStore(),
         usage=usage or MemoryUsageStore(),
+        approvals=approvals or MemoryApprovalLog(),
         jwt_secret=SECRET,
         **kwargs,
     )

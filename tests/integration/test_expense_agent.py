@@ -19,7 +19,7 @@ from expense_compliance.employees.repository import get_employee
 from expense_compliance.expenses.models import Expense, ExpenseDraft
 from expense_compliance.expenses.repository import JsonExpenseRepository
 from expense_compliance.retrieval.chunking import load_policy
-from tests.integration.fakes import FakeToolModel
+from tests.integration.fakes import FakeToolModel, MemoryApprovalLog
 
 
 class CountingRepository(JsonExpenseRepository):
@@ -73,7 +73,10 @@ class Harness:
         parent.add_edge("expense_agent", END)
         self.app = parent.compile(checkpointer=InMemorySaver())
         self.config: Any = {"configurable": {"thread_id": "t1"}}
-        self.context = AgentContext(employee=get_employee("E1001"), repo=repo)
+        self.approvals = MemoryApprovalLog()
+        self.context = AgentContext(
+            employee=get_employee("E1001"), repo=repo, approvals=self.approvals
+        )
 
     def say(self, text: str) -> dict[str, Any]:
         return self.app.invoke(
@@ -322,3 +325,49 @@ def test_a_tool_exception_becomes_an_error_tool_message(
     assert json.loads(listed.text)["count"] == 0
     assert out["messages"][-1].text == "I couldn't save it."
     assert "db.internal" in caplog.text
+
+
+# Audit trail
+
+
+@pytest.mark.parametrize(
+    ("answer", "decision", "reason"),
+    [
+        ({"decision": "approve"}, "approve", None),
+        ({"decision": "reject", "reason": "Wrong one"}, "reject", "Wrong one"),
+        ("maybe", "reject", None),
+    ],
+)
+def test_a_decision_is_recorded_with_what_was_shown(
+    repo: CountingRepository, answer: Any, decision: str, reason: str | None
+) -> None:
+    harness = delete_first(repo)
+    harness.say("Delete the coffee")
+    assert harness.approvals.recent("E1001") == []
+
+    harness.resume(answer)
+
+    [row] = harness.approvals.recent("E1001")
+    assert (row.thread_id, row.decision, row.reason) == ("t1", decision, reason)
+    assert row.expense_ids == [1]
+    assert [(e["id"], e["amount"], e["description"]) for e in row.expenses] == [(1, 4, "coffee")]
+
+
+def test_nothing_is_deleted_when_the_decision_cannot_be_recorded(
+    repo: CountingRepository, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    harness = delete_first(repo)
+    harness.say("Delete the coffee")
+
+    def broken(*args: Any) -> None:
+        raise ConnectionError("database down")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(harness.approvals, "record", broken)
+        with pytest.raises(ConnectionError):
+            harness.resume({"decision": "approve"})
+    assert repo.deletes == 0
+
+    harness.resume({"decision": "approve"})  # Still waiting, so the user can answer again.
+    assert repo.deletes == 1
+    assert len(harness.approvals.recent("E1001")) == 1

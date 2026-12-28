@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.approvals.store import ApprovalLog
 from expense_compliance.auth.dependencies import CurrentUserDep
 from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.store import UserStore
@@ -35,11 +36,20 @@ def get_graph(request: Request, user: CurrentUserDep, provider: ProviderDep) -> 
     return graph
 
 
-def get_context(request: Request, user: CurrentUserDep) -> AgentContext:
+def get_approvals(request: Request, user: CurrentUserDep) -> ApprovalLog:
+    """The delete decisions of the token's sandbox."""
+    approvals: ApprovalLog = request.app.state.approvals_for(user.sid)
+    return approvals
+
+
+ApprovalsDep = Annotated[ApprovalLog, Depends(get_approvals)]
+
+
+def get_context(request: Request, user: CurrentUserDep, approvals: ApprovalsDep) -> AgentContext:
     """Who the agent acts for: the employee in the verified token, never the request body,
     with the expenses of the token's sandbox."""
     repo = request.app.state.expenses_for(user.sid)
-    return AgentContext(employee=get_employee(user.employee_id), repo=repo)
+    return AgentContext(employee=get_employee(user.employee_id), repo=repo, approvals=approvals)
 
 
 def get_owner(user: CurrentUserDep) -> Owner:
