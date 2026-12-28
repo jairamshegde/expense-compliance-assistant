@@ -1,4 +1,5 @@
-"""A paused delete survives a restart: new pools and a new graph on the same database."""
+"""Conversations on real Postgres checkpoints: a paused delete survives a restart, and a
+disconnect after a save is recorded."""
 
 import asyncio
 from typing import Any
@@ -16,6 +17,8 @@ from expense_compliance.expenses.postgres import PostgresExpenseRepository
 from expense_compliance.orchestration.supervisor import App, build_app
 from tests.conftest import make_sandbox
 from tests.integration.fakes import FakeToolModel
+from tests.integration.test_api import DINNER, call
+from tests.integration.test_failures import SAVED, SlowAfterScript, read_until
 from tests.integration.test_supervisor import FakePolicyAgent, ScriptedRouter, plan
 
 CONFIG: Any = {"configurable": {"thread_id": "t1"}}
@@ -72,5 +75,31 @@ def test_paused_delete_resumes_after_restart(db_url: str) -> None:
         assert repo.for_employee("E1001") == []
         assert [m.text for m in out["messages"] if isinstance(m, AIMessage)][-1] == "Deleted."
         await after.close()
+
+    asyncio.run(main())
+
+
+@pytest.mark.db
+def test_disconnect_after_a_save_is_recorded(db_url: str) -> None:
+    sid = make_sandbox(db_url)
+
+    async def main() -> None:
+        db = Database(db_url)
+        await db.open()
+        repo = PostgresExpenseRepository(db.pool, sid)
+        app = build_app(
+            SlowAfterScript(messages=iter([call("add_expense", DINNER, "c1")])),
+            RunnableLambda(ScriptedRouter(plan("expense_agent"))),
+            db.checkpointer,
+            FakePolicyAgent(),
+        )
+        context = AgentContext(employee=get_employee("E1001"), repo=repo)
+
+        await read_until(app, context, "tool_result", hang_up_in_read=True)
+
+        state = await app.aget_state(CONFIG)
+        assert [m.text for m in state.values["messages"]] == ["Add 72 for dinner", SAVED]
+        assert len(repo.for_employee("E1001")) == 1
+        await db.close()
 
     asyncio.run(main())

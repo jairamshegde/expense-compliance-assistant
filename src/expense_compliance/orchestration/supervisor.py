@@ -13,6 +13,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
+from openai import APIError
 
 from expense_compliance.agents.expense.graph import build_expense_graph
 from expense_compliance.agents.expense.state import AgentContext
@@ -62,6 +63,8 @@ def build_app(
 def _supervisor(router: Router, state: SupervisorState) -> Command[Any]:
     try:
         route = decide(router, state["messages"], state.get("last_agent"))
+    except APIError:
+        raise  # The provider failed. Asking the user to rephrase would not help.
     except Exception:
         logger.exception("Router failed; replying with the fallback")
         return _reply(FALLBACK)

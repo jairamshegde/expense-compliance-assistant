@@ -54,11 +54,18 @@ class FakePolicyAgent:
 
 
 class App:
-    def __init__(self, tmp_path: Path, router: ScriptedRouter, replies: list[AIMessage]) -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        router: ScriptedRouter,
+        replies: list[AIMessage],
+        model: type[FakeToolModel] = FakeToolModel,
+        policy: FakePolicyAgent | None = None,
+    ) -> None:
         self.repo = JsonExpenseRepository(tmp_path / "expenses.json")
-        self.policy = FakePolicyAgent()
+        self.policy = policy or FakePolicyAgent()
         self.app = build_app(
-            FakeToolModel(messages=iter(replies)),
+            model(messages=iter(replies)),
             RunnableLambda(router),
             InMemorySaver(),
             self.policy,
