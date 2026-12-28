@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import logging
 from functools import partial
 from typing import Any
 
@@ -32,7 +33,13 @@ from expense_compliance.agents.expense.tools import (
 )
 from expense_compliance.expenses.service import ExpenseService
 
+logger = logging.getLogger(__name__)
+
 NEEDS_APPROVAL = {delete_expenses.name}
+TOOL_FAILED = (
+    "This didn't work because of a technical problem. Tell the user it wasn't done. "
+    "Do not call the tool again for this request."
+)
 TOOLS_BY_NAME = {t.name: t for t in EXPENSE_TOOLS}
 
 ExpenseGraph = CompiledStateGraph[ExpenseState, AgentContext, ExpenseState, ExpenseState]
@@ -144,6 +151,10 @@ def _run(call: ToolCall, ctx: ToolContext, decision: ApprovalDecision | None) ->
             result = tool.invoke({**call["args"], "ctx": ctx})
         except ValidationError as exc:
             result = {"error": describe_validation_error(exc)}
+        except Exception:
+            # The details go to the log only: the model could repeat them to the user.
+            logger.exception("Tool %s failed", name)
+            result = {"error": TOOL_FAILED}
     return ToolMessage(json.dumps(result), tool_call_id=call["id"], name=name)
 
 

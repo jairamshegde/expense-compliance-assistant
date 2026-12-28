@@ -13,7 +13,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import Command
 
-from expense_compliance.agents.expense.graph import build_expense_graph
+from expense_compliance.agents.expense.graph import TOOL_FAILED, build_expense_graph
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.employees.repository import get_employee
 from expense_compliance.expenses.models import Expense, ExpenseDraft
@@ -302,3 +302,23 @@ def test_compliant_add_has_no_citations(repo: CountingRepository) -> None:
     out = harness.say("Add 18 for lunch in Denver")
 
     assert out.get("citations", []) == []
+
+
+def test_a_tool_exception_becomes_an_error_tool_message(
+    repo: CountingRepository, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(draft: ExpenseDraft) -> Expense:
+        raise ConnectionError("db.internal:5432 refused")
+
+    monkeypatch.setattr(repo, "add", broken)
+    calls = [add_call("c1"), call("list_expenses", {}, "c2")]
+    harness = Harness(repo, [AIMessage("", tool_calls=calls), AIMessage("I couldn't save it.")])
+
+    out = harness.say("Add 72 for dinner, then list")
+
+    failed, listed = tool_messages(out)
+    assert failed.tool_call_id == "c1"
+    assert json.loads(failed.text) == {"error": TOOL_FAILED}
+    assert json.loads(listed.text)["count"] == 0
+    assert out["messages"][-1].text == "I couldn't save it."
+    assert "db.internal" in caplog.text
