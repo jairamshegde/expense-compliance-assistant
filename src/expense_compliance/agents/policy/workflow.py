@@ -15,7 +15,7 @@ from langchain_core.runnables import Runnable
 from opentelemetry import trace
 from pydantic import BaseModel, Field
 
-from expense_compliance.core.observability import span_metadata
+from expense_compliance.core.observability import span_metadata, start_span
 from expense_compliance.retrieval.chunking import Policy
 from expense_compliance.retrieval.rewrite import standalone_question, transcript
 from expense_compliance.retrieval.search import Index, Reranker
@@ -147,7 +147,7 @@ class PolicyAgent:
         self.min_relevance = min_relevance
 
     def __call__(self, messages: Sequence[AnyMessage]) -> PolicyReply:
-        with tracer.start_as_current_span("policy_answer") as span:
+        with start_span(tracer, "policy_answer") as span:
             span.set_attribute("openinference.span.kind", "CHAIN")
             span.set_attribute("input.value", split_question(messages)[1])
             reply, meta = self._answer(messages)

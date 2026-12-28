@@ -28,7 +28,8 @@ set, and Render's health checks alone would use up the monthly quota. `create_ap
 
 **Every span names its run.** `trace_run` puts the account, tier, `sid` and `thread_id` in each
 span's `metadata`, and the `thread_id` in `session.id`. Spans of our own add to that metadata
-through `span_metadata`; setting it directly would replace it.
+through `span_metadata`; setting it directly would replace it. They start with `start_span`, which places
+them under the graph node that runs them, so one message is one trace.
 
 **Traces keep the message text.** Without it, a trace shows that a step ran but not why the
 answer was wrong. The login screen tells visitors that messages are recorded. Passwords, API keys

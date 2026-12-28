@@ -10,7 +10,10 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.embeddings import DeterministicFakeEmbedding
 from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableLambda
+from langgraph.checkpoint.memory import InMemorySaver
 from openinference.instrumentation import TracerProvider
 from openinference.instrumentation.langchain import LangChainInstrumentor
 from opentelemetry import trace
@@ -18,7 +21,14 @@ from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
+from expense_compliance.agents.policy import workflow
+from expense_compliance.agents.policy.workflow import Retrieval
 from expense_compliance.auth.tokens import read_token
+from expense_compliance.orchestration.supervisor import build_app
+from expense_compliance.retrieval import search
+from expense_compliance.retrieval.chunking import section_chunks
+from expense_compliance.retrieval.search import Index
+from tests.integration.fakes import FakeToolModel
 from tests.integration.fakes_auth import (
     DEMO_PASSWORD,
     PRESENTER_PASSWORD,
@@ -30,6 +40,7 @@ from tests.integration.fakes_auth import (
 from tests.integration.test_api import DINNER, call, names
 from tests.integration.test_supervisor import App, ScriptedRouter, plan
 from tests.unit.test_llm import OPENAI
+from tests.unit.test_policy_agent import POLICY, FakeAnswerModel, agent
 
 
 @pytest.fixture
@@ -128,6 +139,33 @@ def test_spans_hold_no_credentials(tmp_path: Path, spans: InMemorySpanExporter) 
     assert "hello" in recorded
     for secret in (DEMO_PASSWORD, SECRET, api.cookies["session"]):
         assert secret not in recorded
+
+
+def test_a_policy_question_is_one_trace(
+    tmp_path: Path, spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for module in (workflow, search):
+        monkeypatch.setattr(module, "tracer", trace.get_tracer_provider().get_tracer("test"))
+    index = Index(section_chunks(POLICY), DeterministicFakeEmbedding(size=8))
+    context = Retrieval(index, RunnableLambda(lambda _: AIMessage("")), "bm25", reranker=None)
+    graph = build_app(
+        FakeToolModel(messages=iter([])),
+        RunnableLambda(ScriptedRouter(plan("policy_agent"))),
+        InMemorySaver(),
+        agent(FakeAnswerModel("Up to 60.", ["3.1"]), context),
+    )
+    repo = App(tmp_path, ScriptedRouter(), []).repo
+    api = log_in(api_client(graph, repo, web_dist=tmp_path / "none"))
+
+    api.post("/api/v1/chat", json={"message": "What is the dinner limit?"})
+
+    finished = spans.get_finished_spans()
+    names_by_id = {s.context.span_id: s.name for s in finished if s.context}
+    parents = {s.name: names_by_id[s.parent.span_id] if s.parent else None for s in finished}
+    assert [name for name, parent in parents.items() if parent is None] == ["LangGraph"]
+    assert parents["policy_answer"] == "policy_agent"
+    assert parents["retrieve"] == "policy_answer"
+    assert len({owner(s) for s in finished}) == 1
 
 
 def test_requests_without_an_agent_run_make_no_spans(

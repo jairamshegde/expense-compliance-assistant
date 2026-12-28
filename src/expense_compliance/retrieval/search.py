@@ -12,7 +12,7 @@ from langchain_core.embeddings import Embeddings
 from opentelemetry import trace
 from opentelemetry.trace import Span
 
-from expense_compliance.core.observability import span_metadata
+from expense_compliance.core.observability import span_metadata, start_span
 from expense_compliance.retrieval.bm25 import BM25
 from expense_compliance.retrieval.chunking import Chunk
 
@@ -100,7 +100,7 @@ class Index:
     ) -> list[Hit]:
         """Top k chunks. With a re-ranker, the top RERANK_POOL are re-ordered first.
         `original_question` is the user's wording when `query` is a rewrite of it."""
-        with tracer.start_as_current_span("retrieve") as span:
+        with start_span(tracer, "retrieve") as span:
             ranking = self._ranking(query, method)
             hits = [Hit(self.chunks[i], score) for i, score in ranking]
             if reranker is not None:

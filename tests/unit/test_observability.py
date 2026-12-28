@@ -3,6 +3,9 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.runnables import RunnableLambda
+from opentelemetry import trace
 
 from expense_compliance.core import observability
 from expense_compliance.core.config import Settings
@@ -81,3 +84,15 @@ def test_span_metadata_keeps_the_runs_attributes() -> None:
         "outcome": "answered",
     }
     assert outside == {"outcome": "answered"}
+
+
+def test_start_span_is_silent_when_tracing_is_off(capsys: pytest.CaptureFixture[str]) -> None:
+    def node(_: str) -> str:
+        with observability.start_span(trace.get_tracer("test"), "step"):
+            return "done"
+
+    # Inside another runnable, so there is a LangChain parent run to look up.
+    outer = RunnableLambda(lambda text: RunnableLambda(node).invoke(text))
+
+    assert outer.invoke("hi", {"callbacks": [BaseCallbackHandler()]}) == "done"
+    assert capsys.readouterr().out == ""
