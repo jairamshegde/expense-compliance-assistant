@@ -526,12 +526,11 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 
 - Builds on local tracing (M1.2) for the deployed service.
 - Span attributes: account, tier, sid, thread_id. No credentials.
-- *Decision needed:* the deployed trace destination (hosted Phoenix, Arize AX Free, or
-  self-hosted). Record it in an ADR.
+- The deployed service sends traces to Arize AX Free; local work stays on Phoenix (ADR-0008).
 
 **Acceptance criteria**
 
-- Any reply in the web client can be found in Phoenix by `thread_id`, showing the router, the
+- Any reply in the web client can be found in Arize AX by `thread_id`, showing the router, the
   agent, the tools and the LLM calls.
 
 ### M4.2 Failure handling

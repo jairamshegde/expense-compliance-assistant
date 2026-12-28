@@ -216,3 +216,5 @@ employee's expenses.
 | 2026-12-21 | Trust a hop count, not Cloudflare's `CF-Connecting-IP` | A request that skips the proxies has a short chain and falls back to the peer address, which is stricter; a trusted header would let such a request set its own address |
 | 2026-12-21 | Production leaves `OPENAI_API_KEY` unset | Each tier spends from its own capped key, and the default policy context needs no embeddings |
 | 2026-12-27 | A presenter login reopens the account's latest sandbox; a demo login still gets a new one | A rehearsed demo can be reopened later. The demo account is shared, so its visitors must not see each other's data |
+| 2026-12-28 | The deployed service sends traces to Arize AX Free; local work stays on Phoenix | Nothing to host, and the same OpenInference spans and library as Phoenix. See ADR-0008 |
+| 2026-12-28 | Deployed traces keep the message text, and the login screen says so | A wrong answer cannot be explained from timings alone |
