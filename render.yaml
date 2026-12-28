@@ -3,7 +3,8 @@
 # Values marked `sync: false` are secrets: Render asks for them when the Blueprint is created,
 # and they live only in the Render dashboard.
 # VITE_DEMO_PASSWORD must equal DEMO_PASSWORD: the login screen's "Try the demo" button uses it.
-# Leave all three FALLBACK_* empty, or set all three.
+# Leave all three FALLBACK_* empty, or set all three. The same goes for the two ARIZE_*: without
+# them, tracing is off.
 services:
   - type: web
     name: expense-assistant
@@ -42,6 +43,10 @@ services:
       - key: API_KEY_PRESENTER
         sync: false
       - key: VITE_DEMO_PASSWORD
+        sync: false
+      - key: ARIZE_SPACE_ID
+        sync: false
+      - key: ARIZE_API_KEY
         sync: false
       - key: FALLBACK_PROVIDER_PRESENTER
         sync: false

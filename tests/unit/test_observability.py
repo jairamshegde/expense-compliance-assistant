@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 from typing import Any
 
@@ -36,8 +37,8 @@ def settings(endpoint: str | None) -> Settings:
     return replace(OPENAI, phoenix_endpoint=endpoint)
 
 
-def test_tracing_is_off_without_an_endpoint(recorder: Recorder) -> None:
-    assert observability.setup_tracing(settings(None)) is False
+def test_tracing_is_off_without_a_destination(recorder: Recorder) -> None:
+    assert observability.setup_tracing(settings(None)) is None
     assert recorder.register_kwargs is None
     assert recorder.instrumented_with is None
 
@@ -45,8 +46,38 @@ def test_tracing_is_off_without_an_endpoint(recorder: Recorder) -> None:
 def test_tracing_sends_to_the_endpoint_under_the_project_name(recorder: Recorder) -> None:
     endpoint = "http://localhost:6006/v1/traces"
 
-    assert observability.setup_tracing(settings(endpoint)) is True
+    assert observability.setup_tracing(settings(endpoint)) is recorder.provider
     assert recorder.register_kwargs is not None
     assert recorder.register_kwargs["endpoint"] == endpoint
     assert recorder.register_kwargs["project_name"] == "expense-compliance"
     assert recorder.instrumented_with is recorder.provider
+
+
+def test_arize_keys_send_traces_to_ax_instead_of_phoenix(recorder: Recorder) -> None:
+    ax = replace(
+        settings("http://localhost:6006/v1/traces"), arize_space_id="space", arize_api_key="key"
+    )
+
+    assert observability.setup_tracing(ax) is recorder.provider
+    assert recorder.register_kwargs is not None
+    assert recorder.register_kwargs["endpoint"] == "https://otlp.arize.com/v1/traces"
+    assert recorder.register_kwargs["headers"] == {
+        "authorization": "key",
+        "arize-space-id": "space",
+    }
+    assert recorder.register_kwargs["project_name"] == "expense-compliance"
+
+
+def test_span_metadata_keeps_the_runs_attributes() -> None:
+    with observability.trace_run("t1", account="demo", tier="demo", sid="s1"):
+        inside = json.loads(observability.span_metadata({"outcome": "answered"}))
+    outside = json.loads(observability.span_metadata({"outcome": "answered"}))
+
+    assert inside == {
+        "account": "demo",
+        "tier": "demo",
+        "sid": "s1",
+        "thread_id": "t1",
+        "outcome": "answered",
+    }
+    assert outside == {"outcome": "answered"}

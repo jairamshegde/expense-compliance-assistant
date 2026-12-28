@@ -65,7 +65,10 @@ class Settings:
     deepseek_api_key: str | None
     current_employee_id: str
     expenses_file: Path
-    phoenix_endpoint: str | None = None  # Tracing is off when unset.
+    # Tracing goes to Arize AX with both keys, else to the Phoenix endpoint, else it is off.
+    phoenix_endpoint: str | None = None
+    arize_space_id: str | None = None
+    arize_api_key: str | None = None
     embedding_model: str = "text-embedding-3-small"
     embeddings_cache: Path = ROOT / "var" / "embeddings.json"
     context_cache: Path = ROOT / "var" / "chunk_contexts.json"
@@ -93,6 +96,10 @@ def get_settings() -> Settings:
     if not employee_id:
         # No fallback identity: a missing value must stop the run, not act as someone.
         raise RuntimeError("Set CURRENT_EMPLOYEE_ID in .env, for example E1001.")
+    arize_space_id = os.getenv("ARIZE_SPACE_ID") or None
+    arize_api_key = os.getenv("ARIZE_API_KEY") or None
+    if bool(arize_space_id) != bool(arize_api_key):
+        raise RuntimeError("Set both ARIZE_SPACE_ID and ARIZE_API_KEY, or neither.")
     chunk_context = _choice("CHUNK_CONTEXT", "llm", CHUNK_CONTEXTS)
     retrieval_method = _choice("RETRIEVAL_METHOD", "vector", RETRIEVAL_METHODS)
     return Settings(
@@ -104,6 +111,8 @@ def get_settings() -> Settings:
         current_employee_id=employee_id,
         expenses_file=Path(os.getenv("EXPENSES_FILE") or ROOT / "var" / "expenses.json"),
         phoenix_endpoint=os.getenv("PHOENIX_COLLECTOR_ENDPOINT") or None,
+        arize_space_id=arize_space_id,
+        arize_api_key=arize_api_key,
         embedding_model=os.getenv("EMBEDDING_MODEL") or "text-embedding-3-small",
         embeddings_cache=Path(os.getenv("EMBEDDINGS_CACHE") or ROOT / "var" / "embeddings.json"),
         chunk_context=chunk_context,

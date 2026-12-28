@@ -17,6 +17,7 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from openinference.instrumentation import TracerProvider
 
 from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.router import router as auth_router
@@ -75,10 +76,10 @@ def create_app(
     else:
         settings = get_settings()
         jwt_secret = require_jwt_secret(settings)  # Before anything starts.
-        setup_tracing(settings)
+        tracing = setup_tracing(settings)
         api = FastAPI(
             title="Plyvant expense assistant",
-            lifespan=_lifespan(settings),
+            lifespan=_lifespan(settings, tracing),
             **_docs(settings.api_docs),
         )
         api.state.jwt_secret = jwt_secret
@@ -110,7 +111,9 @@ def _docs(enabled: bool) -> dict[str, Any]:
     return {"docs_url": None, "redoc_url": None, "openapi_url": None}
 
 
-def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
+def _lifespan(
+    settings: Settings, tracing: TracerProvider | None
+) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
     """Opens the stores at startup and closes them at shutdown.
 
     The graph is built here, inside the server's event loop, because the Postgres checkpointer
@@ -132,5 +135,8 @@ def _lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncContextMan
             yield
         finally:
             await storage.close()
+            if tracing:
+                # Uvicorn ends the process with the signal it got, so exit hooks never run.
+                tracing.shutdown()
 
     return lifespan

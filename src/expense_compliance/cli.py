@@ -124,7 +124,9 @@ def main() -> None:
     print(f"Plyvant expense assistant, for {employee.name} ({employee.employee_id}).")
     print("Type 'new' for a fresh conversation, 'quit' to exit.")
     if tracing:
-        print(f"   Tracing to {settings.phoenix_endpoint}")
+        print(
+            f"   Tracing to {'Arize AX' if settings.arize_api_key else settings.phoenix_endpoint}"
+        )
     print(f"   Policy answers from: {settings.policy_context}")
     while True:
         try:

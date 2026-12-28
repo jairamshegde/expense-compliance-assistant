@@ -17,6 +17,8 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "CURRENT_EMPLOYEE_ID",
         "EXPENSES_FILE",
         "PHOENIX_COLLECTOR_ENDPOINT",
+        "ARIZE_SPACE_ID",
+        "ARIZE_API_KEY",
         "EMBEDDING_MODEL",
         "EMBEDDINGS_CACHE",
         "CHUNK_CONTEXT_CACHE",
@@ -80,6 +82,25 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
 
     assert settings.current_employee_id == "E1002"
     assert settings.expenses_file == tmp_path / "x.json"
+
+
+def test_arize_keys_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    monkeypatch.setenv("ARIZE_SPACE_ID", "space")
+    monkeypatch.setenv("ARIZE_API_KEY", "key")
+
+    settings = get_settings()
+
+    assert (settings.arize_space_id, settings.arize_api_key) == ("space", "key")
+
+
+@pytest.mark.parametrize("name", ["ARIZE_SPACE_ID", "ARIZE_API_KEY"])
+def test_one_arize_key_alone_fails(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    monkeypatch.setenv("CURRENT_EMPLOYEE_ID", "E1001")
+    monkeypatch.setenv(name, "value")
+
+    with pytest.raises(RuntimeError, match="ARIZE_SPACE_ID and ARIZE_API_KEY"):
+        get_settings()
 
 
 def test_retrieval_choices_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:

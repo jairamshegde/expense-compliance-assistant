@@ -5,7 +5,6 @@ The steps are always the same, so the model never decides the control flow. Cont
 is one swappable step: the whole policy (stuffing) or the M1.3 retrieval configuration.
 """
 
-import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -16,6 +15,7 @@ from langchain_core.runnables import Runnable
 from opentelemetry import trace
 from pydantic import BaseModel, Field
 
+from expense_compliance.core.observability import span_metadata
 from expense_compliance.retrieval.chunking import Policy
 from expense_compliance.retrieval.rewrite import standalone_question, transcript
 from expense_compliance.retrieval.search import Index, Reranker
@@ -152,7 +152,7 @@ class PolicyAgent:
             span.set_attribute("input.value", split_question(messages)[1])
             reply, meta = self._answer(messages)
             span.set_attribute("output.value", reply.text)
-            span.set_attribute("metadata", json.dumps(meta))
+            span.set_attribute("metadata", span_metadata(meta))
             return reply
 
     def _answer(self, messages: Sequence[AnyMessage]) -> tuple[PolicyReply, dict[str, Any]]:

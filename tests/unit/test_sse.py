@@ -7,6 +7,7 @@ import anyio
 import anyio.lowlevel
 
 from expense_compliance.agents.expense.state import AgentContext
+from expense_compliance.auth.models import CurrentUser
 from expense_compliance.conversations.sse import stream_response
 from expense_compliance.orchestration.supervisor import App
 
@@ -32,6 +33,7 @@ def test_stopped_run_is_still_recorded() -> None:
             {},
             "t1",
             cast(AgentContext, None),
+            CurrentUser(1, "demo", "demo", "E1001", "s1"),
             on_done=on_done,
         )
 
