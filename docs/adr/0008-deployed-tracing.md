@@ -23,6 +23,9 @@ free plan with 512 MB of memory, and the budget is $0.
 set, and tracing is off when it is not. One key without the other stops the start. Both
 destinations use `arize-phoenix-otel`, so there is no new dependency.
 
+**Only agent runs are traced.** FastAPI makes four spans for each request once a tracer provider is
+set, and Render's health checks alone would use up the monthly quota. `create_app` turns that off.
+
 **Every span names its run.** `trace_run` puts the account, tier, `sid` and `thread_id` in each
 span's `metadata`, and the `thread_id` in `session.id`. Spans of our own add to that metadata
 through `span_metadata`; setting it directly would replace it.
