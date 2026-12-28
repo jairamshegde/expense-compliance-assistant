@@ -17,7 +17,8 @@ as one token with the whole text.
 
 import json
 import uuid
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncGenerator, Iterator
+from contextlib import aclosing
 from typing import Any, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
@@ -75,12 +76,13 @@ def stream_events(app: App, run_input: Any, config: Any, context: AgentContext) 
 
 async def astream_events(
     app: App, run_input: Any, config: Any, context: AgentContext
-) -> AsyncIterator[Event]:
-    async for item in app.astream(
-        run_input, config, context=context, stream_mode=STREAM_MODES, subgraphs=True
-    ):
-        for event in to_events(item):
-            yield event
+) -> AsyncGenerator[Event]:
+    """Close it to stop the run: the run has then ended and its last step is stored."""
+    run = app.astream(run_input, config, context=context, stream_mode=STREAM_MODES, subgraphs=True)
+    async with aclosing(cast(AsyncGenerator[Any], run)) as items:
+        async for item in items:
+            for event in to_events(item):
+                yield event
 
 
 def _whole_replies(update: dict[str, Any]) -> list[Event]:

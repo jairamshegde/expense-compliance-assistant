@@ -218,3 +218,5 @@ employee's expenses.
 | 2026-12-27 | A presenter login reopens the account's latest sandbox; a demo login still gets a new one | A rehearsed demo can be reopened later. The demo account is shared, so its visitors must not see each other's data |
 | 2026-12-28 | The deployed service sends traces to Arize AX Free; local work stays on Phoenix | Nothing to host, and the same OpenInference spans and library as Phoenix. See ADR-0008 |
 | 2026-12-28 | Deployed traces keep the message text, and the login screen says so | A wrong answer cannot be explained from timings alone |
+| 2026-12-28 | An expense saved before a run breaks is kept, and the conversation says so | Undoing it can fail too, and would throw away work that succeeded. Saying so stops the user from adding it twice |
+| 2026-12-28 | Model calls time out after 30 s with 2 retries; provider errors at the router reach the user | The client default is 600 s. Asking the user to rephrase doesn't help when the provider is down |

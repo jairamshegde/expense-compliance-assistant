@@ -122,3 +122,17 @@ def test_deepseek_streams_its_usage() -> None:
 
     assert isinstance(deepseek, ReasoningChatDeepSeek)
     assert deepseek.stream_usage is True
+
+
+def test_every_client_has_a_timeout_and_two_retries() -> None:
+    openai = make_chat_model(OPENAI)
+    deepseek = make_chat_model(DEEPSEEK)
+    embeddings = make_embeddings(OPENAI)
+    client = make_openai_client(OPENAI)
+
+    assert isinstance(openai, ChatOpenAI)
+    assert isinstance(deepseek, ReasoningChatDeepSeek)
+    assert isinstance(embeddings, OpenAIEmbeddings)
+    for model in (openai, deepseek, embeddings):
+        assert (model.request_timeout, model.max_retries) == (30, 2)
+    assert (client.timeout, client.max_retries) == (30, 2)

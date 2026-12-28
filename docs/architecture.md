@@ -68,6 +68,10 @@ The path of a delete, from login to the streamed reply.
    model call of the run is added to the session's daily count, also when the run fails or is
    stopped.
 
+When a run breaks after an expense was saved or deleted, the change stays. The API reads the
+finished steps from the checkpoint and writes what was done into the conversation. See
+"When a run breaks" in [api.md](api.md).
+
 Adding an expense follows the same path. In step 5, the add tool runs the policy checks in code
 before it saves, and the agent explains the result. A policy question goes to the policy agent,
 which answers from the policy document with cited sections that code checks.
