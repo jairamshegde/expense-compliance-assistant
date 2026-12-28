@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from openinference.instrumentation import TracerProvider
 from openinference.instrumentation.langchain import LangChainInstrumentor
+from opentelemetry import trace
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -32,10 +33,12 @@ from tests.unit.test_llm import OPENAI
 
 
 @pytest.fixture
-def spans() -> Iterator[InMemorySpanExporter]:
+def spans(monkeypatch: pytest.MonkeyPatch) -> Iterator[InMemorySpanExporter]:
     exporter = InMemorySpanExporter()
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
+    # The global provider, as in the deployed service: libraries that trace by themselves use it.
+    monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)
     LangChainInstrumentor().instrument(tracer_provider=provider)
     yield exporter
     LangChainInstrumentor().uninstrument()
@@ -127,7 +130,21 @@ def test_spans_hold_no_credentials(tmp_path: Path, spans: InMemorySpanExporter) 
         assert secret not in recorded
 
 
-def test_shutdown_sends_the_waiting_spans(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_requests_without_an_agent_run_make_no_spans(
+    tmp_path: Path, spans: InMemorySpanExporter
+) -> None:
+    app = App(tmp_path, ScriptedRouter(), [])
+    api = log_in(api_client(app.app, app.repo, web_dist=tmp_path / "none"))
+
+    api.get("/health")
+    api.get("/api/v1/me")
+
+    assert [s.name for s in spans.get_finished_spans()] == []
+
+
+def test_shutdown_sends_the_waiting_spans(
+    monkeypatch: pytest.MonkeyPatch, spans: InMemorySpanExporter
+) -> None:
     from expense_compliance.api import main
 
     events: list[str] = []
@@ -151,7 +168,9 @@ def test_shutdown_sends_the_waiting_spans(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(main, "build_graphs", lambda settings, checkpointer: {})
     monkeypatch.setattr(main, "setup_tracing", lambda settings: Provider())
 
-    with TestClient(main.create_app()):
+    with TestClient(main.create_app()) as api:
         assert events == ["open"]
+        assert api.get("/health").status_code == 200
 
     assert events == ["open", "close", "spans sent"]
+    assert [s.name for s in spans.get_finished_spans()] == []

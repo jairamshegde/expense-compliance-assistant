@@ -17,6 +17,7 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.telemetry import TelemetryConfig
 from openinference.instrumentation import TracerProvider
 
 from expense_compliance.auth.limits import LoginAttempts
@@ -37,6 +38,9 @@ from expense_compliance.wiring import build_graphs, make_storage, require_jwt_se
 
 API_PREFIX = "/api/v1"
 WEB_DIST = ROOT / "web" / "dist"
+# FastAPI traces every request once a tracer provider is set. Only agent runs belong in the
+# traces: health checks alone would use up the monthly span quota.
+NO_REQUEST_SPANS: TelemetryConfig = {"tracing": False}
 
 # Uvicorn's own logger, so the line shows with uvicorn's default log settings.
 logger = logging.getLogger("uvicorn.error")
@@ -60,7 +64,9 @@ def create_app(
     if graph is not None:
         if None in (repo, users, sandboxes, usage, jwt_secret):
             raise ValueError("Pass repo, users, sandboxes, usage and jwt_secret with graph.")
-        api = FastAPI(title="Plyvant expense assistant", **_docs(api_docs))
+        api = FastAPI(
+            title="Plyvant expense assistant", telemetry=NO_REQUEST_SPANS, **_docs(api_docs)
+        )
         api.state.graphs = {tier: graph for tier in TIERS}  # One graph serves both in tests.
         api.state.expenses_for = lambda sid: repo  # One store for every session in tests.
         api.state.users = users
@@ -80,6 +86,7 @@ def create_app(
         api = FastAPI(
             title="Plyvant expense assistant",
             lifespan=_lifespan(settings, tracing),
+            telemetry=NO_REQUEST_SPANS,
             **_docs(settings.api_docs),
         )
         api.state.jwt_secret = jwt_secret
