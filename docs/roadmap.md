@@ -9,7 +9,7 @@ request. A milestone is tagged when all its WPs are merged.
 | M1 Policy answers | Policy questions answered from the policy document, with citations | v0.2 | Done |
 | M2 Policy check on add | Every new expense checked against policy, in code | v0.3 | Done |
 | M3 Service | Async API, Postgres, JWT auth with tiers, web client, deployed | v0.4 | Done |
-| M4 Observability | Phoenix tracing, failure handling, approval audit trail | v0.5 | Planned |
+| M4 Observability | Tracing (Phoenix locally, Arize AX deployed), failure handling, approval audit trail | v0.5 | In progress |
 | M5 Evaluation | Held-out datasets, graders, LLM judge, eval gate in CI | v0.6 | Planned |
 | M6 Agentic retrieval | Policy agent re-queries when context is insufficient, adopted only if evals justify it | v0.7 | On hold |
 | M7 Agent context | Each agent receives only the context it needs | v0.8 | Planned |
@@ -25,7 +25,8 @@ feature module under a versioned `/api/v1` (ADR-0005), and expenses and conversa
 Postgres (M3.3, ADR-0006). M3.4 added login with a session cookie, per-login sandboxes, thread
 owners, reset, the presenter's employee switch and fallback model, and each tier on its own model,
 key and limits (ADR-0007). M3.5 deployed the service to Render with Postgres on Neon:
-https://expense-assistant-2rf0.onrender.com. Tracing for the deployed service (M4.1) is next.
+https://expense-assistant-2rf0.onrender.com. M4.1 sends the deployed service's traces to Arize AX
+(ADR-0008). Failure handling (M4.2) is next.
 
 ## Target architecture
 
@@ -56,7 +57,7 @@ flowchart TD
 
     db[("Postgres (M3)<br/>expenses · users · sandboxes · threads<br/>usage · approvals · reports · checkpoints")]
 
-    api -.-> phoenix["Phoenix (M4)<br/>traces · experiments"]
+    api -.-> phoenix["Phoenix locally, Arize AX deployed (M4)<br/>traces · experiments"]
     ci["CI (M0, M5, M10)<br/>tests · eval gate · must-never suite"] -.-> api
 ```
 
@@ -76,6 +77,7 @@ Rules that hold across the diagram:
   changed.
 - Decisions are recorded in the design doc's decision log, and in an ADR when they have
   trade-offs.
+- The docs match the code: file paths, names, and this roadmap's status table and current state.
 - The PR description has Summary, Changes, How to test, Results, Follow-ups.
 - No secrets in the diff. The words from the writing rule in `CLAUDE.md` don't appear.
 
