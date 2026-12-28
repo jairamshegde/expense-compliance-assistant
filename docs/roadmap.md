@@ -26,7 +26,8 @@ Postgres (M3.3, ADR-0006). M3.4 added login with a session cookie, per-login san
 owners, reset, the presenter's employee switch and fallback model, and each tier on its own model,
 key and limits (ADR-0007). M3.5 deployed the service to Render with Postgres on Neon:
 https://expense-assistant-2rf0.onrender.com. M4.1 sends the deployed service's traces to Arize AX
-(ADR-0008). Failure handling (M4.2) is next.
+(ADR-0008), and M4.2 gives each failure a clear message and never hides a saved expense. The audit
+trail (M4.3) is next.
 
 ## Target architecture
 
@@ -538,7 +539,8 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 ### M4.2 Failure handling
 
 - LLM calls get timeouts, plus up to 2 retries with backoff for transient errors.
-- Provider unavailable: an `error` event, and no partial writes.
+- Provider unavailable: an `error` event. An expense saved before the failure is kept, and the
+  message and the conversation say so.
 - Tool exceptions become structured error `ToolMessage`s.
 - Hitting the graph step limit gives a clear message.
 - A client disconnect stops the run safely.

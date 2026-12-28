@@ -57,6 +57,24 @@ curl -N -b cookies.txt -X POST localhost:8000/api/v1/chat -H 'content-type: appl
 | `limit` | A limit stopped the turn before it ran: `which` (`turns` or `daily_tokens`) and a message |
 | `done` | The end of the run |
 
+### When a run breaks
+
+| Failure | `error` message |
+| --- | --- |
+| An expense was already saved or deleted | What was done, such as `Saved: $72.00 for dinner. I couldn't finish the reply, but this is done. You don't need to ask for it again.` |
+| The reply to an approval fails and nothing was deleted | `I couldn't finish the reply. No expenses were changed.` |
+| The model provider is down, busy or slower than 30 s, after 2 retries | `The AI service isn't responding. Please try again in a minute.` |
+| The run reaches its graph step limit | `This request needed too many steps. Try asking for one thing at a time.` |
+| Anything else | `Something went wrong. Please try again.` |
+
+The first match applies. The first two messages are also written to the conversation, so the next
+turn knows about them. A tool that fails does not end the run: its `tool_result` holds an `error`,
+and the assistant explains it.
+
+Closing the connection stops the run. Expenses it had already changed stay changed, and the
+conversation shows the same message when it is loaded again. A save that is running at that moment
+still completes, but the conversation does not mention it.
+
 A message or resume reason over 200 tokens is refused with 422 `Keep your message under 200
 tokens.` before any model call.
 
