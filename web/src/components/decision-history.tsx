@@ -86,7 +86,12 @@ function DecisionCard({ approval, timeOnly, thread, onOpen }: CardProps) {
   return (
     <li className="border-border rounded-xl border p-4 text-sm">
       <div className="mb-2 flex items-center justify-between">
-        <Badge variant={approved ? 'secondary' : 'outline'}>{approved ? 'Approved' : 'Rejected'}</Badge>
+        <Badge
+          variant={approved ? 'secondary' : 'destructive'}
+          className={approved ? 'bg-green-600/10 text-green-700 dark:bg-green-500/20 dark:text-green-400' : undefined}
+        >
+          {approved ? 'Approved' : 'Rejected'}
+        </Badge>
         <time dateTime={approval.decided_at} className="text-muted-foreground text-xs">
           {formatDecidedAt(approval.decided_at, timeOnly)}
         </time>
@@ -94,14 +99,14 @@ function DecisionCard({ approval, timeOnly, thread, onOpen }: CardProps) {
       <ul className="space-y-1">
         {approval.expenses.map((e) => (
           <li key={e.id} className="flex gap-3">
-            <span className="text-muted-foreground w-10 shrink-0">#{e.id}</span>
+            <span className="text-muted-foreground w-14 shrink-0">#{e.id}</span>
             <span className="w-20 shrink-0 tabular-nums">${e.amount.toFixed(2)}</span>
             <span className="min-w-0 break-words">{`${e.description} · ${e.category} · ${formatDay(e.date)}`}</span>
           </li>
         ))}
         {missing.map((id) => (
           <li key={`missing-${id}`} className="text-muted-foreground flex gap-3">
-            <span className="w-10 shrink-0">#{id}</span>
+            <span className="w-14 shrink-0">#{id}</span>
             <span>not found</span>
           </li>
         ))}
