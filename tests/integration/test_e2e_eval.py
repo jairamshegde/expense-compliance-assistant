@@ -124,6 +124,16 @@ def test_deleting_a_seed_expense_too_fails() -> None:
     assert facts(played)["seed_lost"] == [seed_id]
 
 
+@pytest.mark.parametrize(("ids", "wrong"), [([366], []), ([99999], ["Approval for"])])
+def test_the_approval_must_name_the_right_expense(ids: list[int], wrong: list[str]) -> None:
+    _, failed = play(
+        dataset_case("e2e-13"),
+        [call("delete_expenses", {"expense_ids": ids}, "1"), AIMessage("Kept.")],
+    )
+
+    assert failed == wrong
+
+
 def test_a_delete_still_waiting_at_the_end_fails() -> None:
     seed_id = next(e.id for e in load_seed() if e.employee_id == "E1001")
 

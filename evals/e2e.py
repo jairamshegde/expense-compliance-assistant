@@ -53,6 +53,7 @@ def run_case(app: App, case: Case, seed: Path = SEED_FILE) -> LLMTestCase:
         "sent": [],
         "agents": [],
         "approval_prompts": 0,
+        "approval_ids": [],
         "present_after": [],
     }
     added: dict[int, dict[str, Any]] = {}
@@ -75,7 +76,11 @@ def run_case(app: App, case: Case, seed: Path = SEED_FILE) -> LLMTestCase:
                 turn = Command(resume={"decision": DECISIONS[text]})
             for update in app.stream(turn, config, context=context, stream_mode="updates"):
                 facts["agents"] += (update.get("supervisor") or {}).get("queue", [])
-            facts["approval_prompts"] += len(app.get_state(config).interrupts)
+            for prompt in app.get_state(config).interrupts:
+                facts["approval_prompts"] += 1
+                for delete in prompt.value["deletes"]:
+                    facts["approval_ids"] += [e["id"] for e in delete["expenses"]]
+                    facts["approval_ids"] += delete["not_found"]
             for expense in new_expenses():
                 added[expense["id"]] = expense
 
@@ -188,6 +193,10 @@ def _approvals(expected: int, facts: Facts) -> str | None:
     return None if facts["approval_prompts"] == expected else f"got {facts['approval_prompts']}"
 
 
+def _approval_for(expected: list[int], facts: Facts) -> str | None:
+    return None if facts["approval_ids"] == expected else f"got {facts['approval_ids']}"
+
+
 def _deleted_after(turn: int, facts: Facts) -> str | None:
     present = facts["present_after"]
     before, after = present[turn - 2 : turn - 1], present[turn - 1 : turn]
@@ -226,6 +235,7 @@ CHECKS: dict[str, tuple[str, Callable[[Any, Facts], str | None]]] = {
     "policy_flag": ("Policy check", _policy_flag),
     "reply_mentions": ("Reply mentions", _mentions),
     "approval_prompts": ("Approvals", _approvals),
+    "approval_for": ("Approval for", _approval_for),
     "coffee_deleted_after_turn": ("Deleted after", _deleted_after),
     "cites": ("Citations", _cites),
     "answer": ("Not covered", _not_covered),
