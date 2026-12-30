@@ -28,7 +28,8 @@ key and limits (ADR-0007). M3.5 deployed the service to Render with Postgres on 
 https://expense-assistant-2rf0.onrender.com. M4.1 sends the deployed service's traces to Arize AX
 (ADR-0008), and M4.2 gives each failure a clear message and never hides a saved expense. M4.3 records
 every delete decision, shows them on the Decision history page, and logs JSON with a request id. M5.1
-splits the eval cases into dev and holdout and adds the end-to-end suite (ADR-0009). M5.2 is next.
+splits the eval cases into dev and holdout and adds the end-to-end suite (ADR-0009). M5.2 gives
+each suite its own pass marks on both splits, with repeats, cost and time. M5.3 is next.
 
 ## Target architecture
 
@@ -584,13 +585,31 @@ After a fix to its rules, those two cases moved to dev and two new ones replaced
 
 ### M5.2 Graders
 
+- `routing`, `rag`, `policy_checks --fields` and `e2e` share one runner. Each suite has its own pass
+  marks, applied to dev and to holdout.
 - Code graders for:
   - routing
-  - tool calls (name and arguments)
+  - tool calls by name; their arguments are checked through the saved expense
   - outcomes (saved fields against expected values)
-  - trajectory (agents in order, tools called and a step limit, with the real tools on temporary
-    data)
+  - trajectory (agents in order, tools called, and at most 6 LLM calls per message, with the real
+    tools on temporary data)
+- `rag` gates the whole-policy prompt, which the app uses. Other strategies run on request.
+- `--repeat N` counts every run, lists the unstable cases, and reports pass^N.
 - Cost and latency per case, from usage metadata.
+
+First scores (`gpt-6-luna`, three runs per case, 906 LLM calls, about $0.07):
+
+| Suite | Pass mark | Dev | Holdout |
+| --- | --- | --- | --- |
+| `routing` | 95% of cases | 116/117 | 45/45 |
+| `rag`, citations | 90% | 137/141 | 24/24 |
+| `rag`, not covered | 100% | 45/45 | 12/12 |
+| `policy_checks --fields` | 95% of details | 420/420 | 120/120 |
+| `e2e` | 95% of cases | 24/24 | 15/15 |
+
+Four dev cases are unstable. In mt-06 the router once declined a "nah" that belongs to the expense
+agent. In rmt-03, rmt-05 and rmt-10 the policy agent sometimes answers a follow-up question with "not
+covered". No message in `e2e` used more than 4 LLM calls.
 
 ### M5.3 LLM judge for RAG faithfulness
 
@@ -598,7 +617,6 @@ After a fix to its rules, those two cases moved to dev and two new ones replaced
   the relevant policy sections, 20 of 21 agreement with hand labels. Extend the labels to the
   holdout split and address its known limits (omitted conditions, answers that list every tier).
 - Report the agreement rate.
-- Three repeated runs per case. Report pass^k.
 
 ### M5.4 Eval gate
 

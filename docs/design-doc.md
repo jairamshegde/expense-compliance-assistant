@@ -224,3 +224,4 @@ employee's expenses.
 | 2026-12-28 | An audit row keeps a copy of the expenses and the employee id | After the delete the ids point to nothing, and the presenter switches employees within one session |
 | 2026-12-28 | JSON logs with the standard library; the server makes the request id | No new dependency, and a client can't put its own text in the logs |
 | 2026-12-30 | Evals with DeepEval before merge; Arize AX scores live answers | Replaces the evals half of the 2026-12-01 Phoenix decision. Code grades exact answers, and the gate is per split. See ADR-0009 |
+| 2026-12-30 | Each eval suite has its own pass marks, applied to dev and holdout; `rag` gates only the whole-policy prompt | One mark for every suite would hide what matters: an invented rule is worse than a missing citation. A strategy the app doesn't use must not hide a drop in the one it does |

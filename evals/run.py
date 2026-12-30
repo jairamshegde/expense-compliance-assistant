@@ -7,9 +7,9 @@
     python -m evals.run policy_checks    see evals/policy_checks.py
     python -m evals.run e2e          see evals/e2e.py
 
-Prints a pass/fail line per case and the score, writes a JSON summary to evals/.out/, and
-exits non-zero when the score is below the target. The suites that run the agents score the dev
-and holdout splits apart, and each has to meet the targets. `--split` and `--cases` run fewer cases, and
+Prints a pass/fail line per case and the scores, writes a JSON summary to evals/.out/, and exits
+non-zero when a score is below its target. The suites that run the agents score the dev and holdout
+splits apart, and each has to meet the targets. `--split` and `--cases` run fewer cases, and
 `--repeat 3` runs each case three times.
 """
 
