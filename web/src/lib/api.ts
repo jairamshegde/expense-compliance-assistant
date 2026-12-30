@@ -1,5 +1,5 @@
 import { parseEvents } from './sse'
-import type { Profile, Provider, StreamEvent, Thread, ThreadSummary } from './types'
+import type { Approval, Profile, Provider, StreamEvent, Thread, ThreadSummary } from './types'
 
 /** Every API route lives under this prefix. `/health` stays at the root. */
 export const API_BASE = '/api/v1'
@@ -95,6 +95,9 @@ export async function getProfile(): Promise<Profile | null> {
   if (!response.ok) throw new Error(await errorText(response))
   return response.json()
 }
+
+/** The employee's delete decisions, newest first. */
+export const listApprovals = () => getJson<Approval[]>(`${API_BASE}/approvals`)
 
 export const listThreads = () => getJson<ThreadSummary[]>(`${API_BASE}/threads`)
 

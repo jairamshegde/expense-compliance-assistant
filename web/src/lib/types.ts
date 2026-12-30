@@ -36,6 +36,19 @@ export type Thread = {
   interrupt: PendingDeletes | null
 }
 
+/** A delete decision from the audit trail. */
+export type Approval = {
+  thread_id: string
+  tool_call_id: string
+  decision: 'approve' | 'reject'
+  reason: string | null
+  /** Every id the delete asked for, found or not. */
+  expense_ids: number[]
+  /** The expenses found, as they were at the decision. */
+  expenses: Expense[]
+  decided_at: string
+}
+
 /** Which of the account's models new conversations use. */
 export type Provider = 'primary' | 'fallback'
 
