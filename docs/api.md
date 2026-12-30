@@ -10,6 +10,9 @@ The server needs `DATABASE_URL`, `JWT_SECRET`, and each tier's model and key (`M
 `API_KEY_DEMO`, `MODEL_PRESENTER`, `API_KEY_PRESENTER`), and refuses to start without them. FastAPI lists
 every endpoint and its request body at http://localhost:8000/docs.
 
+Every response has an `X-Request-Id` header. The server logs one JSON object per line, and the
+lines of a request carry the same id as `request_id`. An id sent by the client is ignored.
+
 ## Logging in
 
 ```bash
@@ -110,6 +113,22 @@ curl -N -b cookies.txt -X POST localhost:8000/api/v1/resume -H 'content-type: ap
 Use `"decision": "reject"` and an optional `"reason"` to keep the expense. The server returns 409
 for a new message while an approval waits, for a resume with nothing to approve, and for a
 message or resume while the same session still has a reply being written.
+
+### Audit trail
+
+`GET /api/v1/approvals` lists the decisions of the session's employee, newest first:
+
+| Field | Meaning |
+| --- | --- |
+| `thread_id`, `tool_call_id` | The delete that was decided. Each has one row. |
+| `decision`, `reason` | `approve` or `reject`, and the reason if one was given |
+| `expense_ids` | Every id the delete asked for, found or not |
+| `expenses` | A copy of the expenses found, as they were at the decision |
+| `decided_at` | When, in UTC |
+
+The row is written before the delete. If it can't be written, nothing is deleted and the approval
+still waits. A row records the decision, not whether the delete then worked. Rows stay after the
+conversation is deleted or the session is reset.
 
 ## Conversations
 

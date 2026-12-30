@@ -1,11 +1,14 @@
 import json
 import re
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import Any
 
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGenerationChunk
+
+from expense_compliance.approvals.store import Approval
 
 
 class FakeToolModel(GenericFakeChatModel):
@@ -39,3 +42,28 @@ class FakeToolModel(GenericFakeChatModel):
             yield ChatGenerationChunk(
                 message=AIMessageChunk(content="", usage_metadata=usage, id=message.id)
             )
+
+
+class MemoryApprovalLog:
+    """Approval rows of one session, in memory."""
+
+    def __init__(self) -> None:
+        self.rows: dict[tuple[str, str], tuple[str, Approval]] = {}
+
+    def record(
+        self,
+        employee_id: str,
+        thread_id: str,
+        tool_call_id: str,
+        decision: str,
+        reason: str | None,
+        expense_ids: list[int],
+        expenses: list[dict[str, Any]],
+    ) -> None:
+        row = Approval(
+            thread_id, tool_call_id, decision, reason, expense_ids, expenses, datetime.now(UTC)
+        )
+        self.rows.setdefault((thread_id, tool_call_id), (employee_id, row))
+
+    def recent(self, employee_id: str) -> list[Approval]:
+        return [row for owner, row in reversed(self.rows.values()) if owner == employee_id]

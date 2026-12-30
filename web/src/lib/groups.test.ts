@@ -12,11 +12,12 @@ it('groups chats by local day and drops empty groups', () => {
     thread('d', new Date(2026, 10, 1, 12, 0)),
   ]
 
-  expect(groupByDate(threads, now).map((g) => [g.label, g.threads.map((t) => t.thread_id)])).toEqual([
+  const updated = (t: { updated_at: string }) => t.updated_at
+  expect(groupByDate(threads, updated, now).map((g) => [g.label, g.items.map((t) => t.thread_id)])).toEqual([
     ['Today', ['a']],
     ['Yesterday', ['b']],
     ['Previous 7 days', ['c']],
     ['Older', ['d']],
   ])
-  expect(groupByDate([thread('a', now)], now).map((g) => g.label)).toEqual(['Today'])
+  expect(groupByDate([thread('a', now)], updated, now).map((g) => g.label)).toEqual(['Today'])
 })

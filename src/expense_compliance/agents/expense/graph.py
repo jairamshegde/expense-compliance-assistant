@@ -15,6 +15,7 @@ from langchain_core.messages import (
     ToolMessage,
 )
 from langchain_core.runnables import Runnable
+from langgraph.config import get_config
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
@@ -69,7 +70,12 @@ def _tools(state: ExpenseState, runtime: Runtime[AgentContext]) -> dict[str, Any
     calls = _tool_calls(state)
     risky = [c for c in calls if c["name"] in NEEDS_APPROVAL]
     # The node re-runs from here on resume, so the pause comes before any side effect.
-    decision = _ask_approval(risky, runtime.context) if risky else None
+    decision = None
+    if risky:
+        deletes = _pending_deletes(risky, runtime.context)
+        decision = _ask_approval(deletes)
+        # Before the delete: a decision that can't be recorded deletes nothing.
+        _record(deletes, decision, get_config()["configurable"]["thread_id"], runtime.context)
     employee = runtime.context.employee
     ctx = ToolContext(
         employee_id=employee.employee_id,
@@ -117,7 +123,7 @@ def _next(state: ExpenseState) -> str:
     return "tools" if _tool_calls(state) else END
 
 
-def _ask_approval(calls: list[ToolCall], context: AgentContext) -> ApprovalDecision:
+def _pending_deletes(calls: list[ToolCall], context: AgentContext) -> list[dict[str, Any]]:
     expenses = ExpenseService(context.repo).find(context.employee.employee_id)
     mine = {e.id: e for e in expenses}
     deletes = []
@@ -131,11 +137,36 @@ def _ask_approval(calls: list[ToolCall], context: AgentContext) -> ApprovalDecis
                 "not_found": [i for i in ids if i not in mine],
             }
         )
+    return deletes
+
+
+def _ask_approval(deletes: list[dict[str, Any]]) -> ApprovalDecision:
     answer = interrupt({"deletes": deletes})
     try:
         return ApprovalDecision.model_validate(answer)
     except ValidationError:
         return ApprovalDecision(decision="reject")  # Anything unclear keeps the expenses.
+
+
+def _record(
+    deletes: list[dict[str, Any]],
+    decision: ApprovalDecision,
+    thread_id: str,
+    context: AgentContext,
+) -> None:
+    """One audit row per delete call. The first decision stays if the node runs again."""
+    if context.approvals is None:
+        return
+    for delete in deletes:
+        context.approvals.record(
+            context.employee.employee_id,
+            thread_id,
+            delete["tool_call_id"],
+            decision.decision,
+            decision.reason,
+            sorted([e["id"] for e in delete["expenses"]] + delete["not_found"]),
+            delete["expenses"],
+        )
 
 
 def _run(call: ToolCall, ctx: ToolContext, decision: ApprovalDecision | None) -> ToolMessage:

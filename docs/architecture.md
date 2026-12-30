@@ -62,6 +62,7 @@ The path of a delete, from login to the streamed reply.
 6. **Approval.** The client shows the expenses. `POST /api/v1/resume` sends the decision. The
    graph resumes from the checkpoint, on the provider the conversation started with, even after
    a restart.
+   - The decision is first written to the `approvals` table, with a copy of the expenses.
    - Approved: the tool deletes the expenses.
    - Rejected: the tool's `ToolMessage` tells the agent what to do next.
 7. **Reply.** The agent's answer streams as `token` events, then `done`. Token usage from every

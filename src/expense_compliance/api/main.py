@@ -20,12 +20,15 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.telemetry import TelemetryConfig
 from openinference.instrumentation import TracerProvider
 
+from expense_compliance.approvals.router import router as approvals_router
+from expense_compliance.approvals.store import ApprovalLog
 from expense_compliance.auth.limits import LoginAttempts
 from expense_compliance.auth.router import router as auth_router
 from expense_compliance.auth.store import UserStore
 from expense_compliance.conversations.router import router as conversations_router
 from expense_compliance.conversations.store import MemoryThreadStore, ThreadStore
 from expense_compliance.core.config import ROOT, TIERS, Settings, get_settings, graph_key
+from expense_compliance.core.logs import RequestIdMiddleware, setup_logging, unexpected_error
 from expense_compliance.core.observability import setup_tracing
 from expense_compliance.employees.router import router as employees_router
 from expense_compliance.expenses.repository import ExpenseRepository
@@ -42,7 +45,7 @@ WEB_DIST = ROOT / "web" / "dist"
 # traces: health checks alone would use up the monthly span quota.
 NO_REQUEST_SPANS: TelemetryConfig = {"tracing": False}
 
-# Uvicorn's own logger, so the line shows with uvicorn's default log settings.
+# Uvicorn's own logger: it shows info lines, the root logger shows warnings and up.
 logger = logging.getLogger("uvicorn.error")
 
 
@@ -52,6 +55,7 @@ def create_app(
     users: UserStore | None = None,
     sandboxes: SandboxStore | None = None,
     usage: UsageStore | None = None,
+    approvals: ApprovalLog | None = None,
     jwt_secret: str | None = None,
     model: str | None = None,
     web_dist: Path = WEB_DIST,
@@ -62,13 +66,16 @@ def create_app(
 ) -> FastAPI:
     """The web app. Tests pass a graph and its stores and secret; otherwise built from settings."""
     if graph is not None:
-        if None in (repo, users, sandboxes, usage, jwt_secret):
-            raise ValueError("Pass repo, users, sandboxes, usage and jwt_secret with graph.")
+        if None in (repo, users, sandboxes, usage, approvals, jwt_secret):
+            raise ValueError(
+                "Pass repo, users, sandboxes, usage, approvals and jwt_secret with graph."
+            )
         api = FastAPI(
             title="Plyvant expense assistant", telemetry=NO_REQUEST_SPANS, **_docs(api_docs)
         )
         api.state.graphs = {tier: graph for tier in TIERS}  # One graph serves both in tests.
         api.state.expenses_for = lambda sid: repo  # One store for every session in tests.
+        api.state.approvals_for = lambda sid: approvals
         api.state.users = users
         api.state.sandboxes = sandboxes
         api.state.usage = usage
@@ -80,6 +87,7 @@ def create_app(
             api.state.graphs[graph_key("presenter", "fallback")] = fallback_graph
             api.state.models[graph_key("presenter", "fallback")] = model
     else:
+        setup_logging()
         settings = get_settings()
         jwt_secret = require_jwt_secret(settings)  # Before anything starts.
         tracing = setup_tracing(settings)
@@ -94,6 +102,8 @@ def create_app(
         api.state.models = {tier: m for tier, (_, m, _) in settings.tier_models.items()}
         if settings.presenter_fallback:
             api.state.models[graph_key("presenter", "fallback")] = settings.presenter_fallback[1]
+    api.add_middleware(RequestIdMiddleware)
+    api.add_exception_handler(Exception, unexpected_error)
     api.state.login_attempts = LoginAttempts()
     api.state.running = RunningSessions()
 
@@ -103,6 +113,7 @@ def create_app(
 
     api.include_router(auth_router, prefix=API_PREFIX)
     api.include_router(conversations_router, prefix=API_PREFIX)
+    api.include_router(approvals_router, prefix=API_PREFIX)
     api.include_router(employees_router, prefix=API_PREFIX)
     api.include_router(sandboxes_router, prefix=API_PREFIX)
     if web_dist.is_dir():
@@ -135,6 +146,7 @@ def _lifespan(
         try:
             api.state.graphs = build_graphs(settings, storage.checkpointer)
             api.state.expenses_for = storage.expenses_for
+            api.state.approvals_for = storage.approvals_for
             api.state.users = storage.users
             api.state.sandboxes = storage.sandboxes
             api.state.usage = storage.usage

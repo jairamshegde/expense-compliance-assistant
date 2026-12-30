@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeftRight, LogOut, MoreHorizontal, PanelLeft, Pencil, ReceiptText, Settings, SquarePen, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, History, LogOut, MoreHorizontal, PanelLeft, Pencil, ReceiptText, Settings, SquarePen, Trash2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,7 +43,9 @@ type Props = {
   threads: ThreadSummary[]
   activeId: string | null
   profile: Profile | null
+  historyOpen: boolean
   onNewChat: () => void
+  onHistory: () => void
   onOpen: (threadId: string) => void
   onRename: (threadId: string, title: string) => void
   onDelete: (threadId: string) => void
@@ -56,7 +58,9 @@ export function AppSidebar({
   threads,
   activeId,
   profile,
+  historyOpen,
   onNewChat,
+  onHistory,
   onOpen,
   onRename,
   onDelete,
@@ -81,16 +85,22 @@ export function AppSidebar({
               <span>New chat</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={onHistory} isActive={historyOpen} tooltip="Decision history" className="h-9">
+              <History />
+              <span>Decision history</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
       <SidebarContent className="px-1">
-        {groupByDate(threads).map((group) => (
+        {groupByDate(threads, (t) => t.updated_at).map((group) => (
         <SidebarGroup key={group.label} className="group-data-[collapsible=icon]:hidden">
           <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {group.threads.map((thread) => (
+              {group.items.map((thread) => (
                 <SidebarMenuItem key={thread.thread_id}>
                   {editing === thread.thread_id ? (
                     <RenameInput

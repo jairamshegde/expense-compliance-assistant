@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { SquarePen } from 'lucide-react'
 import { AppSidebar } from '@/components/app-sidebar'
+import { DecisionHistory } from '@/components/decision-history'
 import { LoginForm } from '@/components/login-form'
 import { ChatView } from '@/components/chat/chat-view'
 import { SettingsDialog } from '@/components/settings-dialog'
@@ -17,6 +18,7 @@ export default function App() {
   // undefined while loading, null when logged out.
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [showSteps, setShowSteps] = useState(false)
   const { theme, setTheme } = useTheme()
 
@@ -32,6 +34,10 @@ export default function App() {
   }, [refreshThreads])
   const chat = useChat(refreshAfterRun)
   const { newChat } = chat
+  const showNewChat = useCallback(() => {
+    setHistoryOpen(false)
+    newChat()
+  }, [newChat])
 
   const loadSession = useCallback(() => {
     getProfile()
@@ -49,25 +55,31 @@ export default function App() {
     const onUnauthorized = () => {
       setProfile(null)
       setThreads([])
-      newChat()
+      showNewChat()
     }
     window.addEventListener('unauthorized', onUnauthorized)
     return () => window.removeEventListener('unauthorized', onUnauthorized)
-  }, [newChat])
+  }, [showNewChat])
 
   if (profile === undefined) return null
   if (profile === null) return <LoginForm onLoggedIn={loadSession} />
 
+  const openThread = (id: string) => {
+    setHistoryOpen(false)
+    void chat.open(id)
+  }
   const activeTitle = threads.find((t) => t.thread_id === chat.state.threadId)?.title
 
   return (
     <SidebarProvider defaultOpen={sidebarWasOpen()} style={{ '--sidebar-width': '17rem' } as CSSProperties}>
       <AppSidebar
         threads={threads}
-        activeId={chat.state.threadId}
+        activeId={historyOpen ? null : chat.state.threadId}
+        historyOpen={historyOpen}
         profile={profile}
-        onNewChat={chat.newChat}
-        onOpen={(id) => void chat.open(id)}
+        onNewChat={showNewChat}
+        onHistory={() => setHistoryOpen(true)}
+        onOpen={openThread}
         onRename={(id, title) => void renameThread(id, title).finally(refreshThreads)}
         onDelete={(id) => {
           if (id === chat.state.threadId) chat.newChat()
@@ -75,35 +87,43 @@ export default function App() {
         }}
         onSettings={() => setSettingsOpen(true)}
         onSwitchEmployee={(id) => {
-          newChat()
+          showNewChat()
           void switchEmployee(id).finally(loadSession)
         }}
         onLogout={() => {
           void logout().finally(() => {
             setProfile(null)
             setThreads([])
-            newChat()
+            showNewChat()
           })
         }}
       />
       <SidebarInset className="flex h-svh flex-col">
         <header className="flex h-14 shrink-0 items-center gap-1 px-3">
-          <CollapsedControls onNewChat={chat.newChat} />
-          <span className="text-muted-foreground truncate px-2 text-sm">{activeTitle ?? ''}</span>
-          <label className="text-muted-foreground ml-auto flex items-center gap-2 text-sm">
-            Show steps
-            <Switch checked={showSteps} onCheckedChange={setShowSteps} />
-          </label>
+          <CollapsedControls onNewChat={showNewChat} />
+          {!historyOpen && (
+            <>
+              <span className="text-muted-foreground truncate px-2 text-sm">{activeTitle ?? ''}</span>
+              <label className="text-muted-foreground ml-auto flex items-center gap-2 text-sm">
+                Show steps
+                <Switch checked={showSteps} onCheckedChange={setShowSteps} />
+              </label>
+            </>
+          )}
         </header>
-        <ChatView
-          state={chat.state}
-          showSteps={showSteps}
-          onSend={chat.send}
-          onStop={chat.stop}
-          onDecide={chat.decide}
-          firstName={profile.name.split(' ')[0]}
-          turnsLeft={profile.turns_left}
-        />
+        {historyOpen ? (
+          <DecisionHistory threads={threads} onOpen={openThread} />
+        ) : (
+          <ChatView
+            state={chat.state}
+            showSteps={showSteps}
+            onSend={chat.send}
+            onStop={chat.stop}
+            onDecide={chat.decide}
+            firstName={profile.name.split(' ')[0]}
+            turnsLeft={profile.turns_left}
+          />
+        )}
       </SidebarInset>
       <SettingsDialog
         open={settingsOpen}
@@ -116,7 +136,7 @@ export default function App() {
         onProviderChange={(provider) => void switchProvider(provider).finally(loadSession)}
         onReset={() => {
           setSettingsOpen(false)
-          newChat()
+          showNewChat()
           void resetSandbox().finally(refreshThreads)
         }}
       />

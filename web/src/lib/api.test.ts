@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteThread, demoCredentials, getProfile, listThreads, login, resetSandbox, switchEmployee, switchProvider } from './api'
+import { deleteThread, demoCredentials, getProfile, listApprovals, listThreads, login, resetSandbox, switchEmployee, switchProvider } from './api'
 
 describe('api client', () => {
   const fetchMock = vi.fn()
@@ -30,6 +30,14 @@ describe('api client', () => {
     await listThreads()
 
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/threads')
+  })
+
+  it('lists delete decisions under /api/v1', async () => {
+    stubFetch('[]')
+
+    await listApprovals()
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/approvals')
   })
 
   it('reads the profile under /api/v1', async () => {

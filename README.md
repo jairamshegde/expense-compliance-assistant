@@ -79,6 +79,7 @@ src/expense_compliance/
   core/            settings, database connections, chat model factory, tracing
   auth/            login, session tokens, the current user
   sandboxes/       private copies of the sample data
+  approvals/       audit trail of delete decisions
   limits/          message cap, usage store, tier limits
   expenses/        expense model, policy rules, ExpenseService, storage
   employees/       employee lookup, GET /api/v1/me

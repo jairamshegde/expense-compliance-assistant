@@ -18,6 +18,7 @@ from psycopg_pool import ConnectionPool
 
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.agents.policy.factory import build_policy_agent
+from expense_compliance.approvals.store import ApprovalLog, PostgresApprovalLog
 from expense_compliance.auth.store import PostgresUserStore, UserStore
 from expense_compliance.conversations.store import PostgresThreadStore, ThreadStore
 from expense_compliance.core.config import DATA_DIR, TIER_LIMITS, TIERS, Settings, graph_key
@@ -46,10 +47,12 @@ def seed_if_missing(path: Path, seed: Path = SEED_FILE) -> bool:
 
 @dataclass
 class Storage:
-    """Where the web API keeps users, sandboxes, expenses, conversations, titles and usage."""
+    """Where the web API keeps users, sandboxes, expenses, conversations, titles, usage and
+    delete decisions."""
 
     checkpointer: BaseCheckpointSaver[Any]
     expenses_for: Callable[[str], ExpenseRepository]  # A sandbox id gives its expenses.
+    approvals_for: Callable[[str], ApprovalLog]  # And its delete decisions.
     threads: ThreadStore
     users: UserStore
     sandboxes: SandboxStore
@@ -82,6 +85,7 @@ def make_storage(settings: Settings) -> Storage:
     return Storage(
         checkpointer=db.checkpointer,
         expenses_for=lambda sid: PostgresExpenseRepository(db.pool, sid),
+        approvals_for=lambda sid: PostgresApprovalLog(db.pool, sid),
         threads=PostgresThreadStore(db.apool),
         users=PostgresUserStore(db.apool),
         sandboxes=PostgresSandboxStore(db.apool, load_seed_rows(SEED_FILE)),
@@ -94,7 +98,7 @@ def make_storage(settings: Settings) -> Storage:
 def check_tables(pool: ConnectionPool) -> None:
     """Raises UndefinedTable or UndefinedColumn when the newest migration is missing."""
     with pool.connection() as conn:
-        conn.execute("SELECT provider FROM threads LIMIT 0")
+        conn.execute("SELECT decided_at FROM approvals LIMIT 0")
 
 
 def require_jwt_secret(settings: Settings) -> str:

@@ -9,7 +9,7 @@ request. A milestone is tagged when all its WPs are merged.
 | M1 Policy answers | Policy questions answered from the policy document, with citations | v0.2 | Done |
 | M2 Policy check on add | Every new expense checked against policy, in code | v0.3 | Done |
 | M3 Service | Async API, Postgres, JWT auth with tiers, web client, deployed | v0.4 | Done |
-| M4 Observability | Tracing (Phoenix locally, Arize AX deployed), failure handling, approval audit trail | v0.5 | In progress |
+| M4 Observability | Tracing (Phoenix locally, Arize AX deployed), failure handling, approval audit trail | v0.5 | Done |
 | M5 Evaluation | Held-out datasets, graders, LLM judge, eval gate in CI | v0.6 | Planned |
 | M6 Agentic retrieval | Policy agent re-queries when context is insufficient, adopted only if evals justify it | v0.7 | On hold |
 | M7 Agent context | Each agent receives only the context it needs | v0.8 | Planned |
@@ -20,14 +20,15 @@ request. A milestone is tagged when all its WPs are merged.
 
 ## Current state
 
-M0 to M3 are complete. The API (M3.1) and the web client (M3.2) are done, the code is grouped by
+M0 to M4 are complete. The API (M3.1) and the web client (M3.2) are done, the code is grouped by
 feature module under a versioned `/api/v1` (ADR-0005), and expenses and conversations are kept in
 Postgres (M3.3, ADR-0006). M3.4 added login with a session cookie, per-login sandboxes, thread
 owners, reset, the presenter's employee switch and fallback model, and each tier on its own model,
 key and limits (ADR-0007). M3.5 deployed the service to Render with Postgres on Neon:
 https://expense-assistant-2rf0.onrender.com. M4.1 sends the deployed service's traces to Arize AX
-(ADR-0008), and M4.2 gives each failure a clear message and never hides a saved expense. The audit
-trail (M4.3) is next.
+(ADR-0008), and M4.2 gives each failure a clear message and never hides a saved expense. M4.3 records
+every delete decision, shows them on the Decision history page, and logs JSON with a request id. M5
+is next.
 
 ## Target architecture
 
@@ -551,10 +552,12 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 
 ### M4.3 Audit trail
 
-- A migration adds `approvals` (thread_id, sid, tool_call_id, decision, reason, expense_ids,
-  decided_at).
+- A migration adds `approvals` (thread_id, tool_call_id, sid, employee_id, decision, reason,
+  expense_ids, a copy of the expenses, decided_at).
 - Each approval decision and its reason is written to `approvals` after the interrupt,
-  idempotent by `tool_call_id`.
+  idempotent by `thread_id` and `tool_call_id`.
+- `GET /api/v1/approvals` and the **Decision history** page in the web client list the decisions of
+  the session's employee.
 - Structured JSON logs carry a request id.
 
 **Acceptance criteria**
