@@ -167,6 +167,7 @@ def test_play_all_repeats_in_order() -> None:
         ["judge", "--split", "dev"],
         ["judge", "--prices", "1,1,1"],
         ["policy_checks", "--split", "dev"],
+        ["policy_checks", "--prices", "1,1,1"],
     ],
 )
 def test_flags_a_suite_cannot_use_are_refused(

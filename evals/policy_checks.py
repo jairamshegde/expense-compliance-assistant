@@ -12,8 +12,8 @@ Fields: the expense agent, with the real LLM and tools, on evals/datasets/policy
 Each case runs for E1001 on its own copy of the seed data. A case's later turns answer a
 question, so they are sent only while nothing is saved yet. The saved expenses are compared
 with the expected ones in order, on the five fields the agent fills for the rules. Gate: at
-least 95% of those fields correct, over all cases. Reported: cases with every field right, and
-replies that name every expected section.
+least 95% of those fields correct, on each split. Shown, not gated: replies that name every
+expected section, and cases that save no extra expense.
 """
 
 import json
@@ -26,10 +26,13 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from langchain_core.callbacks import get_usage_metadata_callback
+from deepeval.test_case import LLMTestCase
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 
-from evals.run import DATASETS, OUT_DIR, load
+from evals.metrics import CheckMetric, Facts
+from evals.run import DATASETS, OUT_DIR, Case, load, select
+from evals.runner import Gate, play_all, run_metrics
+from evals.usage import Prices, metered
 from expense_compliance.agents.expense.graph import ExpenseGraph, build_expense_graph
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.core.config import DATA_DIR, get_settings
@@ -44,7 +47,6 @@ from expense_compliance.expenses.rules import check_expense, overall_verdict
 SEED_FILE = DATA_DIR / "seed" / "team_expenses.json"
 RECALL_TARGET = 0.98
 PRECISION_TARGET = 0.90
-FIELDS_TARGET = 0.95
 EMPLOYEE_ID = "E1001"
 # The fields the agent fills for the rules (ADR-0004), with their defaults.
 NEW_FIELDS: dict[str, Any] = {
@@ -143,13 +145,21 @@ class FieldCase:
     # Expected expenses in save order. A field value may be a list of accepted values.
     expenses: tuple[Row, ...]
     sections: tuple[str, ...]
+    split: str = "dev"
 
 
-def load_field_cases(split: str | None = "dev") -> list[FieldCase]:
-    return [
-        FieldCase(c["id"], tuple(c["turns"]), tuple(c["expenses"]), tuple(c["sections"]))
-        for c in load("policy_fields.jsonl", split)
-    ]
+def field_case(row: Case) -> FieldCase:
+    return FieldCase(
+        row["id"],
+        tuple(row["turns"]),
+        tuple(row["expenses"]),
+        tuple(row["sections"]),
+        row["split"],
+    )
+
+
+def load_field_cases(split: str | None = None) -> list[FieldCase]:
+    return [field_case(row) for row in load("policy_fields.jsonl", split)]
 
 
 def accepted(expected: Row, field: str) -> list[Any]:
@@ -197,7 +207,7 @@ def run_case(graph: ExpenseGraph, employee: Employee, case: FieldCase, seed: Pat
     saved: list[Expense] = []
     turns = 0
     error = None
-    with tempfile.TemporaryDirectory() as tmp, get_usage_metadata_callback() as usage:
+    with tempfile.TemporaryDirectory() as tmp, metered() as meter:
         path = Path(tmp) / "expenses.json"
         shutil.copyfile(seed, path)
         repo = JsonExpenseRepository(path)
@@ -214,9 +224,11 @@ def run_case(graph: ExpenseGraph, employee: Employee, case: FieldCase, seed: Pat
             error = repr(exc)
     replies = [m for m in messages if isinstance(m, AIMessage)]
     reply = replies[-1].text if replies else ""
-    fields = grade_fields(case, saved)
+    # After an error, nothing that was saved counts.
+    fields = grade_fields(case, [] if error else saved)
     row: Row = {
         "case_id": case.case_id,
+        "split": case.split,
         "turns_sent": turns,
         "reply": reply,
         "saved": [e.model_dump(mode="json") for e in saved],
@@ -225,113 +237,71 @@ def run_case(graph: ExpenseGraph, employee: Employee, case: FieldCase, seed: Pat
         "all_fields": all(f["ok"] for f in fields),
         "sections": list(case.sections),
         "unnamed_sections": [s for s in case.sections if not names_section(reply, s)],
-        "llm_calls": len(replies),
-        **_tokens(usage.usage_metadata),
+        **meter.facts(),
     }
     if error:
         row["error"] = error
     return row
 
 
-def _tokens(by_model: dict[str, Any]) -> dict[str, int]:
-    totals = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0}
-    for usage in by_model.values():
-        totals["input_tokens"] += usage.get("input_tokens", 0)
-        totals["output_tokens"] += usage.get("output_tokens", 0)
-        totals["cached_tokens"] += (usage.get("input_token_details") or {}).get("cache_read") or 0
-    return totals
+def _wrong_details(facts: Facts) -> str | None:
+    if facts["all_fields"]:
+        return None
+    if "error" in facts:
+        return str(facts["error"])
+    wrong = [f"{f['field']}={f['got']!r}" for f in facts["fields"] if not f["ok"]]
+    return f"saved {len(facts['saved'])}, wrong {', '.join(wrong)}: {facts['reply']}"
 
 
-def score_fields(rows: list[Row], prices: tuple[float, ...] | None) -> Row:
-    fields = [f for r in rows for f in r["fields"]]
-    cited = [r for r in rows if r["sections"]]
-    correct = sum(f["ok"] for f in fields) / len(fields)
-    score: Row = {
-        "cases": len(rows),
-        "fields": len(fields),
-        "fields_correct": correct,
-        "cases_all_fields": sum(r["all_fields"] for r in rows),
-        "cites_expected": sum(not r["unnamed_sections"] for r in cited),
-        "cases_with_sections": len(cited),
-        "llm_calls": sum(r["llm_calls"] for r in rows),
-        **{k: sum(r[k] for r in rows) for k in ("input_tokens", "cached_tokens", "output_tokens")},
-        "meets_gates": correct >= FIELDS_TARGET,
-    }
-    if prices:
-        price_in, price_cached, price_out = prices
-        uncached = score["input_tokens"] - score["cached_tokens"]
-        score["cost_usd"] = (
-            uncached * price_in
-            + score["cached_tokens"] * price_cached
-            + score["output_tokens"] * price_out
-        ) / 1e6
-    return score
+ALL_DETAILS = CheckMetric("All details", _wrong_details)
+FIELD_GATES = [
+    Gate("Saved details", 0.95, lambda r: (sum(f["ok"] for f in r["fields"]), len(r["fields"]))),
+    Gate(
+        "Names sections",
+        None,
+        lambda r: (int(not r["unnamed_sections"]), 1) if r["sections"] else (0, 0),
+    ),
+    Gate("No extra expenses", None, lambda r: (int(not r["extra_saved"]), 1)),
+]
 
 
-def fields_report(rows: list[Row], score: Row) -> str:
-    out = [
-        "\nFields and explanation: the expense agent on new wording",
-        f"  Fields     {score['fields_correct']:.1%} of {score['fields']}"
-        + f" (target {FIELDS_TARGET:.0%})",
-        f"  Cases      {score['cases_all_fields']}/{score['cases']} with every field right",
-        f"  Cites      {score['cites_expected']}/{score['cases_with_sections']} replies name"
-        + " every expected section",
-        f"  Usage      {score['llm_calls']} LLM calls, {score['input_tokens']} input"
-        + f" ({score['cached_tokens']} cached), {score['output_tokens']} output tokens",
-    ]
-    if "cost_usd" in score:
-        out.append(f"  Cost       ${score['cost_usd']:.4f}")
-    for r in rows:
-        wrong = [f for f in r["fields"] if not f["ok"]]
-        if not (wrong or r["unnamed_sections"] or r["extra_saved"] or "error" in r):
-            continue
-        out.append(f"  {r['case_id']}: saved {len(r['saved'])}, turns sent {r['turns_sent']}")
-        for f in wrong:
-            out.append(f"    expense {f['expense']} {f['field']}: got {f['got']!r}")
-        if r["unnamed_sections"]:
-            out.append(f"    reply doesn't name {r['unnamed_sections']}")
-        if r["extra_saved"]:
-            out.append(f"    {r['extra_saved']} more expenses saved than expected")
-        out.append(f"    A: {r.get('error') or r['reply']}")
-    return "\n".join(out)
+def field_test_case(case: FieldCase, row: Row) -> LLMTestCase:
+    return LLMTestCase(
+        name=case.case_id, input=case.turns[0], actual_output=row["reply"], metadata=row
+    )
 
 
 def run(
     with_fields: bool = False,
-    prices: tuple[float, ...] | None = None,
+    prices: Prices | None = None,
     case_prefixes: Sequence[str] | None = None,
+    split: str | None = None,
+    repeat: int = 1,
 ) -> int:
     labels = json.loads((DATASETS / "policy_checks.json").read_text())
     rows = check_seed(load_seed(), labels)
     score = score_rules(rows)
     print(rules_report(rows, score))
-    summaries, results = {"rules": score}, {"rules": rows}
+    write("policy_checks", {"rules": score}, {"rules": rows})
+    met = bool(score["meets_gates"])
     if with_fields:
+        ready, _ = select(load("policy_fields.jsonl", split), case_prefixes)
         settings = get_settings()
         setup_tracing(settings)
         graph = build_expense_graph(make_chat_model(settings))
         employee = get_employee(EMPLOYEE_ID)
-        cases = [
-            c
-            for c in load_field_cases()
-            if not case_prefixes or c.case_id.startswith(tuple(case_prefixes))
-        ]
-        if not cases:
-            raise SystemExit("No cases match --cases.")
-        field_rows = []
-        for case in cases:
-            row = run_case(graph, employee, case, SEED_FILE)
-            field_rows.append(row)
-            print(f"{'PASS' if row['all_fields'] else 'FAIL'} {case.case_id}")
-        field_score = score_fields(field_rows, prices)
-        print(fields_report(field_rows, field_score))
-        summaries["fields"] = field_score | {
-            "provider": settings.llm_provider,
-            "model": settings.model,
-        }
-        results["fields"] = field_rows
-    write("policy_checks", summaries, results)
-    return 0 if all(s["meets_gates"] for s in summaries.values()) else 1
+        played = play_all(
+            [field_case(row) for row in ready],
+            lambda case: field_test_case(case, run_case(graph, employee, case, SEED_FILE)),
+            repeat,
+        )
+        print("\nFields and explanation: the expense agent on new wording")
+        meta = {"provider": settings.llm_provider, "model": settings.model}
+        fields_met = run_metrics(
+            "policy_fields", played, [ALL_DETAILS], FIELD_GATES, OUT_DIR, meta, prices=prices
+        )
+        met = met and fields_met
+    return 0 if met else 1
 
 
 def write(suite: str, summaries: Row, results: Row) -> Path:

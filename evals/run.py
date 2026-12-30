@@ -8,8 +8,8 @@
     python -m evals.run e2e          see evals/e2e.py
 
 Prints a pass/fail line per case and the score, writes a JSON summary to evals/.out/, and
-exits non-zero when the score is below the target. `routing`, `e2e` and `rag` score the dev and
-holdout splits apart, and each has to meet the targets. `--split` and `--cases` run fewer cases, and
+exits non-zero when the score is below the target. The suites that run the agents score the dev
+and holdout splits apart, and each has to meet the targets. `--split` and `--cases` run fewer cases, and
 `--repeat 3` runs each case three times.
 """
 
@@ -146,9 +146,11 @@ def main(argv: list[str] | None = None) -> int:
         "--cases",
         help="routing, e2e, rag, policy_checks: comma-separated case id prefixes, such as rmt-",
     )
-    parser.add_argument("--split", choices=SPLITS, help="routing, e2e, rag: run only this split")
     parser.add_argument(
-        "--repeat", type=int, help="routing, e2e, rag: runs of every case (default 1)"
+        "--split", choices=SPLITS, help="all but retrieval and judge: run only this split"
+    )
+    parser.add_argument(
+        "--repeat", type=int, help="all but retrieval and judge: runs of every case (default 1)"
     )
     parser.add_argument("--rejudge", type=Path, help="rag: judge the answers in this run file")
     parser.add_argument(
@@ -164,12 +166,15 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--prices needs three numbers: input,cached,output")
     if args.repeat is not None and args.repeat < 1:
         parser.error("--repeat needs 1 or more")
-    if args.suite not in ("routing", "e2e", "rag") and (args.split or args.repeat):
-        parser.error("--split and --repeat work with routing, e2e and rag.")
+    calls_agents = args.suite in ("routing", "e2e", "rag") or (
+        args.suite == "policy_checks" and args.fields
+    )
+    if not calls_agents and (args.split or args.repeat or prices):
+        parser.error(
+            "--split, --repeat and --prices work with routing, e2e, rag and policy_checks --fields."
+        )
     if args.rejudge and (args.split or args.repeat or args.cases is not None):
         parser.error("--rejudge judges the whole file: leave out --split, --repeat and --cases.")
-    if prices and args.suite in ("retrieval", "judge"):
-        parser.error(f"--prices doesn't work with {args.suite}.")
     repeat = args.repeat or 1
     cases = args.cases.split(",") if args.cases is not None else None
     if args.suite == "rag":
@@ -188,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.suite == "policy_checks":
         from evals.policy_checks import run as run_policy_checks
 
-        return run_policy_checks(args.fields, prices, cases)
+        return run_policy_checks(args.fields, prices, cases, args.split, repeat)
     if args.suite == "judge":
         from evals.judge import DecisionsJudge, check_agreement
 
