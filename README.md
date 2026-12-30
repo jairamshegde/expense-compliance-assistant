@@ -97,7 +97,7 @@ evals/             eval suites and datasets
 
 Built with Python, LangGraph and LangChain; OpenAI or DeepSeek models; FastAPI and Pydantic;
 Postgres 16, psycopg 3 and Alembic; React 19, TypeScript, Vite, Tailwind CSS and shadcn/ui;
-OpenTelemetry for tracing, to Phoenix locally and Arize AX in production.
+OpenTelemetry for tracing, to Phoenix locally and Arize AX in production; DeepEval for evals.
 
 ## Quick start
 
@@ -196,14 +196,15 @@ python -m evals.run <suite>         # real LLM calls, see evals/README.md
 
 | What the eval checks | Result |
 | --- | --- |
-| The supervisor picks the right agents | 37 of 38 cases |
+| The supervisor picks the right agents | 38 of 38 cases; held out: 14 of 15 |
+| Whole conversations end as they should | 7 of 7 cases; held out: 4 of 5 |
 | Policy answers cite the right sections | 98% of 47 questions |
 | The policy agent says "not covered" when it should | 15 of 15 questions |
 | The policy rules flag the right seed expenses | 33 of 33 found, no false alarms |
 | The agent fills the policy fields from plain words | 140 of 140 fields |
 
-These cases also shaped the prompts and rules, so the scores are optimistic. Held-out cases come
-in a later milestone.
+Most of these cases also shaped the prompts and rules, so their scores are optimistic. The held-out
+cases were never used for that.
 
 ## Deploy
 

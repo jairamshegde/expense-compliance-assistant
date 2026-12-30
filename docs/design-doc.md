@@ -223,3 +223,4 @@ employee's expenses.
 | 2026-12-28 | Delete decisions are written in the tool node, before the delete; the first row for a call stays | A decision that can't be recorded deletes nothing, and a repeated run adds no second row |
 | 2026-12-28 | An audit row keeps a copy of the expenses and the employee id | After the delete the ids point to nothing, and the presenter switches employees within one session |
 | 2026-12-28 | JSON logs with the standard library; the server makes the request id | No new dependency, and a client can't put its own text in the logs |
+| 2026-12-30 | Evals with DeepEval before merge; Arize AX scores live answers | Replaces the evals half of the 2026-12-01 Phoenix decision. Code grades exact answers, and the gate is per split. See ADR-0009 |
