@@ -148,7 +148,7 @@ class FieldCase:
 def load_field_cases() -> list[FieldCase]:
     return [
         FieldCase(c["id"], tuple(c["turns"]), tuple(c["expenses"]), tuple(c["sections"]))
-        for c in load("policy_fields.jsonl")
+        for c in load("policy_fields.jsonl", "dev")
     ]
 
 

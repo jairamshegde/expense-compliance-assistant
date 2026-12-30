@@ -68,7 +68,7 @@ class DecisionsJudge:
 
 def check_agreement(judge: DecisionsJudge) -> float:
     """Judge each hand-labelled answer and print where it agrees with the label."""
-    rows = load("judge_check.jsonl")
+    rows = load("judge_check.jsonl", "dev")
     agreed = 0
     for row in rows:
         p = judge(

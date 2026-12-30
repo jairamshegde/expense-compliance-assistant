@@ -27,17 +27,24 @@ from expense_compliance.orchestration.router import Router, decide, make_router
 DATASETS = Path(__file__).parent / "datasets"
 OUT_DIR = Path(__file__).parent / ".out"
 TARGET = 0.95
+SPLITS = ("dev", "holdout")
 
 Case = dict[str, Any]
 
 
-def load(name: str) -> list[Case]:
+def load(name: str, split: str | None = None) -> list[Case]:
+    """The cases of one dataset, or only those of one split. Prompts may be tuned on `dev`
+    cases; `holdout` cases are only scored."""
     lines = (DATASETS / name).read_text().splitlines()
-    return [json.loads(line) for line in lines if line.strip()]
+    cases = [json.loads(line) for line in lines if line.strip()]
+    for case in cases:
+        if case.get("split") not in SPLITS:
+            raise ValueError(f"{name}: case {case['id']} needs a split: {' or '.join(SPLITS)}.")
+    return [c for c in cases if split in (None, c["split"])]
 
 
-def load_routing_cases() -> list[Case]:
-    return load("routing.jsonl") + load("routing_multiturn.jsonl")
+def load_routing_cases(split: str | None = None) -> list[Case]:
+    return load("routing.jsonl", split) + load("routing_multiturn.jsonl", split)
 
 
 def case_messages(case: Case) -> list[AnyMessage]:

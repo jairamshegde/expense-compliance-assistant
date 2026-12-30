@@ -111,7 +111,7 @@ def main() -> None:
     agent_llm = make_chat_model(settings)
     router: Router = make_router(make_chat_model(settings, for_routing=True))
     model = tools_design.supervisor_model(agent_llm)
-    cases = load_routing_cases()
+    cases = load_routing_cases("dev")
     multi = {c["id"] for c in cases if c.get("history")}
 
     print(f"{settings.llm_provider} / {settings.model}, {len(cases)} cases, one run\n")
