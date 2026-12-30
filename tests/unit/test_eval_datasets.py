@@ -41,3 +41,18 @@ def test_load_rejects_a_case_without_a_split(
 
     with pytest.raises(ValueError, match="no-split"):
         load("x.jsonl")
+
+
+@pytest.mark.parametrize(
+    ("name", "count"),
+    [
+        ("routing", 11),
+        ("routing_multiturn", 4),
+        ("rag", 9),
+        ("rag_multiturn", 3),
+        ("policy_fields", 8),
+        ("e2e", 5),
+    ],
+)
+def test_holdout_cases_are_present(name: str, count: int) -> None:
+    assert len(load(f"{name}.jsonl", "holdout")) == count
