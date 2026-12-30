@@ -1,10 +1,15 @@
 import datetime as dt
+import json
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
+import pytest
 from langchain_core.messages import AIMessage
 
 from evals.policy_checks import (
     EMPLOYEE_ID,
+    FIELD_GATES,
     SEED_FILE,
     FieldCase,
     check_seed,
@@ -13,6 +18,7 @@ from evals.policy_checks import (
     load_field_cases,
     load_seed,
     names_section,
+    run,
     run_case,
     score_rules,
 )
@@ -21,6 +27,7 @@ from expense_compliance.employees.repository import get_employee
 from expense_compliance.expenses.models import Expense, ExpenseDraft
 from expense_compliance.expenses.rules import check_expense
 from tests.integration.fakes import FakeToolModel
+from tests.unit.test_llm import OPENAI
 
 
 def row(expense_id: int, expected: str, got: str, exp_s=(), got_s=()) -> dict[str, Any]:
@@ -155,3 +162,61 @@ def test_run_case_sends_follow_up_turns_only_until_a_save() -> None:
     assert row["all_fields"]
     assert row["reply"] == "Saved."
     assert row["llm_calls"] == 3
+
+
+DINNER = {
+    "amount": 42,
+    "category": "meals",
+    "description": "dinner",
+    "has_receipt": True,
+    "meal": "dinner",
+    "working_late": True,
+}
+
+
+def test_saved_details_are_counted_one_by_one() -> None:
+    details = next(g for g in FIELD_GATES if g.name == "Saved details")
+    fields = [{"field": str(i), "ok": i != 0} for i in range(5)]
+
+    assert details.count({"fields": fields}) == (4, 5)
+    assert details.target == 0.95
+
+
+def test_sections_and_extra_expenses_are_shown_and_not_gated() -> None:
+    shown = {g.name: g for g in FIELD_GATES if g.target is None}
+
+    assert set(shown) == {"Names sections", "No extra expenses"}
+    assert shown["Names sections"].count({"sections": [], "unnamed_sections": []}) == (0, 0)
+    assert shown["Names sections"].count({"sections": ["3.1"], "unnamed_sections": []}) == (1, 1)
+    assert shown["No extra expenses"].count({"extra_saved": 1}) == (0, 1)
+
+
+def test_an_error_after_a_save_makes_every_detail_wrong() -> None:
+    def replies() -> Iterator[AIMessage]:
+        yield call(**DINNER)
+        raise RuntimeError("down")
+
+    graph = build_expense_graph(FakeToolModel(messages=replies()))
+    case = FieldCase("pf-x", ("Add 42 for dinner",), ({"meal": "dinner"},), ())
+
+    row = run_case(graph, get_employee(EMPLOYEE_ID), case, SEED_FILE)
+
+    assert "down" in row["error"]
+    assert [f["ok"] for f in row["fields"]] == [False] * 5
+
+
+def test_fields_must_pass_as_well_as_the_rules(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    silent = FakeToolModel(messages=iter([AIMessage("I can't.")] * 10))
+    monkeypatch.setattr("evals.policy_checks.get_settings", lambda: OPENAI)
+    monkeypatch.setattr("evals.policy_checks.setup_tracing", lambda settings: None)
+    monkeypatch.setattr("evals.policy_checks.make_chat_model", lambda settings: silent)
+    monkeypatch.setattr("evals.policy_checks.OUT_DIR", tmp_path)
+
+    assert run() == 0
+    assert run(with_fields=True, case_prefixes=["pf-01", "pf-27"]) == 1
+
+    [fields] = tmp_path.glob("policy_fields-*.json")
+    assert set(json.loads(fields.read_text())["splits"]) == {"dev", "holdout"}
+    assert list(tmp_path.glob("policy_checks-*.json"))

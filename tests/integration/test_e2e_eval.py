@@ -70,6 +70,42 @@ def facts(played: LLMTestCase) -> dict[str, Any]:
     return played.metadata or {}
 
 
+def listing(times: int) -> list[AIMessage]:
+    """`times` list_expenses calls and an answer: times + 1 LLM calls."""
+    return [*(call("list_expenses", {}, str(i)) for i in range(times)), AIMessage("Listed.")]
+
+
+@pytest.mark.parametrize(("times", "wrong"), [(5, []), (6, ["Call limit"])])
+def test_a_message_may_use_six_llm_calls(times: int, wrong: list[str]) -> None:
+    played, failed = play(new_case(["List them"], {}), listing(times))
+
+    assert failed == wrong
+    assert facts(played)["turn_calls"] == [times + 1]
+
+
+def test_the_limit_is_per_message() -> None:
+    played, failed = play(new_case(["List them", "Again"], {}), [*listing(3), *listing(3)])
+
+    assert failed == []
+    assert facts(played)["turn_calls"] == [4, 4]
+    assert facts(played)["llm_calls"] == 8
+
+
+def test_an_agent_that_goes_on_in_the_next_message_counts_once() -> None:
+    played, failed = play(
+        dataset_case("e2e-01"),
+        [
+            AIMessage("Do you have a receipt?"),
+            call("add_expense", DINNER, "1"),
+            AIMessage("Added. The limit is 60."),
+        ],
+    )
+
+    assert failed == []
+    assert len(facts(played)["sent"]) == 2
+    assert facts(played)["agents"] == ["expense_agent"]
+
+
 def test_a_rejected_then_approved_delete_passes() -> None:
     delete = {"expense_ids": [NEW_ID]}
 
@@ -177,6 +213,7 @@ def test_a_provider_error_is_a_failed_case() -> None:
 
     assert failed == ["Completed"]
     assert "down" in facts(played)["error"]
+    assert facts(played)["turn_calls"] == [1]
 
 
 def test_a_second_expense_fails_the_saved_check() -> None:

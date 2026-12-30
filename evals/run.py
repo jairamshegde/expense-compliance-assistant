@@ -7,9 +7,10 @@
     python -m evals.run policy_checks    see evals/policy_checks.py
     python -m evals.run e2e          see evals/e2e.py
 
-Prints a pass/fail line per case and the score, writes a JSON summary to evals/.out/, and
-exits non-zero when the score is below the target. `routing` and `e2e` score the dev and holdout
-splits apart, and each has to meet the target. `--split` and `--cases` run fewer cases.
+Prints a pass/fail line per case and the scores, writes a JSON summary to evals/.out/, and exits
+non-zero when a score is below its target. The suites that run the agents score the dev and holdout
+splits apart, and each has to meet the targets. `--split` and `--cases` run fewer cases, and
+`--repeat 3` runs each case three times.
 """
 
 import argparse
@@ -24,6 +25,7 @@ from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.metrics import CheckMetric, Facts
+from evals.usage import metered
 from expense_compliance.core.config import get_settings
 from expense_compliance.core.llm import make_chat_model, make_openai_client
 from expense_compliance.core.observability import setup_tracing
@@ -108,6 +110,12 @@ def routing_test_case(case: Case, result: dict[str, Any]) -> LLMTestCase:
     )
 
 
+def play_routing(router: Router, case: Case) -> LLMTestCase:
+    with metered() as meter:
+        result = check_case(router, case)
+    return routing_test_case(case, result | meter.facts())
+
+
 def select(cases: list[Case], prefixes: Sequence[str] | None) -> tuple[list[Case], list[Case]]:
     """The cases to run and the blocked ones, of those whose id starts with a prefix. A prefix
     that selects nothing stops the run, so a typo can't pass as a full or a partial run."""
@@ -129,18 +137,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rerank", action="store_true", help="retrieval: also re-rank")
     parser.add_argument("--chunkings", help="retrieval: comma-separated chunkings to run")
     parser.add_argument(
-        "--strategies", default="stuffing,retrieval", help="rag: comma-separated strategies"
+        "--strategies",
+        default="stuffing",
+        help="rag: comma-separated strategies; each has to meet the targets",
     )
     parser.add_argument("--no-judge", action="store_true", help="rag: code-graded checks only")
     parser.add_argument(
         "--cases",
         help="routing, e2e, rag, policy_checks: comma-separated case id prefixes, such as rmt-",
     )
-    parser.add_argument("--split", choices=SPLITS, help="routing, e2e: run only this split")
+    parser.add_argument(
+        "--split", choices=SPLITS, help="all but retrieval and judge: run only this split"
+    )
+    parser.add_argument(
+        "--repeat", type=int, help="all but retrieval and judge: runs of every case (default 1)"
+    )
     parser.add_argument("--rejudge", type=Path, help="rag: judge the answers in this run file")
     parser.add_argument(
         "--prices",
-        help="rag, policy_checks: USD per million tokens for input,cached,output, for cost",
+        help="all but retrieval and judge: USD per million tokens for input,cached,output, for cost",
     )
     parser.add_argument(
         "--fields", action="store_true", help="policy_checks: also the agent's fields (paid)"
@@ -149,8 +164,18 @@ def main(argv: list[str] | None = None) -> int:
     prices = tuple(float(p) for p in args.prices.split(",")) if args.prices else None
     if prices is not None and len(prices) != 3:
         parser.error("--prices needs three numbers: input,cached,output")
-    if args.split and args.suite not in ("routing", "e2e"):
-        parser.error("--split works with routing and e2e. The other suites run dev cases only.")
+    if args.repeat is not None and args.repeat < 1:
+        parser.error("--repeat needs 1 or more")
+    calls_agents = args.suite in ("routing", "e2e", "rag") or (
+        args.suite == "policy_checks" and args.fields
+    )
+    if not calls_agents and (args.split or args.repeat or prices):
+        parser.error(
+            "--split, --repeat and --prices work with routing, e2e, rag and policy_checks --fields."
+        )
+    if args.rejudge and (args.split or args.repeat or args.cases is not None):
+        parser.error("--rejudge judges the whole file: leave out --split, --repeat and --cases.")
+    repeat = args.repeat or 1
     cases = args.cases.split(",") if args.cases is not None else None
     if args.suite == "rag":
         from evals.rag import STRATEGIES
@@ -164,11 +189,11 @@ def main(argv: list[str] | None = None) -> int:
             from evals.rag import rejudge
 
             return rejudge(args.rejudge, prices)
-        return run_rag(strategies, with_judge=not args.no_judge, prices=prices, case_prefixes=cases)
+        return run_rag(strategies, not args.no_judge, prices, cases, args.split, repeat)
     if args.suite == "policy_checks":
         from evals.policy_checks import run as run_policy_checks
 
-        return run_policy_checks(args.fields, prices, cases)
+        return run_policy_checks(args.fields, prices, cases, args.split, repeat)
     if args.suite == "judge":
         from evals.judge import DecisionsJudge, check_agreement
 
@@ -180,24 +205,29 @@ def main(argv: list[str] | None = None) -> int:
         only = args.chunkings.split(",") if args.chunkings else None
         return run(with_rerank=args.rerank, only=only)
 
-    from evals.runner import run_metrics  # Imports evals.run, like the suites above.
+    from evals.runner import (
+        cases_passed,
+        play_all,
+        run_metrics,
+    )  # Imports evals.run, like the suites above.
 
     settings = get_settings()
     meta = {"provider": settings.llm_provider, "model": settings.model}
+    gates = [cases_passed(TARGET)]
     if args.suite == "e2e":
         from evals.e2e import METRICS, run_case
 
         ready, blocked = select(load("e2e.jsonl", args.split), cases)
         setup_tracing(settings)
         app = build_graph(settings, InMemorySaver())
-        played = [run_case(app, case) for case in ready]
-        met = run_metrics("e2e", played, METRICS, TARGET, OUT_DIR, meta, blocked)
+        played = play_all(ready, lambda case: run_case(app, case), repeat)
+        met = run_metrics("e2e", played, METRICS, gates, OUT_DIR, meta, blocked, prices)
         return 0 if met else 1
 
     ready, blocked = select(load_routing_cases(args.split), cases)
     router = make_router(make_chat_model(settings, for_routing=True))
-    played = [routing_test_case(case, check_case(router, case)) for case in ready]
-    met = run_metrics("routing", played, [RIGHT_AGENTS], TARGET, OUT_DIR, meta, blocked)
+    played = play_all(ready, lambda case: play_routing(router, case), repeat)
+    met = run_metrics("routing", played, [RIGHT_AGENTS], gates, OUT_DIR, meta, blocked, prices)
     return 0 if met else 1
 
 
