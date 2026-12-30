@@ -44,7 +44,8 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: () => void }) {
           <p>Checks employee expenses against company policy before they are submitted.</p>
           <p className="text-muted-foreground text-sm">The demo gives you 7 messages per session.</p>
           <p className="text-muted-foreground text-sm">
-            Messages are recorded to debug the assistant. Don't enter real personal data.
+            This is a public demo. Your messages are stored and may be read to fix problems. Please don't enter real
+            personal data.
           </p>
         </div>
         <Button asChild variant="outline" className="w-fit">
