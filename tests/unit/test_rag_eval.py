@@ -265,6 +265,32 @@ def test_both_splits_and_repeats_reach_the_runner(offline: Path) -> None:
     assert set(saved["splits"]) == {"dev", "holdout"}
 
 
+def test_each_strategy_shows_its_own_judge_usage(
+    offline: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run(["stuffing", "stuffing"], with_judge=True, prices=None, case_prefixes=["rag-01"])
+
+    lines = [x for x in capsys.readouterr().out.splitlines() if x.startswith("Judge:")]
+    assert lines == ["Judge: 1 Decisions requests, 40 input tokens, 0 failed"] * 2
+
+
+def test_reranker_tokens_are_shown_apart(
+    offline: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class Reranking(FakeAgent):
+        def __call__(self, messages: Sequence[AnyMessage]) -> PolicyReply:
+            tokens.input_tokens += 25
+            return super().__call__(messages)
+
+    tokens = SimpleNamespace(input_tokens=0)
+    monkeypatch.setattr("evals.rag._reranker", lambda agent: tokens)
+    monkeypatch.setattr("evals.rag.build", lambda settings, name: Reranking(reply("3.1")))
+
+    run(["retrieval"], with_judge=False, prices=None, case_prefixes=["rag-01"], repeat=2)
+
+    assert "Re-ranker: 50 input tokens, not in the cost" in capsys.readouterr().out
+
+
 def test_rejudge_scores_a_saved_run_again(offline: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     run(["stuffing"], with_judge=True, prices=None, case_prefixes=["rag-01"])
     [first] = offline.glob("*.json")

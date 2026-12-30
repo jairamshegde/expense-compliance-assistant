@@ -200,9 +200,9 @@ def run(
     cases = [rag_case(row) for row in ready]
     settings = get_settings()
     setup_tracing(settings)
-    judge = DecisionsJudge(make_openai_client(settings)) if with_judge else None
     met = []
     for strategy in strategies:
+        judge = DecisionsJudge(make_openai_client(settings)) if with_judge else None
         agent = build(settings, strategy)
         played = play_all(cases, lambda case, a=agent: rag_test_case(answer_case(a, case)), repeat)
         meta = {
@@ -244,4 +244,7 @@ def _score(
             f"Judge: {judge.calls} Decisions requests, {judge.input_tokens} input tokens,"
             f" {failed} failed"
         )
+    rerank_tokens = sum((case.metadata or {})["rerank_input_tokens"] for case in played)
+    if rerank_tokens:
+        print(f"Re-ranker: {rerank_tokens} input tokens, not in the cost")
     return met
