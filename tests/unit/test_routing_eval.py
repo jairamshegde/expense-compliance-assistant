@@ -15,7 +15,7 @@ from evals.run import (
     routing_test_case,
     select,
 )
-from evals.runner import run_metrics
+from evals.runner import cases_passed, run_metrics
 from expense_compliance.orchestration.router import Route
 
 
@@ -96,13 +96,16 @@ def test_suite_writes_summary_and_scores(tmp_path: Path) -> None:
     router = fixed_router(Route(agents=["expense_agent"], reply=""))
     played = [routing_test_case(c, check_case(router, c)) for c in cases]
 
-    met = run_metrics("routing", played, [RIGHT_AGENTS], TARGET, tmp_path, {"model": "fake"})
+    met = run_metrics(
+        "routing", played, [RIGHT_AGENTS], [cases_passed(TARGET)], tmp_path, {"model": "fake"}
+    )
 
     assert met is False
     [summary_file] = tmp_path.glob("routing-*.json")
     summary = json.loads(summary_file.read_text())
-    assert summary["splits"] == {"dev": {"passed": 1, "total": 2, "score": 0.5}}
-    assert summary["target"] == TARGET
+    assert summary["splits"]["dev"]["gates"] == {
+        "Cases passed": {"passed": 1, "total": 2, "score": 0.5, "target": TARGET}
+    }
     assert summary["model"] == "fake"
     assert [c["id"] for c in summary["cases"]] == ["r1", "r2"]
     assert "got ['expense_agent']" in summary["cases"][1]["reasons"][0]
