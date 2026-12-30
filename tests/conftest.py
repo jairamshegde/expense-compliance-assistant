@@ -9,6 +9,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+import evals  # noqa: F401  Sets DeepEval's settings before any test imports it.
 from expense_compliance.core.config import ROOT
 
 CHECKPOINT_TABLES = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")

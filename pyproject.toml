@@ -19,4 +19,6 @@ known-first-party = ["expense_compliance", "evals", "experiments"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# DeepEval's plugin loads .env and sends usage data in every test run.
+addopts = "-p no:deepeval"
 markers = ["db: needs TEST_DATABASE_URL"]
