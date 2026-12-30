@@ -196,8 +196,8 @@ python -m evals.run <suite>         # real LLM calls, see evals/README.md
 
 | What the eval checks | Result |
 | --- | --- |
-| The supervisor picks the right agents | 38 of 38 cases; held out: 14 of 15 |
-| Whole conversations end as they should | 7 of 7 cases; held out: 4 of 5 |
+| The supervisor picks the right agents | 39 of 39 cases; held out: 15 of 15 |
+| Whole conversations end as they should | 8 of 8 cases; held out: 5 of 5 |
 | Policy answers cite the right sections | 98% of 47 questions |
 | The policy agent says "not covered" when it should | 15 of 15 questions |
 | The policy rules flag the right seed expenses | 33 of 33 found, no false alarms |

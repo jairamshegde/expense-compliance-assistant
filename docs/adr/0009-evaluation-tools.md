@@ -38,7 +38,9 @@ loads `.env` into every test run, and the tests must work without keys.
 
 ## Consequences
 
-- The first holdout run found two router mistakes that the dev cases, at 100%, did not show.
+- The first holdout run found two router mistakes that the dev cases, at 100%, did not show. The
+  router's rules were fixed and the two cases replaced. The replacements test the same weaknesses,
+  so passing them is weaker evidence than passing cases written before the fix.
 - Holdout sets are small. One failure in 15 routing cases is already below 95%, so read the counts
   next to the rate.
 - The holdout cases were drafted by a model that had seen the dev cases, and a person reviewed every

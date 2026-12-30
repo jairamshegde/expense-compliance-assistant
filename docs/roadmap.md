@@ -578,7 +578,9 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 - DeepEval runs the cases; code applies the gate to each split (ADR-0009).
 
 First scores (`gpt-6-luna`, one run): routing dev 38/38, holdout 14/15; e2e dev 7/7, holdout 4/5.
-Both holdout failures are the router declining a request it should pass on (route-29, e2e-13).
+Both holdout failures were the router declining a request it should pass on (route-29, e2e-13).
+After a fix to its rules, those two cases moved to dev and two new ones replaced them: routing dev
+39/39, holdout 15/15; e2e dev 8/8, holdout 5/5.
 
 ### M5.2 Graders
 
