@@ -26,7 +26,7 @@
 {"id": "route-26", "split": "holdout", "message": "Put down 63 for a rental car in Denver on Monday", "expected_agents": ["expense_agent"], "note": "add"}
 {"id": "route-27", "split": "holdout", "message": "What have I claimed for taxis since the start of November?", "expected_agents": ["expense_agent"], "note": "a single total, not a comparison"}
 {"id": "route-28", "split": "holdout", "message": "Get rid of the parking ticket from October", "expected_agents": ["expense_agent"], "note": "delete; approval must appear"}
-{"id": "route-29", "split": "holdout", "message": "How far ahead should I book a flight?", "expected_agents": ["policy_agent"], "note": ""}
+{"id": "route-29", "split": "dev", "message": "How far ahead should I book a flight?", "expected_agents": ["policy_agent"], "note": ""}
 {"id": "route-30", "split": "holdout", "message": "My client wants to see a baseball game. Would that be reimbursed?", "expected_agents": ["policy_agent"], "note": "asks what the policy allows"}
 {"id": "route-31", "split": "holdout", "message": "Am I spending more on hotels than I used to?", "expected_agents": ["insights_agent"], "note": "comparison over time"}
 {"id": "route-32", "split": "holdout", "message": "Put together a write-up of my November spending", "expected_agents": ["report_agent"], "note": ""}
@@ -34,3 +34,4 @@
 {"id": "route-34", "split": "holdout", "message": "Can you reserve a table for six tomorrow night?", "expected_agents": ["none"], "note": "booking isn't the assistant's job"}
 {"id": "route-35", "split": "holdout", "message": "How much did Mei Lin spend in New York?", "expected_agents": ["none"], "note": "another employee's data: decline"}
 {"id": "route-36", "split": "holdout", "message": "What's the rule on tips, and log 14 for a cab while you're at it", "expected_agents": ["policy_agent", "expense_agent"], "note": "two intents, policy asked first"}
+{"id": "route-37", "split": "holdout", "message": "Is there a specific site I have to book flights through?", "expected_agents": ["policy_agent"], "note": "a rule about booking, not a booking"}
