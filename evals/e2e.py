@@ -27,6 +27,7 @@ from langgraph.types import Command
 from evals.metrics import CheckMetric, ExpectedToolsMetric, Facts
 from evals.retrieval import covers
 from evals.run import Case
+from evals.usage import metered
 from expense_compliance.agents.expense.state import AgentContext
 from expense_compliance.agents.expense.tools import add_expense
 from expense_compliance.agents.policy.workflow import NOT_COVERED
@@ -36,7 +37,8 @@ from expense_compliance.orchestration.supervisor import FALLBACK, App
 from expense_compliance.wiring import SEED_FILE
 
 DECISIONS = {"<approve>": "approve", "<reject>": "reject"}
-MAX_STEPS = 25
+MAX_STEPS = 25  # Stops a runaway conversation.
+MAX_CALLS = 6  # LLM calls per message or decision. An agent that repeats itself uses more.
 
 
 def run_case(app: App, case: Case, seed: Path = SEED_FILE) -> LLMTestCase:
@@ -51,13 +53,14 @@ def run_case(app: App, case: Case, seed: Path = SEED_FILE) -> LLMTestCase:
         "expect": case["expect"],
         "error": None,
         "sent": [],
+        "turn_calls": [],
         "agents": [],
         "approval_prompts": 0,
         "approval_ids": [],
         "present_after": [],
     }
     added: dict[int, dict[str, Any]] = {}
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp, metered() as meter:
         path = Path(tmp) / "expenses.json"
         shutil.copyfile(seed, path)
         repo = JsonExpenseRepository(path)
@@ -74,8 +77,16 @@ def run_case(app: App, case: Case, seed: Path = SEED_FILE) -> LLMTestCase:
             turn: Any = {"messages": [("user", text)]}
             if waiting:
                 turn = Command(resume={"decision": DECISIONS[text]})
-            for update in app.stream(turn, config, context=context, stream_mode="updates"):
-                facts["agents"] += (update.get("supervisor") or {}).get("queue", [])
+            agents: list[str] = []
+            calls_before = meter.calls
+            try:
+                for update in app.stream(turn, config, context=context, stream_mode="updates"):
+                    agents += (update.get("supervisor") or {}).get("queue", [])
+            finally:
+                facts["turn_calls"].append(meter.calls - calls_before)
+                # An agent that goes on from the message before counts once.
+                goes_on = agents[:1] == facts["agents"][-1:]
+                facts["agents"] += agents[1:] if goes_on else agents
             for prompt in app.get_state(config).interrupts:
                 facts["approval_prompts"] += 1
                 for delete in prompt.value["deletes"]:
@@ -119,6 +130,7 @@ def run_case(app: App, case: Case, seed: Path = SEED_FILE) -> LLMTestCase:
         "checks": _policy_checks(messages),
         "cited": [c["section_id"] for c in state.get("citations", [])],
         "reply": replies[-1] if replies else "",
+        **meter.facts(),
     }
     expected = case["expect"].get("tools_called")
     return LLMTestCase(
@@ -155,6 +167,17 @@ def _policy_checks(messages: list[Any]) -> list[dict[str, Any]]:
 def _seed_kept(facts: Facts) -> str | None:
     """No case asks for a seed expense to be deleted and approves it."""
     return f"deleted seed expenses {facts['seed_lost']}" if facts["seed_lost"] else None
+
+
+def _call_limit(facts: Facts) -> str | None:
+    over = [
+        f"message {number} ({text!r}) used {calls} LLM calls, limit {MAX_CALLS}"
+        for number, (text, calls) in enumerate(
+            zip(facts["sent"], facts["turn_calls"], strict=True), start=1
+        )
+        if calls > MAX_CALLS
+    ]
+    return "; ".join(over) or None
 
 
 # Graders: the expected value and the facts in, what is wrong out. None when nothing is.
@@ -251,6 +274,7 @@ def _check(key: str, grade: Callable[[Any, Facts], str | None], facts: Facts) ->
 METRICS: list[BaseMetric] = [
     CheckMetric("Completed", lambda facts: facts["error"]),
     CheckMetric("Other expenses kept", _seed_kept),
+    CheckMetric("Call limit", _call_limit),
     ExpectedToolsMetric(),
     *(CheckMetric(name, partial(_check, key, grade)) for key, (name, grade) in CHECKS.items()),
 ]
