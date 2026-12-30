@@ -1,38 +1,38 @@
-"""RAG eval: the policy agent's answers, once per context strategy.
+"""RAG eval: the policy agent's answers.
 
-    python -m evals.run rag                                  stuffing and retrieval
-    python -m evals.run rag --strategies stuffing,stuffing+cache_key
+    python -m evals.run rag                                  the whole policy in the prompt
+    python -m evals.run rag --strategies stuffing,retrieval  each one has to meet the gates
     python -m evals.run rag --prices 0.25,0.025,2.0          USD per million: input, cached, output
     python -m evals.run rag --cases rmt-,rag-08              only case ids with these prefixes
     python -m evals.run rag --rejudge evals/.out/rag-X.json  judge saved answers again, no answers
 
-Gates, graded by code (roadmap M1.5):
+Gates, graded by code (roadmap M1.5), on each split:
 - Citations: an answerable question is answered and cites at least one expected section
   (a section's subsections count). Target 90%.
 - Not covered: every question the policy doesn't answer gets the not-covered reply. Target 100%.
 
-Reported, not gated: answer correctness from the Decisions judge (evals/judge.py), tokens,
-cached tokens and latency per turn. `stuffing+cache_key` is stuffing with OpenAI's
-`prompt_cache_key`, to measure whether it raises the cache hit rate.
+Shown, not gated: answer correctness from the Decisions judge (evals/judge.py), tokens, cached
+tokens and latency per case. `stuffing` is what the app uses. `stuffing+cache_key` is stuffing with
+OpenAI's `prompt_cache_key`, to measure whether it raises the cache hit rate.
 """
 
 import json
-import statistics
-import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from langchain_core.callbacks import get_usage_metadata_callback
+from deepeval.test_case import LLMTestCase
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AnyMessage, HumanMessage
 from langchain_openai import ChatOpenAI
 
 from evals.judge import PASS, DecisionsJudge, policy_text
-from evals.retrieval import covers, history_messages, table
-from evals.run import OUT_DIR, load
+from evals.metrics import CheckMetric, Facts
+from evals.retrieval import covers, history_messages
+from evals.run import OUT_DIR, Case, load, select
+from evals.runner import Gate, play_all, run_metrics
+from evals.usage import Prices, metered
 from expense_compliance.agents.policy.factory import build_policy_agent
 from expense_compliance.agents.policy.workflow import PolicyReply, Retrieval
 from expense_compliance.core.config import Settings, get_settings
@@ -41,8 +41,6 @@ from expense_compliance.core.observability import setup_tracing
 from expense_compliance.retrieval.rerank import DecisionsReranker
 
 STRATEGIES = ("stuffing", "retrieval", "stuffing+cache_key")
-CITATION_TARGET = 0.90
-NOT_COVERED_TARGET = 1.0
 CACHE_KEY = "plyvant-policy"
 
 
@@ -56,33 +54,28 @@ class RagCase:
     # What the judge is told was asked. For a follow-up, the labelled standalone question:
     # "what's my dinner limit there?" alone can't show that "90 or 60" misses Tokyo.
     judge_question: str
+    split: str = "dev"
 
 
-def load_cases() -> list[RagCase]:
-    cases = [
-        RagCase(
-            c["id"],
-            c["type"],
-            [HumanMessage(c["question"])],
-            c["reference_answer"],
-            tuple(c["source_sections"]),
-            c["question"],
-        )
-        for c in load("rag.jsonl", "dev")
-    ]
-    for c in load("rag_multiturn.jsonl", "dev"):
-        messages = [*history_messages(c["history"]), HumanMessage(c["question"])]
-        cases.append(
-            RagCase(
-                c["id"],
-                c["type"],
-                messages,
-                c["reference_answer"],
-                tuple(c["source_sections"]),
-                c["standalone_question"],
-            )
-        )
-    return cases
+def rag_case(row: Case) -> RagCase:
+    """A row of rag.jsonl, or of rag_multiturn.jsonl, which has a history."""
+    return RagCase(
+        row["id"],
+        row["type"],
+        [*history_messages(row.get("history", [])), HumanMessage(row["question"])],
+        row["reference_answer"],
+        tuple(row["source_sections"]),
+        row.get("standalone_question", row["question"]),
+        row["split"],
+    )
+
+
+def load_rows(split: str | None = None) -> list[Case]:
+    return load("rag.jsonl", split) + load("rag_multiturn.jsonl", split)
+
+
+def load_cases(split: str | None = None) -> list[RagCase]:
+    return [rag_case(row) for row in load_rows(split)]
 
 
 def grade(case: RagCase, reply: PolicyReply) -> dict[str, Any]:
@@ -121,24 +114,21 @@ def answer_case(
     """Answer one case and record tokens and latency. A failed call is a failed case."""
     rerank = _reranker(agent)
     rerank_before = rerank.input_tokens if rerank else 0
-    start = time.perf_counter()
     error: str | None = None
-    with get_usage_metadata_callback() as usage:
+    with metered() as meter:
         try:
             reply = agent(case.messages)
         except Exception as exc:  # noqa: BLE001  One bad answer must not stop the run.
             reply, error = PolicyReply("", [], covered=False), repr(exc)
-    seconds = time.perf_counter() - start
-    totals = _usage(usage.usage_metadata)
     row = {
         "case_id": case.case_id,
+        "split": case.split,
         "type": case.type,
         "question": case.messages[-1].text,
         "expected": list(case.expected),
         "answer": reply.text,
         "covered": reply.covered,
-        "latency_ms": round(seconds * 1000),
-        **totals,
+        **meter.facts(),
         "rerank_input_tokens": (rerank.input_tokens - rerank_before) if rerank else 0,
         **grade(case, reply),
     }
@@ -155,18 +145,9 @@ def _reranker(agent: Any) -> DecisionsReranker | None:
     return None
 
 
-def _usage(by_model: dict[str, Any]) -> dict[str, int]:
-    """Input, cached and output tokens across every LLM call in the turn (answer and rewrite)."""
-    totals = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0}
-    for usage in by_model.values():
-        totals["input_tokens"] += usage.get("input_tokens", 0)
-        totals["output_tokens"] += usage.get("output_tokens", 0)
-        totals["cached_tokens"] += (usage.get("input_token_details") or {}).get("cache_read") or 0
-    return totals
-
-
 def judge_rows(judge: DecisionsJudge, cases: list[RagCase], rows: list[dict[str, Any]]) -> None:
-    """Add the judge's probability to answered rows. Refused answerable rows count as wrong."""
+    """Add the judge's probability to answered rows. Refused answerable rows count as wrong. A
+    failed judge call leaves the row unjudged, so the answers are still saved."""
     by_id = {c.case_id: c for c in cases}
     for row in rows:
         if row["negative"]:
@@ -176,177 +157,91 @@ def judge_rows(judge: DecisionsJudge, cases: list[RagCase], rows: list[dict[str,
             continue
         case = by_id[row["case_id"]]
         policy = policy_text([*row["cited"], *case.expected])
-        row["judge"] = judge(case.judge_question, case.reference, row["answer"], policy)
+        row.pop("judge", None)
+        row.pop("judge_error", None)
+        try:
+            row["judge"] = judge(case.judge_question, case.reference, row["answer"], policy)
+        except Exception as exc:  # noqa: BLE001
+            row["judge_error"] = repr(exc)
 
 
-def summarize(rows: list[dict[str, Any]], prices: tuple[float, ...] | None) -> dict[str, Any]:
-    answerable = [r for r in rows if not r["negative"]]
-    negatives = [r for r in rows if r["negative"]]
-    latencies = sorted(r["latency_ms"] for r in rows)
-    turns = len(rows)
-    input_tokens = sum(r["input_tokens"] for r in rows)
-    cached = sum(r["cached_tokens"] for r in rows)
-    output_tokens = sum(r["output_tokens"] for r in rows)
-    summary: dict[str, Any] = {
-        "citations": sum(r["passed"] for r in answerable) / len(answerable) if answerable else 1.0,
-        "not_covered": sum(r["passed"] for r in negatives) / len(negatives) if negatives else 1.0,
-        "refused": sum(not r["covered"] for r in answerable),
-        "input_tokens": input_tokens / turns,
-        "cached_share": cached / input_tokens if input_tokens else 0.0,
-        "output_tokens": output_tokens / turns,
-        "rerank_tokens": sum(r["rerank_input_tokens"] for r in rows) / turns,
-        "latency_p50": statistics.median(latencies),
-        "latency_p95": latencies[min(len(latencies) - 1, round(0.95 * (len(latencies) - 1)))],
-    }
-    judged = [r["judge"] for r in answerable if "judge" in r]
-    if judged:
-        summary["judged_correct"] = sum(p >= PASS for p in judged) / len(judged)
-    if prices:
-        price_in, price_cached, price_out = prices
-        per_turn = (
-            ((input_tokens - cached) * price_in + cached * price_cached + output_tokens * price_out)
-            / 1e6
-            / turns
-        )
-        summary["cost_per_1k"] = per_turn * 1000
-    summary["meets_gates"] = (
-        summary["citations"] >= CITATION_TARGET and summary["not_covered"] >= NOT_COVERED_TARGET
+def _wrong_answer(facts: Facts) -> str | None:
+    if facts["passed"]:
+        return None
+    got = facts.get("error") or facts["answer"]
+    return f"expected {facts['expected'] or 'not covered'}, cited {facts['cited']}: {got}"
+
+
+ANSWER = CheckMetric("Answer", _wrong_answer)
+GATES = [
+    Gate("Citations", 0.90, lambda r: (0, 0) if r["negative"] else (int(r["passed"]), 1)),
+    Gate("Not covered", 1.0, lambda r: (int(r["passed"]), 1) if r["negative"] else (0, 0)),
+    Gate(
+        "Judged correct", None, lambda r: (int(r["judge"] >= PASS), 1) if "judge" in r else (0, 0)
+    ),
+]
+
+
+def rag_test_case(row: dict[str, Any]) -> LLMTestCase:
+    return LLMTestCase(
+        name=row["case_id"], input=row["question"], actual_output=row["answer"], metadata=row
     )
-    return summary
-
-
-def report(results: dict[str, list[dict[str, Any]]], summaries: dict[str, dict[str, Any]]) -> str:
-    out = ["\nPolicy answers by context strategy\n"]
-    headers = [
-        "Strategy",
-        f"Citations ({CITATION_TARGET:.0%})",
-        "Not covered (100%)",
-        "Judged correct",
-        "Refused answerable",
-        "Input tok/turn",
-        "Cached",
-        "Output tok/turn",
-        "Re-rank tok/turn",
-        "p50 / p95 ms",
-    ]
-    with_cost = any("cost_per_1k" in s for s in summaries.values())
-    if with_cost:
-        headers.append("Answer cost per 1k turns")
-    rows = []
-    for name, s in summaries.items():
-        row = [
-            name,
-            f"{s['citations']:.2f}",
-            f"{s['not_covered']:.2f}",
-            f"{s['judged_correct']:.2f}" if "judged_correct" in s else "-",
-            str(s["refused"]),
-            f"{s['input_tokens']:.0f}",
-            f"{s['cached_share']:.0%}",
-            f"{s['output_tokens']:.0f}",
-            f"{s['rerank_tokens']:.0f}",
-            f"{s['latency_p50']:.0f} / {s['latency_p95']:.0f}",
-        ]
-        if with_cost:
-            row.append(f"${s['cost_per_1k']:.2f}" if "cost_per_1k" in s else "-")
-        rows.append(row)
-    out.append(table(headers, rows))
-
-    out.append("\nPassed (code-graded) by question type\n")
-    types = sorted({r["type"] for rs in results.values() for r in rs})
-    type_rows = []
-    for t in types:
-        line = [t, str(sum(r["type"] == t for r in next(iter(results.values()))))]
-        for rs in results.values():
-            of_type = [r for r in rs if r["type"] == t]
-            line.append(f"{sum(r['passed'] for r in of_type)}/{len(of_type)}")
-        type_rows.append(line)
-    out.append(table(["Type", "Cases", *results], type_rows))
-
-    if len(results) > 1:
-        out.append("\nCases where the strategies disagree (code-graded)")
-        names = list(results)
-        by_case = {n: {r["case_id"]: r for r in results[n]} for n in names}
-        for case_id in by_case[names[0]]:
-            verdicts = {n: by_case[n][case_id]["passed"] for n in names}
-            if len(set(verdicts.values())) > 1:
-                marks = ", ".join(f"{n} {'pass' if v else 'FAIL'}" for n, v in verdicts.items())
-                out.append(f"  {case_id}  {marks}")
-
-    for name, rs in results.items():
-        failed = [r for r in rs if not r["passed"] or r.get("judge", 1.0) < PASS]
-        if failed:
-            out.append(f"\n{name}: failed or judged wrong")
-        for r in failed:
-            judge = f" judge={r['judge']:.2f}" if "judge" in r else ""
-            out.append(
-                f"  {r['case_id']} [{r['type']}] code={'pass' if r['passed'] else 'FAIL'}{judge}"
-                f" expected={r['expected']} cited={r['cited']}"
-            )
-            out.append(f"    Q: {r['question']}")
-            out.append(f"    A: {r.get('error') or r['answer']}")
-    return "\n".join(out)
-
-
-def select(cases: list[RagCase], prefixes: Sequence[str] | None) -> list[RagCase]:
-    if not prefixes:
-        return cases
-    return [c for c in cases if c.case_id.startswith(tuple(prefixes))]
 
 
 def run(
     strategies: list[str],
     with_judge: bool,
-    prices: tuple[float, ...] | None,
+    prices: Prices | None,
     case_prefixes: Sequence[str] | None = None,
+    split: str | None = None,
+    repeat: int = 1,
 ) -> int:
+    ready, _ = select(load_rows(split), case_prefixes)
+    cases = [rag_case(row) for row in ready]
     settings = get_settings()
     setup_tracing(settings)
-    cases = select(load_cases(), case_prefixes)
-    if not cases:
-        raise SystemExit("No cases match --cases.")
     judge = DecisionsJudge(make_openai_client(settings)) if with_judge else None
-    results: dict[str, list[dict[str, Any]]] = {}
+    met = []
     for strategy in strategies:
         agent = build(settings, strategy)
-        rows = []
-        for case in cases:
-            row = answer_case(agent, case)
-            rows.append(row)
-            print(f"{strategy:<20} {'PASS' if row['passed'] else 'FAIL'} {case.case_id}")
-        if judge:
-            judge_rows(judge, cases, rows)
-        results[strategy] = rows
-
-    meta = {"provider": settings.llm_provider, "model": settings.model}
-    return finish(results, judge, prices, meta)
+        played = play_all(cases, lambda case, a=agent: rag_test_case(answer_case(a, case)), repeat)
+        meta = {
+            "provider": settings.llm_provider,
+            "model": settings.model,
+            "strategy": strategy,
+        }
+        met.append(_score(f"rag-{strategy}", played, cases, judge, prices, meta))
+    return 0 if all(met) else 1
 
 
-def rejudge(path: Path, prices: tuple[float, ...] | None) -> int:
+def rejudge(path: Path, prices: Prices | None) -> int:
     """Judge the answers saved by an earlier run again. Makes no answer calls."""
     saved = json.loads(path.read_text())
+    if not saved.get("cases"):
+        raise SystemExit("This run file has no cases to judge.")
     judge = DecisionsJudge(make_openai_client(get_settings()))
-    cases = load_cases()
-    for rows in saved["results"].values():
-        judge_rows(judge, cases, rows)
-    meta = {"provider": saved.get("provider"), "model": saved.get("model"), "rejudged": str(path)}
-    return finish(saved["results"], judge, prices, meta)
+    played = [rag_test_case(row) for row in saved["cases"]]
+    meta = {k: saved.get(k) for k in ("provider", "model", "strategy")} | {"rejudged": str(path)}
+    name = f"rag-{saved.get('strategy')}-rejudged"
+    return 0 if _score(name, played, load_cases(), judge, prices, meta) else 1
 
 
-def finish(
-    results: dict[str, list[dict[str, Any]]],
+def _score(
+    suite: str,
+    played: list[LLMTestCase],
+    cases: list[RagCase],
     judge: DecisionsJudge | None,
-    prices: tuple[float, ...] | None,
+    prices: Prices | None,
     meta: dict[str, Any],
-) -> int:
-    summaries = {name: summarize(rows, prices) for name, rows in results.items()}
-    print(report(results, summaries))
+) -> bool:
     if judge:
-        print(f"\nJudge: {judge.calls} Decisions requests, {judge.input_tokens} input tokens")
-
-    stamp = datetime.now(UTC)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = Path(OUT_DIR) / f"rag-{stamp:%Y%m%dT%H%M%SZ}.json"
-    summary = {"suite": "rag", "run_at": stamp.isoformat(), **meta, "summaries": summaries}
-    path.write_text(json.dumps({**summary, "results": results}, indent=2))
-    print(f"Summary: {path}")
-    return 0 if any(s["meets_gates"] for s in summaries.values()) else 1
+        judge_rows(judge, cases, [case.metadata or {} for case in played])
+    print(f"\n{suite}")
+    met = run_metrics(suite, played, [ANSWER], GATES, OUT_DIR, meta, prices=prices)
+    if judge:
+        failed = sum("judge_error" in (case.metadata or {}) for case in played)
+        print(
+            f"Judge: {judge.calls} Decisions requests, {judge.input_tokens} input tokens,"
+            f" {failed} failed"
+        )
+    return met

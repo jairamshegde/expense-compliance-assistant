@@ -1,4 +1,6 @@
+import json
 from collections.abc import Sequence
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -7,16 +9,17 @@ from langchain_core.messages import AnyMessage, HumanMessage
 
 from evals.judge import PREDICATE, DecisionsJudge, policy_text
 from evals.rag import (
+    GATES,
     RagCase,
     answer_case,
     grade,
     judge_rows,
     load_cases,
-    select,
-    summarize,
+    rejudge,
+    run,
     with_cache_key,
 )
-from evals.run import load
+from evals.run import load, main
 from expense_compliance.agents.policy.workflow import Citation, PolicyReply
 from expense_compliance.core.llm import make_chat_model
 from tests.integration.fakes import FakeToolModel
@@ -36,7 +39,8 @@ def reply(*cited: str, covered: bool = True) -> PolicyReply:
 def test_cases_cover_both_datasets() -> None:
     cases = load_cases()
 
-    assert len(cases) == len(load("rag.jsonl", "dev")) + len(load("rag_multiturn.jsonl", "dev"))
+    assert len(cases) == len(load("rag.jsonl")) + len(load("rag_multiturn.jsonl"))
+    assert {c.split for c in cases} == {"dev", "holdout"}
     long = next(c for c in cases if c.case_id == "rmt-13")
     assert len(long.messages) == 11
     assert long.messages[-1].text == "OK. What's my dinner limit there?"
@@ -180,46 +184,113 @@ def test_a_failed_answer_is_a_failed_case() -> None:
 
 
 def row(passed: bool, negative: bool = False, **extra: Any) -> dict[str, Any]:
-    base = {
-        "passed": passed,
-        "negative": negative,
-        "covered": passed != negative,
-        "latency_ms": 100,
-        "input_tokens": 1000,
-        "cached_tokens": 500,
-        "output_tokens": 100,
-        "rerank_input_tokens": 0,
+    return {"passed": passed, "negative": negative, **extra}
+
+
+def counts(rows: list[dict[str, Any]]) -> dict[str, tuple[int, int]]:
+    """Passed and total of each gate."""
+    return {
+        g.name: (sum(g.count(r)[0] for r in rows), sum(g.count(r)[1] for r in rows)) for g in GATES
     }
-    return base | extra
 
 
-def test_summarize_gates_and_cost() -> None:
-    rows = [row(True, judge=0.9), row(True, judge=0.2), row(True, negative=True)]
+def test_gates_count_answerable_and_unanswerable_questions_apart() -> None:
+    rows = [row(True), row(False), row(True, negative=True)]
 
-    s = summarize(rows, prices=(1.0, 0.1, 10.0))
-
-    assert s["citations"] == 1.0
-    assert s["not_covered"] == 1.0
-    assert s["judged_correct"] == 0.5
-    assert s["cached_share"] == 0.5
-    # Per turn: 500 * 1.0 + 500 * 0.1 + 100 * 10.0 = 1,550 per million tokens.
-    assert s["cost_per_1k"] == pytest.approx(1.55)
-    assert s["meets_gates"] is True
+    assert counts(rows) == {"Citations": (1, 2), "Not covered": (1, 1), "Judged correct": (0, 0)}
 
 
-def test_one_missed_negative_fails_the_gate() -> None:
-    rows = [row(True), row(False, negative=True)]
+def test_the_judge_is_shown_and_never_gates() -> None:
+    assert counts([row(True, judge=0.9), row(True, judge=0.2)])["Judged correct"] == (1, 2)
+    assert {g.name: g.target for g in GATES} == {
+        "Citations": 0.90,
+        "Not covered": 1.0,
+        "Judged correct": None,
+    }
 
-    assert summarize(rows, prices=None)["meets_gates"] is False
+
+def test_a_judge_error_keeps_the_answers() -> None:
+    class Flaky(FakeDecisions):
+        def create(self, **request: Any) -> Any:
+            if not self.requests:
+                self.requests.append(request)
+                raise RuntimeError("judge down")
+            return super().create(**request)
+
+    rows = [
+        {"case_id": "c1", "negative": False, "covered": True, "answer": "a", "cited": []}
+        for _ in range(2)
+    ]
+
+    judge_rows(DecisionsJudge(Flaky(0.8)), [case("3.1")], rows)
+
+    assert "judge down" in rows[0]["judge_error"]
+    assert "judge" not in rows[0]
+    assert rows[1]["judge"] == 0.8
 
 
-def test_select_cases_by_id_prefix() -> None:
-    cases = load_cases()
+@pytest.fixture
+def offline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """The suite without a network: whole-policy answers cite 3.1, retrieval always refuses, and
+    the judge says 0.4. Results go to a temporary folder."""
+    answers = {"stuffing": reply("3.1"), "retrieval": reply(covered=False)}
+    monkeypatch.setattr("evals.rag.get_settings", lambda: OPENAI)
+    monkeypatch.setattr("evals.rag.setup_tracing", lambda settings: None)
+    monkeypatch.setattr("evals.rag.make_openai_client", lambda settings: FakeDecisions(0.4))
+    monkeypatch.setattr("evals.rag.build", lambda settings, name: FakeAgent(answers[name]))
+    monkeypatch.setattr("evals.rag.OUT_DIR", tmp_path)
+    return tmp_path
 
-    picked = select(cases, ["rmt-", "rag-08"])
 
-    assert {c.case_id for c in picked} == {f"rmt-{i:02d}" for i in range(1, 17)} | {"rag-08"}
-    assert select(cases, None) == cases
+def test_only_the_whole_policy_runs_by_default(offline: Path) -> None:
+    assert main(["rag", "--no-judge", "--cases", "rag-01"]) == 0
+
+    [path] = offline.glob("*.json")
+    assert path.name.startswith("rag-stuffing-")
+
+
+def test_every_named_strategy_must_pass(offline: Path) -> None:
+    code = run(["stuffing", "retrieval"], with_judge=False, prices=None, case_prefixes=["rag-01"])
+
+    assert code == 1
+    assert len(list(offline.glob("*.json"))) == 2
+
+
+def test_both_splits_and_repeats_reach_the_runner(offline: Path) -> None:
+    main(["rag", "--no-judge", "--cases", "rag-01,rag-47", "--repeat", "2"])
+
+    [path] = offline.glob("*.json")
+    saved = json.loads(path.read_text())
+    assert [c["id"] for c in saved["cases"]] == ["rag-01", "rag-47"] * 2
+    assert set(saved["splits"]) == {"dev", "holdout"}
+
+
+def test_rejudge_scores_a_saved_run_again(offline: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    run(["stuffing"], with_judge=True, prices=None, case_prefixes=["rag-01"])
+    [first] = offline.glob("*.json")
+    monkeypatch.setattr("evals.rag.make_openai_client", lambda settings: FakeDecisions(0.9))
+    monkeypatch.setattr("evals.rag.build", None)  # An answer call would fail.
+
+    assert rejudge(first, prices=None) == 0
+
+    [again] = [p for p in offline.glob("*.json") if p != first]
+    assert json.loads(first.read_text())["cases"][0]["judge"] == 0.4
+    assert json.loads(again.read_text())["cases"][0]["judge"] == 0.9
+
+
+def test_rejudge_refuses_an_older_file(offline: Path) -> None:
+    path = offline / "old.json"
+    path.write_text('{"suite": "rag", "results": {}}')
+
+    with pytest.raises(SystemExit, match="no cases to judge"):
+        rejudge(path, prices=None)
+
+
+def test_rejudge_refuses_flags_it_would_ignore() -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(["rag", "--rejudge", "x.json", "--repeat", "3"])
+
+    assert stopped.value.code == 2
 
 
 def test_the_judge_is_told_a_follow_ups_standalone_question() -> None:

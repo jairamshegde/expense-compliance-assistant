@@ -144,10 +144,10 @@ def test_select_stops_when_a_prefix_selects_nothing(prefixes: list[str]) -> None
 
 def test_split_is_refused_by_suites_that_run_only_dev(monkeypatch: pytest.MonkeyPatch) -> None:
     started: list[Any] = []
-    monkeypatch.setattr("evals.rag.run", lambda *a, **k: started.append(a) or 0)
+    monkeypatch.setattr("evals.retrieval.run", lambda *a, **k: started.append(a) or 0)
 
     with pytest.raises(SystemExit):
-        main(["rag", "--split", "holdout"])
+        main(["retrieval", "--split", "holdout"])
 
     assert started == []
 
