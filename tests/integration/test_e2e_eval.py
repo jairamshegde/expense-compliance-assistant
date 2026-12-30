@@ -13,7 +13,7 @@ from evals.e2e import GRADED, METRICS, NOT_GRADED, SEED_FILE, run_case
 from evals.policy_checks import load_seed
 from evals.run import Case, load
 from expense_compliance.agents.policy.workflow import NOT_COVERED, Citation, PolicyReply
-from expense_compliance.orchestration.router import Route
+from expense_compliance.orchestration.router import Route, Router
 from expense_compliance.orchestration.supervisor import build_app
 from tests.integration.fakes import FakeToolModel
 
@@ -47,9 +47,12 @@ def play(
     agents: Sequence[str] = ("expense_agent",),
     reply: str = "",
     policy: PolicyReply | None = None,
+    router: Router | None = None,
 ) -> tuple[LLMTestCase, list[str]]:
     """The played case and the names of the metrics it failed."""
-    router = RunnableLambda(lambda _: Route(agents=list(agents), reply=reply))  # type: ignore[arg-type]
+    router = router or RunnableLambda(
+        lambda _: Route(agents=list(agents), reply=reply)  # type: ignore[arg-type]
+    )
     answer = policy or PolicyReply("", [], covered=False)
     app = build_app(
         FakeToolModel(messages=iter(messages)), router, InMemorySaver(), lambda _: answer
@@ -101,6 +104,46 @@ def test_an_approval_with_nothing_waiting_fails() -> None:
 
     assert failed == ["Completed"]
     assert facts(played)["error"] == "turn 2: no delete is waiting for approval"
+
+
+def test_deleting_a_seed_expense_too_fails() -> None:
+    seed_id = next(e.id for e in load_seed() if e.employee_id == "E1001")
+    delete = {"expense_ids": [NEW_ID, seed_id]}
+
+    played, failed = play(
+        new_case(["Add 4 for coffee", "Delete the coffee", "<approve>"], {}),
+        [
+            call("add_expense", COFFEE, "1"),
+            AIMessage("Added."),
+            call("delete_expenses", delete, "2"),
+            AIMessage("Deleted."),
+        ],
+    )
+
+    assert failed == ["Other expenses kept"]
+    assert facts(played)["seed_lost"] == [seed_id]
+
+
+def test_a_delete_still_waiting_at_the_end_fails() -> None:
+    seed_id = next(e.id for e in load_seed() if e.employee_id == "E1001")
+
+    played, failed = play(
+        new_case(["Delete it"], {}), [call("delete_expenses", {"expense_ids": [seed_id]}, "1")]
+    )
+
+    assert failed == ["Completed"]
+    assert facts(played)["error"] == "ended with a delete still waiting"
+
+
+@pytest.mark.parametrize("case_id", ["e2e-09", "e2e-10"])
+def test_a_router_failure_is_not_a_decline_or_a_question(case_id: str) -> None:
+    def broken(_: Any) -> Route:
+        raise ValueError("no structured output")
+
+    played, failed = play(dataset_case(case_id), router=RunnableLambda(broken))
+
+    assert "Completed" in failed
+    assert facts(played)["error"] == "the router failed and sent its fallback reply"
 
 
 def test_a_message_while_a_delete_waits_fails() -> None:

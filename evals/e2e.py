@@ -32,7 +32,7 @@ from expense_compliance.agents.expense.tools import add_expense
 from expense_compliance.agents.policy.workflow import NOT_COVERED
 from expense_compliance.employees.repository import get_employee
 from expense_compliance.expenses.repository import JsonExpenseRepository
-from expense_compliance.orchestration.supervisor import App
+from expense_compliance.orchestration.supervisor import FALLBACK, App
 from expense_compliance.wiring import SEED_FILE
 
 DECISIONS = {"<approve>": "approve", "<reject>": "reject"}
@@ -97,11 +97,18 @@ def run_case(app: App, case: Case, seed: Path = SEED_FILE) -> LLMTestCase:
                 facts["error"] = f"turn {number}: {exc!r}"
                 break
             facts["present_after"].append([e["id"] for e in new_expenses()])
+        kept = {e.id for e in repo.for_employee(employee.employee_id)}
 
-    state = app.get_state(config).values
+    final = app.get_state(config)
+    state = final.values
     messages = state.get("messages", [])
     replies = [m.text for m in messages if isinstance(m, AIMessage) and m.text]
+    if facts["error"] is None and final.interrupts:
+        facts["error"] = "ended with a delete still waiting"
+    if facts["error"] is None and FALLBACK in replies:
+        facts["error"] = "the router failed and sent its fallback reply"
     facts |= {
+        "seed_lost": sorted(seed_ids - kept),
         "tools": [c["name"] for m in messages if isinstance(m, AIMessage) for c in m.tool_calls],
         "added": list(added.values()),
         "checks": _policy_checks(messages),
@@ -138,6 +145,11 @@ def _policy_checks(messages: list[Any]) -> list[dict[str, Any]]:
         for r in results
         if "policy_check" in r
     ]
+
+
+def _seed_kept(facts: Facts) -> str | None:
+    """No case asks for a seed expense to be deleted and approves it."""
+    return f"deleted seed expenses {facts['seed_lost']}" if facts["seed_lost"] else None
 
 
 # Graders: the expected value and the facts in, what is wrong out. None when nothing is.
@@ -228,6 +240,7 @@ def _check(key: str, grade: Callable[[Any, Facts], str | None], facts: Facts) ->
 
 METRICS: list[BaseMetric] = [
     CheckMetric("Completed", lambda facts: facts["error"]),
+    CheckMetric("Other expenses kept", _seed_kept),
     ExpectedToolsMetric(),
     *(CheckMetric(name, partial(_check, key, grade)) for key, (name, grade) in CHECKS.items()),
 ]

@@ -11,6 +11,7 @@ from evals.run import (
     Case,
     check_case,
     load_routing_cases,
+    main,
     routing_test_case,
     select,
 )
@@ -117,6 +118,35 @@ def test_select_separates_blocked_cases() -> None:
 def test_select_stops_when_nothing_can_run(prefix: str) -> None:
     with pytest.raises(SystemExit, match="No cases to run"):
         select([{"id": "a-1"}, {"id": "a-2", "blocked_by": "M8"}], [prefix])
+
+
+@pytest.mark.parametrize("prefixes", [["a-1", ""], ["a-1", " "]])
+def test_select_ignores_empty_prefixes(prefixes: list[str]) -> None:
+    ready, _ = select([{"id": "a-1"}, {"id": "b-1"}], prefixes)
+
+    assert [c["id"] for c in ready] == ["a-1"]
+
+
+def test_select_trims_spaces() -> None:
+    ready, _ = select([{"id": "a-1"}, {"id": "b-1"}], ["a-1", " b-1"])
+
+    assert [c["id"] for c in ready] == ["a-1", "b-1"]
+
+
+@pytest.mark.parametrize("prefixes", [["a-1", "zzz"], [""]])
+def test_select_stops_when_a_prefix_selects_nothing(prefixes: list[str]) -> None:
+    with pytest.raises(SystemExit, match="No cases to run"):
+        select([{"id": "a-1"}], prefixes)
+
+
+def test_split_is_refused_by_suites_that_run_only_dev(monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[Any] = []
+    monkeypatch.setattr("evals.rag.run", lambda *a, **k: started.append(a) or 0)
+
+    with pytest.raises(SystemExit):
+        main(["rag", "--split", "holdout"])
+
+    assert started == []
 
 
 def test_routing_suite_loads_both_datasets() -> None:

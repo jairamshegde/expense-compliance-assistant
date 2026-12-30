@@ -109,12 +109,18 @@ def routing_test_case(case: Case, result: dict[str, Any]) -> LLMTestCase:
 
 
 def select(cases: list[Case], prefixes: Sequence[str] | None) -> tuple[list[Case], list[Case]]:
-    """The cases to run and the blocked ones, of those whose id starts with a prefix."""
-    chosen = [c for c in cases if not prefixes or c["id"].startswith(tuple(prefixes))]
-    ready = [c for c in chosen if "blocked_by" not in c]
+    """The cases to run and the blocked ones, of those whose id starts with a prefix. A prefix
+    that selects nothing stops the run, so a typo can't pass as a full or a partial run."""
+    if prefixes is not None:
+        wanted = [p.strip() for p in prefixes if p.strip()]
+        unknown = [p for p in wanted if not any(c["id"].startswith(p) for c in cases)]
+        if unknown or not wanted:
+            raise SystemExit(f"No cases to run for {', '.join(unknown) or 'an empty --cases'}.")
+        cases = [c for c in cases if c["id"].startswith(tuple(wanted))]
+    ready = [c for c in cases if "blocked_by" not in c]
     if not ready:
         raise SystemExit("No cases to run.")
-    return ready, [c for c in chosen if "blocked_by" in c]
+    return ready, [c for c in cases if "blocked_by" in c]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -143,7 +149,9 @@ def main(argv: list[str] | None = None) -> int:
     prices = tuple(float(p) for p in args.prices.split(",")) if args.prices else None
     if prices is not None and len(prices) != 3:
         parser.error("--prices needs three numbers: input,cached,output")
-    cases = args.cases.split(",") if args.cases else None
+    if args.split and args.suite not in ("routing", "e2e"):
+        parser.error("--split works with routing and e2e. The other suites run dev cases only.")
+    cases = args.cases.split(",") if args.cases is not None else None
     if args.suite == "rag":
         from evals.rag import STRATEGIES
         from evals.rag import run as run_rag
