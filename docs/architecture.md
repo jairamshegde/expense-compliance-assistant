@@ -7,16 +7,16 @@ flowchart LR
     browser["Browser<br/>React web client"]
     subgraph render["Render: one Docker web service"]
         api["FastAPI<br/>/api/v1 and the built web client"]
-        graph["LangGraph supervisor<br/>expense agent, policy agent"]
+        agents["LangGraph supervisor<br/>expense agent, policy agent"]
     end
     neon[("Neon Postgres<br/>users, sandboxes, expenses,<br/>threads, usage, checkpoints")]
     llm["OpenAI<br/>(DeepSeek as the presenter's fallback)"]
 
     browser -- "HTTPS, session cookie,<br/>Server-Sent Events" --> api
-    api --> graph
+    api --> agents
     api -- "psycopg 3" --> neon
-    graph -- "checkpoints" --> neon
-    graph -- "one API key per tier" --> llm
+    agents -- "checkpoints" --> neon
+    agents -- "one API key per tier" --> llm
 ```
 
 - One container serves the API and the static web client. It listens on Render's `$PORT`
