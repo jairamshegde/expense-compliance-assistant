@@ -113,9 +113,9 @@ def load_queries(rewrite: Callable[[list[AnyMessage], str], str]) -> list[Query]
         Query(
             c["id"], c["type"], "single", c["question"], c["question"], tuple(c["source_sections"])
         )
-        for c in load("rag.jsonl")
+        for c in load("rag.jsonl", "dev")
     ]
-    for c in load("rag_multiturn.jsonl"):
+    for c in load("rag_multiturn.jsonl", "dev"):
         expected = tuple(c["source_sections"])
         rewritten = rewrite(history_messages(c["history"]), c["question"])
         for variant, text in (

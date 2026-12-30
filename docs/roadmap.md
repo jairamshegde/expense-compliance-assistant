@@ -10,7 +10,7 @@ request. A milestone is tagged when all its WPs are merged.
 | M2 Policy check on add | Every new expense checked against policy, in code | v0.3 | Done |
 | M3 Service | Async API, Postgres, JWT auth with tiers, web client, deployed | v0.4 | Done |
 | M4 Observability | Tracing (Phoenix locally, Arize AX deployed), failure handling, approval audit trail | v0.5 | Done |
-| M5 Evaluation | Held-out datasets, graders, LLM judge, eval gate in CI | v0.6 | Planned |
+| M5 Evaluation | Held-out datasets, graders, LLM judge, eval gate in CI, live scoring | v0.6 | In progress |
 | M6 Agentic retrieval | Policy agent re-queries when context is insufficient, adopted only if evals justify it | v0.7 | On hold |
 | M7 Agent context | Each agent receives only the context it needs | v0.8 | Planned |
 | M8 Insights agent | Read-only spending analysis, built eval-first, with parallel analysis | v0.9 | Planned |
@@ -27,8 +27,8 @@ owners, reset, the presenter's employee switch and fallback model, and each tier
 key and limits (ADR-0007). M3.5 deployed the service to Render with Postgres on Neon:
 https://expense-assistant-2rf0.onrender.com. M4.1 sends the deployed service's traces to Arize AX
 (ADR-0008), and M4.2 gives each failure a clear message and never hides a saved expense. M4.3 records
-every delete decision, shows them on the Decision history page, and logs JSON with a request id. M5
-is next.
+every delete decision, shows them on the Decision history page, and logs JSON with a request id. M5.1
+splits the eval cases into dev and holdout and adds the end-to-end suite (ADR-0009). M5.2 is next.
 
 ## Target architecture
 
@@ -570,9 +570,17 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 
 ### M5.1 Datasets
 
-- Add a `split` field (`dev` or `holdout`) to every dataset.
+- Add a `split` field (`dev` or `holdout`) to every dataset except `policy_checks.json`, which tests
+  rules in code, with no prompt to tune.
 - Add at least 15 new held-out routing cases, written independently of past failures.
-- Add the `e2e` suite from `evals/datasets/e2e.jsonl`.
+- Add the `e2e` suite from `evals/datasets/e2e.jsonl`. Three cases wait for later milestones:
+  e2e-05 (M8), e2e-06 (M10) and e2e-07 (M9.5).
+- DeepEval runs the cases; code applies the gate to each split (ADR-0009).
+
+First scores (`gpt-6-luna`, one run): routing dev 38/38, holdout 14/15; e2e dev 7/7, holdout 4/5.
+Both holdout failures were the router declining a request it should pass on (route-29, e2e-13).
+After a fix to its rules, those two cases moved to dev and two new ones replaced them: routing dev
+39/39, holdout 15/15; e2e dev 8/8, holdout 5/5.
 
 ### M5.2 Graders
 
@@ -580,7 +588,8 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
   - routing
   - tool calls (name and arguments)
   - outcomes (saved fields against expected values)
-  - trajectory (path eval with fake tool results and a step limit)
+  - trajectory (agents in order, tools called and a step limit, with the real tools on temporary
+    data)
 - Cost and latency per case, from usage metadata.
 
 ### M5.3 LLM judge for RAG faithfulness
@@ -595,8 +604,13 @@ A manual test script in the PR covers login, reset sandbox and a limit reached i
 
 - `.github/workflows/evals.yml`: runs when started by hand, or when a PR has the `run-evals`
   label. It uses the `OPENAI_API_KEY` secret and fails below the targets.
-- Optionally, record runs as Phoenix experiments.
 - `docs/evals.md`: current baselines per suite and split, and how to reproduce them.
+
+### M5.5 Live scoring
+
+- An LLM evaluator in Arize AX scores live policy answers against the policy text in their trace. Its
+  agreement with hand labels is reported.
+- A bad live answer becomes a dev case, with personal details removed.
 
 **Acceptance criteria (M5)**
 

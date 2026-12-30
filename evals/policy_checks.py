@@ -145,10 +145,10 @@ class FieldCase:
     sections: tuple[str, ...]
 
 
-def load_field_cases() -> list[FieldCase]:
+def load_field_cases(split: str | None = "dev") -> list[FieldCase]:
     return [
         FieldCase(c["id"], tuple(c["turns"]), tuple(c["expenses"]), tuple(c["sections"]))
-        for c in load("policy_fields.jsonl")
+        for c in load("policy_fields.jsonl", split)
     ]
 
 

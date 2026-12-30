@@ -68,9 +68,9 @@ def load_cases() -> list[RagCase]:
             tuple(c["source_sections"]),
             c["question"],
         )
-        for c in load("rag.jsonl")
+        for c in load("rag.jsonl", "dev")
     ]
-    for c in load("rag_multiturn.jsonl"):
+    for c in load("rag_multiturn.jsonl", "dev"):
         messages = [*history_messages(c["history"]), HumanMessage(c["question"])]
         cases.append(
             RagCase(

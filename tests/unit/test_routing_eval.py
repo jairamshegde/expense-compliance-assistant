@@ -2,9 +2,20 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from langchain_core.runnables import RunnableLambda
 
-from evals.run import TARGET, check_case, load_routing_cases, run_suite
+from evals.run import (
+    RIGHT_AGENTS,
+    TARGET,
+    Case,
+    check_case,
+    load_routing_cases,
+    main,
+    routing_test_case,
+    select,
+)
+from evals.runner import run_metrics
 from expense_compliance.orchestration.router import Route
 
 
@@ -79,21 +90,63 @@ def test_router_error_is_a_failed_case() -> None:
 
 def test_suite_writes_summary_and_scores(tmp_path: Path) -> None:
     cases = [
-        {"id": "r1", "message": "a", "expected_agents": ["expense_agent"]},
-        {"id": "r2", "message": "b", "expected_agents": ["policy_agent"]},
+        {"id": "r1", "split": "dev", "message": "a", "expected_agents": ["expense_agent"]},
+        {"id": "r2", "split": "dev", "message": "b", "expected_agents": ["policy_agent"]},
     ]
     router = fixed_router(Route(agents=["expense_agent"], reply=""))
+    played = [routing_test_case(c, check_case(router, c)) for c in cases]
 
-    score = run_suite(router, cases, tmp_path, {"model": "fake"})
+    met = run_metrics("routing", played, [RIGHT_AGENTS], TARGET, tmp_path, {"model": "fake"})
 
-    assert score == 0.5
+    assert met is False
     [summary_file] = tmp_path.glob("routing-*.json")
     summary = json.loads(summary_file.read_text())
-    assert summary["passed"] == 1
-    assert summary["total"] == 2
+    assert summary["splits"] == {"dev": {"passed": 1, "total": 2, "score": 0.5}}
     assert summary["target"] == TARGET
     assert summary["model"] == "fake"
     assert [c["id"] for c in summary["cases"]] == ["r1", "r2"]
+    assert "got ['expense_agent']" in summary["cases"][1]["reasons"][0]
+
+
+def test_select_separates_blocked_cases() -> None:
+    cases: list[Case] = [{"id": "a-1"}, {"id": "a-2", "blocked_by": "M8"}]
+
+    assert select(cases, None) == ([cases[0]], [cases[1]])
+
+
+@pytest.mark.parametrize("prefix", ["zzz", "a-2"])
+def test_select_stops_when_nothing_can_run(prefix: str) -> None:
+    with pytest.raises(SystemExit, match="No cases to run"):
+        select([{"id": "a-1"}, {"id": "a-2", "blocked_by": "M8"}], [prefix])
+
+
+@pytest.mark.parametrize("prefixes", [["a-1", ""], ["a-1", " "]])
+def test_select_ignores_empty_prefixes(prefixes: list[str]) -> None:
+    ready, _ = select([{"id": "a-1"}, {"id": "b-1"}], prefixes)
+
+    assert [c["id"] for c in ready] == ["a-1"]
+
+
+def test_select_trims_spaces() -> None:
+    ready, _ = select([{"id": "a-1"}, {"id": "b-1"}], ["a-1", " b-1"])
+
+    assert [c["id"] for c in ready] == ["a-1", "b-1"]
+
+
+@pytest.mark.parametrize("prefixes", [["a-1", "zzz"], [""]])
+def test_select_stops_when_a_prefix_selects_nothing(prefixes: list[str]) -> None:
+    with pytest.raises(SystemExit, match="No cases to run"):
+        select([{"id": "a-1"}], prefixes)
+
+
+def test_split_is_refused_by_suites_that_run_only_dev(monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[Any] = []
+    monkeypatch.setattr("evals.rag.run", lambda *a, **k: started.append(a) or 0)
+
+    with pytest.raises(SystemExit):
+        main(["rag", "--split", "holdout"])
+
+    assert started == []
 
 
 def test_routing_suite_loads_both_datasets() -> None:

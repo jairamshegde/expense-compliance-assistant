@@ -232,3 +232,6 @@ __marimo__/
 .DS_Store
 *.local.json
 evals/.out/
+
+# DeepEval keeps its latest runs here.
+.deepeval/

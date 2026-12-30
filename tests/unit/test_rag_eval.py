@@ -36,7 +36,7 @@ def reply(*cited: str, covered: bool = True) -> PolicyReply:
 def test_cases_cover_both_datasets() -> None:
     cases = load_cases()
 
-    assert len(cases) == len(load("rag.jsonl")) + len(load("rag_multiturn.jsonl"))
+    assert len(cases) == len(load("rag.jsonl", "dev")) + len(load("rag_multiturn.jsonl", "dev"))
     long = next(c for c in cases if c.case_id == "rmt-13")
     assert len(long.messages) == 11
     assert long.messages[-1].text == "OK. What's my dinner limit there?"

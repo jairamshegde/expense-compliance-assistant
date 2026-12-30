@@ -86,7 +86,7 @@ def test_expected_sections_match_the_rules() -> None:
     expenses and the case's earlier expenses."""
     today = dt.date.today()
     seed = [e for e in load_seed() if e.employee_id == EMPLOYEE_ID]
-    for case in load_field_cases():
+    for case in load_field_cases(split=None):
         earlier: list[ExpenseDraft] = list(seed)
         sections: set[str] = set()
         for expected in case.expenses:
