@@ -177,7 +177,8 @@ def total_expenses(
 @tool
 def delete_expenses(expense_ids: list[int], ctx: Context) -> Result:
     """Delete some of the current employee's expenses by id. Use list_expenses first to find
-    the ids. The user is asked to approve before anything is deleted.
+    the ids. Call it without asking the user to confirm: the app pauses the call, shows them the
+    expenses and deletes nothing until they approve.
     """
     deleted = ctx.expenses.delete(ctx.employee_id, expense_ids)
     deleted_ids = {e.id for e in deleted}
